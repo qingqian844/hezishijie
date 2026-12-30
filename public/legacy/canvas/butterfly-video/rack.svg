@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 982 558" role="img">
+  <title>枝蔓和栗木蝶架</title>
+  <defs>
+    <linearGradient id="wood" x2=".13" y2="1"><stop stop-color="#fff6a4"/><stop offset=".09" stop-color="#f9c34b"/><stop offset=".72" stop-color="#c7771c"/><stop offset="1" stop-color="#ae4a17"/></linearGradient>
+    <linearGradient id="post"><stop stop-color="#a95719"/><stop offset=".19" stop-color="#ffe477"/><stop offset=".42" stop-color="#dd9131"/><stop offset=".8" stop-color="#ac5519"/><stop offset="1" stop-color="#773319"/></linearGradient>
+    <linearGradient id="shadow" x1=".3" x2=".3" y2="1"><stop stop-color="#713213"/><stop offset=".18" stop-color="#a56218"/><stop offset=".92" stop-color="#e5a33d"/><stop offset="1" stop-color="#be691e"/></linearGradient>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff688" stop-opacity=".96"/><stop offset="1" stop-color="#f3c843" stop-opacity=".14"/></linearGradient>
+    <linearGradient id="leaf"><stop stop-color="#f4ff78"/><stop offset=".6" stop-color="#87d222"/><stop offset="1" stop-color="#298337"/></linearGradient>
+    <linearGradient id="jade" x1=".32" y1=".1" x2=".7" y2=".86"><stop stop-color="#a0ffdc"/><stop offset=".32" stop-color="#20c2a8"/><stop offset="1" stop-color="#057067"/></linearGradient>
+    <path id="lamp" stroke="none" d="M-20 0 -58 318H58L20 0Z" fill="url(#light)"/>
+    <g id="leafSet" stroke="#674516" stroke-width="3" stroke-linejoin="round">
+      <path d="M0 0Q-46-3-46-39Q-10-42 0 0M3 1Q5-46 32-45Q43-15 3 1" fill="url(#leaf)"/>
+      <path d="M-5-5Q-16-19-32-28M9-9Q14-27 26-33" fill="none" stroke="#669522"/>
+    </g>
+    <g id="twist" stroke="#733816" stroke-width="4" stroke-linejoin="round">
+      <path fill="url(#jade)" d="M23 0C76 2 72 53 98 62Q82 95 49 54C42 41 37 17 22 17C5 22 18 44 29 32Q46 41 26 54C-6 66-19 0 23 0Z"/>
+      <path d="M15 8Q47-2 59 33" stroke="#b8efbd" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="flower"><use href="#leafSet" x="-5" y="7" transform="rotate(-46)"/>
+      <g stroke="#a33f14" stroke-width="2" fill="#ff9695">
+        <path d="M-8-11C-18-35 13-38 9-11C28-26 39 0 15 5C32 24 7 35 1 14C-9 38-30 17-13 6C-42 1-28-25-8-11Z"/>
+        <circle r="10" fill="#ffef4e"/><circle r="4" fill="#fffccb" stroke="none" cx="-2" cy="-3"/>
+      </g>
+    </g>
+    <path id="bin" d="M0 0H136V106H0Z" fill="url(#shadow)" stroke="#8c3910" stroke-width="5"/>
+  </defs>
+  <g stroke="#773315" stroke-width="4">
+    <rect x="548" y="23" width="409" height="410" rx="25" fill="url(#wood)"/>
+    <rect x="570" y="43" width="366" height="382" rx="10" fill="url(#shadow)"/>
+    <path d="M562 154H943M562 276H943" stroke-width="3" opacity=".44"/>
+    <use href="#lamp" x="631" y="45"/><use href="#lamp" x="753" y="45"/><use href="#lamp" x="875" y="45"/>
+    <path fill="url(#post)" d="M544 38H568V438H544ZM938 38H964V438H938Z"/>
+    <rect x="523" y="18" width="455" height="30" rx="15" fill="url(#wood)"/>
+    <rect x="19" y="426" width="945" height="120" rx="17" fill="url(#post)"/>
+    <use href="#bin" x="65" y="433"/><use href="#bin" x="208" y="433"/>
+    <use href="#bin" x="351" y="433"/><use href="#bin" x="494" y="433"/>
+    <use href="#bin" x="637" y="433"/><use href="#bin" x="780" y="433"/>
+    <rect x="9" y="410" width="962" height="28" rx="14" fill="url(#wood)"/>
+    <rect x="9" y="533" width="962" height="20" rx="10" fill="url(#wood)"/>
+  </g>
+  <g fill="none" stroke="#975117" stroke-linecap="round" opacity=".6" stroke-width="2.4">
+    <path d="M60 428Q130 414 214 426T351 423M656 419Q743 431 866 418M568 33Q649 23 740 35"/>
+    <path d="M345 424Q397 416 443 425M805 427L861 426M303 545Q335 535 407 545M577 542L686 545"/>
+  </g>
+  <use href="#twist" transform="translate(527 106) rotate(-100)"/><use href="#leafSet" transform="translate(548 33) rotate(-20) scale(.8)"/>
+  <use href="#twist" transform="translate(544 252) rotate(87) scale(1.32)"/>
+  <use href="#twist" transform="translate(968 404) rotate(185) scale(.85)"/>
+  <use href="#twist" transform="translate(917 41) rotate(28) scale(.57)"/>
+  <use href="#twist" transform="translate(16 426) rotate(-60) scale(.75)"/>
+  <use href="#leafSet" transform="translate(913 423) rotate(9)"/>
+  <use href="#flower" transform="translate(532 385) rotate(-38) scale(1.22)"/>
+  <use href="#flower" transform="translate(43 385) rotate(-30)"/>
+  <use href="#flower" transform="translate(945 411) rotate(69) scale(.73)"/>
+</svg>

@@ -337,6 +337,7 @@
     }
     let offer=null,payment=null,stopWatching=null;
     function dismissOffer(){
+      loadingReel=null;reel?.leave();
       stopWatching?.();stopWatching=null;offer=null;launch=null;
       review?.controller?.abort();review=null;retry=null;
     }
@@ -562,11 +563,47 @@
       actions.append(cancel,yes);
       panel.append(card,make('p','farm-perch-wallet','本机采粉数值 · 每次放飞用掉自己的 1 只蝴蝶'),actions);
     }
+    // 第 2 集录像价签只在自己的蝴蝶之家手动打开。保留原 3 水晶选法。
+    let reel=null,loadingReel=null,reelAttempt=0;
+    const reelKey=actor=>'farm:price-card:v1:'+actor;
+    function reelButton(panel,heading){
+      if(!ui.own()||!ui.farm?.pollen?.videoHouse)return;
+      let pending=reel?.pending(ui.actor);
+      try{pending ||= !!root.sessionStorage?.getItem(reelKey(ui.actor));}catch{}
+      const button=buttonIn(panel,'farm-film-enter','打开录像价签',async()=>{
+        if(loadingReel||reel?.visible||!ui.own())return;
+        const origin=loadingReel={actor:ui.actor,server:ui.server,epoch:root.BoxOnline?.sceneEpoch};
+        const here=()=>loadingReel===origin&&!ui.busy&&ui.own()&&
+          (ui.current(panel)||ui.modal?.querySelector('.farm-film-enter'))&&
+          origin.actor===ui.actor&&origin.server===ui.server&&origin.epoch===root.BoxOnline?.sceneEpoch;
+        button.disabled=true;
+        try{
+          const path='./canvas/butterfly-video/house.mjs?v=video-770';
+          const {createHouse}=await import(reelAttempt?path+'&attempt='+reelAttempt:path);
+          if(!here())return;
+          const api=reel??=createHouse(root,ui,{reelKey,onFarm,rememberOwned,species,colour});
+          api.enter(origin);
+        }catch{reelAttempt++;if(here())ui.message('录像价签没有打开，请重试。仍可用常规版召唤。',true);}
+        finally{
+          if(loadingReel===origin)loadingReel=null;
+          const active=ui.modal?.querySelector('.farm-film-enter');
+          if(!loadingReel&&active)active.disabled=ui.busy;
+        }
+      });
+      button.textContent=pending?'录像单待核对 ›':'录像价签 ›';
+      button.disabled=ui.busy||!!loadingReel;
+      heading.classList.add('farm-film-launch');
+      heading.append(button);
+    }
     function house(panel,resources){
       if(!catalog){panel.append(make('p','farm-readonly','请刷新，重新载入蝴蝶图鉴。'));return;}
       const own=ui.own(),items=resources.butterflies||[],rules=ui.rules;
       const slots=own?ui.farm.pollen?.house:null,space=slots&&perches(slots,ui.farm.level,ui.time());
       const invalid=slots&&!space,limit=invalid?0:space?.limit??rules.maxButterflies??4;
+      if(reel?.visible){
+        if(own&&reel.draw(panel,resources))return;
+        reel.leave();
+      }
       if(own&&review){showSummon(panel,review);return;}
       if(own&&slots&&offer){reviewSlot(panel,slots);return;}
       selectionScope();
@@ -635,7 +672,9 @@
       release.disabled=ui.busy||!here();
       if(kind)release.setAttribute('aria-description',kind.name+' · '+plan.textContent+'，先核对再放飞');
       flightRoute(panel,left,release,own,target);columns.append(left);
-      right.append(make('h3','',own?'召唤图鉴 · 不改变待放飞的蝶':'蝴蝶图鉴 · 仅供查看'));
+      const guideTitle=make('h3','',own?'召唤图鉴 · 不改变待放飞的蝶':'蝴蝶图鉴 · 仅供查看');
+      right.append(guideTitle);
+      reelButton(panel,guideTitle);
       const cost=rules.butterflyCost??3,full=own&&items.length>=limit;
       const inventory=make('div','farm-butterfly-inventory');
       inventory.append(make('b','','我的蝴蝶：'+items.length));
@@ -674,6 +713,7 @@
       panel.append(make('p','farm-flight-notes','本机配色和数值 · 放飞可为作物加速。所有蝶最多额外带回 1 份多色花粉（'+odds+'）。每天早 8 点重置次数。'));
     }
     function tick(panel){
+      if(reel?.visible&&panel?.classList.contains('farm-film')){reel.tick(panel);return;}
       const until=panel?.querySelector('.farm-envoy-note')?.dataset.until;
       if(until&&ui.own()&&!ui.busy&&ui.time()>=Number(until)){ui.paint();root.BoxFarm?.refresh?.();return;}
       const notice=panel?.querySelector('.farm-flight-deadline');
@@ -753,6 +793,7 @@
           result.farm.pollen?.stock?.white===item.remaining));
     }
     function verified(action,result,body){
+      if(action==='summonVideoButterfly')return reel?.verified(result,{action,...body})===true;
       if(action==='startStarStudy'||action==='exchangeStarSeeds')return verifiedStar(action,result,body);
       if(action==='openButterflySlot')return verifiedSlot(result,body);
       if(action==='summonButterfly'){

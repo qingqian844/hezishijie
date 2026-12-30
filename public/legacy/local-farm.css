@@ -711,6 +711,138 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .box-farm-active:has(#farmModal[data-mode=butterfly]) #mapContainer .social-friend-notice{visibility:hidden}
 .box-farm-active:has(#game2 iframe[src^="canvas/sports/"]) .farm-notice,
 .box-farm-active:has(#farmModal[data-mode=butterfly]) .farm-notice{top:3px;pointer-events:none}
+/* 第 2 集 25:45 的蝴蝶之家。仅进入农场后才载入本页样式。 */
+#farmModal .farm-film-launch{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0 0 5px}
+#farmModal button.farm-film-enter,#farmModal .farm-film :is(.bv-back,.bv-minor,.bv-action){
+  padding:3px 12px;border-radius:16px;border:2px solid #804416;color:#fff9c4;
+  font:bold 15px/22px "Microsoft YaHei",sans-serif;background:linear-gradient(#2ebfa5,#00726b);
+  box-shadow:inset 0 2px #91fbe0,0 1px #63300d;text-shadow:0 1px #01443c;cursor:pointer
+}
+#farmModal :is(.farm-film-enter,.farm-film button):focus-visible{outline:3px solid #fffbc5;outline-offset:1px;box-shadow:0 0 0 6px #056a7b}
+#farmModal:has(.farm-film){background:#21141179}
+#farmModal .farm-film.farm-dialog{
+  position:relative;width:982px;height:590px;min-height:590px;max-height:590px;
+  text-align:center;padding:0;border:0;border-radius:0;box-shadow:none;overflow:visible;
+  background:transparent url("canvas/butterfly-video/rack.svg?v=video-770") no-repeat top left/982px 558px;
+  color:#56320c;filter:drop-shadow(0 4px 5px #4019087a)
+}
+#farmModal .farm-film *{box-sizing:border-box}
+#farmModal .farm-film button{touch-action:manipulation;cursor:pointer}
+#farmModal .farm-film button:enabled:hover{filter:brightness(1.1)}
+#farmModal .farm-film button:disabled{cursor:default}
+#farmModal .farm-film .farm-close{right:6px;top:6px;width:44px;height:44px;z-index:5;background:linear-gradient(#70dd93,#198864);border-radius:50%;border:3px solid #70491a;box-shadow:inset 0 3px #dbffab}
+#farmModal .farm-film .farm-close:after{content:"×";position:absolute;inset:0;font:bold 38px/35px Arial;color:#ffe14d;text-shadow:1px 1px 2px #5e2313}
+#farmModal .farm-film .farm-dialog-title{
+  position:absolute;left:568px;top:0;margin:0;width:260px;height:48px;text-align:left;
+  letter-spacing:5px;font:1000 34px/46px "Microsoft YaHei",sans-serif;color:#bd2f23;
+  text-shadow:0 -2px #fff6df,2px 0 #fff6df,-2px 0 #fff6df,0 2px #fff6df,0 5px #752510;-webkit-text-stroke:1px #fff6df;paint-order:stroke fill
+}
+#farmModal .farm-film .bv-back{position:absolute;top:9px;left:13px;font-size:17px;line-height:30px;border-radius:20px}
+.farm-film .bv-cash{
+  position:absolute;top:9px;left:185px;width:323px;display:flex;align-items:center;justify-content:center;gap:8px;
+  height:40px;background:#3a2914e6;border:2px solid #ffc84c;border-radius:21px;font:bold 17px/22px "Microsoft YaHei",sans-serif;color:#fff6c7
+}
+.bv-cash span{color:#dbf68c;margin-right:8px}
+.farm-film .bv-crystal{display:inline-block;width:22px;height:21px;flex:none;clip-path:polygon(20% 4%,78% 5%,100% 44%,70% 98%,20% 90%,0 52%);
+  background:conic-gradient(from 24deg,#ffd4ff,#9c31c1 22%,#6717a9 28%,#f359fa 52%,#9435ca 68%,#f6adff 71%,#fff);
+  filter:drop-shadow(0 1px #50177f)}
+.bv-flower{position:absolute;left:21px;top:59px;width:495px;height:232px}
+#farmModal .farm-film .bv-petal,.bv-centre{
+  position:absolute;width:158px;height:83px;padding:0;border:3px solid #584746;
+  border-radius:53% 47% 49% 51%/50% 45% 55% 50%;background:radial-gradient(ellipse at 32% 16%,#fff 2%,#ffffff69 13%,transparent 19%),
+  linear-gradient(170deg,#d3dae5,#adacb4 42%,#85808b 85%);box-shadow:0 7px #5f5862,inset 0 -5px 2px #0002,0 11px 3px #1407097d;
+  display:flex;align-items:center;justify-content:center;gap:3px
+}
+#farmModal .farm-film .bv-petal[data-place="1"]{left:35px;top:132px;transform:rotate(4deg);--petal:#007ec2}
+#farmModal .farm-film .bv-petal[data-place="2"]{left:168px;top:150px;--petal:#9a57d4;z-index:2}
+#farmModal .farm-film .bv-petal[data-place="3"]{left:36px;top:31px;transform:rotate(-5deg);--petal:#ef8660}
+#farmModal .farm-film .bv-petal[data-place="4"]{left:168px;top:1px;--petal:#6eae1c}
+#farmModal .farm-film .bv-petal[data-place="5"]{right:26px;top:33px;transform:rotate(5deg);--petal:#f186b5}
+#farmModal .farm-film .bv-petal[data-place="6"]{right:24px;top:130px;transform:rotate(-4deg);--petal:#d55287}
+#farmModal .farm-film .bv-petal:not([data-state=locked]){
+  border-color:#493651;color:#fffbcf;background:radial-gradient(ellipse at 20% 24%,#fffa 1%,transparent 20%),
+  linear-gradient(153deg,#fffd -14%,transparent 53%),var(--petal);
+  text-shadow:0 1px 2px #2c204e;box-shadow:0 6px #392242,inset 0 -5px #0002,0 10px 4px #2410189a
+}
+.bv-petal b{font:bold 16px/20px "Microsoft YaHei",sans-serif;white-space:pre}
+.bv-petal[data-state=locked] b{
+  padding:5px 14px;border:2px solid #237e89;border-radius:20px;color:#0958aa;background:linear-gradient(#ebfff6,#65eced);
+  box-shadow:inset 0 2px #fff,0 2px #71432766
+}
+.bv-petal[data-place="3"] b,.bv-petal[data-place="4"] b{transform:translateY(-8px)}
+.bv-lock{width:27px;height:20px;background:linear-gradient(#ffaf3d,#ed3529);box-shadow:inset 0 2px #ffefbc;border:2px solid #a2221a;
+  position:absolute;top:8px;left:9px;border-radius:6px;z-index:2}
+.bv-lock::before{content:"";position:absolute;top:-15px;left:2px;border:4px solid #bf221f;border-bottom:0;width:11px;height:13px;border-radius:11px 11px 0 0}
+.bv-lock::after{content:"";border-radius:50%;width:6px;height:9px;position:absolute;top:4px;left:8px;background:#7d161d}
+.bv-centre{pointer-events:none;left:159px;top:71px;z-index:3;width:177px;height:100px;flex-direction:column;
+  background:radial-gradient(ellipse at 34% 18%,#fffde0 5%,#ffeb54 30%,#f9cf1b 67%,#e39716);
+  border-color:#85621a;box-shadow:0 6px #8d6214,inset 0 -5px #a75c153d;font-size:17px;color:#854714}
+.bv-centre strong{font:bold 27px/29px Arial}
+.bv-rack{position:absolute;top:46px;left:573px;width:360px;height:360px;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,120px)}
+#farmModal .farm-film .bv-card,.bv-empty{
+  border:0;padding:0;display:flex;flex-direction:column;position:relative;align-items:center;justify-content:center;gap:0;
+  background:none;box-shadow:none;border-radius:17px;opacity:1
+}
+#farmModal .farm-film .bv-card[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff9b2;background:#fff8be55}
+#farmModal .farm-film .bv-card:disabled,.farm-film .bv-petal:disabled{opacity:1}
+.bv-wing{display:inline-block;width:77px;height:77px;flex:none;background:url("canvas/butterfly-video/wings.svg?v=video-770") 0 50%/800% 100% no-repeat;
+  filter:drop-shadow(1px 3px 2px #693d2270);pointer-events:none}
+.bv-wing[data-id=pieris]{background-position:14.285714% 50%}.bv-wing[data-id=apollo]{background-position:28.571429% 50%}
+.bv-wing[data-id=swallowtail]{background-position:42.857143% 50%}.bv-wing[data-id=pearl]{background-position:57.142857% 50%}
+.bv-wing[data-id=tiger]{background-position:71.428571% 50%}.bv-wing[data-id=ring]{background-position:85.714286% 50%}
+.bv-wing[data-id=morpho]{background-position:100% 50%}
+.bv-petal .bv-wing{width:51px;height:51px;margin-left:-6px}
+.bv-card .bv-wing{margin:-8px 6px -6px 0}
+.bv-card:enabled:is(:hover,:focus-visible,[aria-pressed=true]) .bv-wing{filter:drop-shadow(0 0 4px #fff36a) drop-shadow(1px 2px 2px #ffdc23);transform:rotate(-7deg) scale(1.06)}
+.bv-pollen{display:inline-block;width:16px;height:16px;border-radius:49%;background:var(--tone,#fffbea);
+  box-shadow:0 -5px 0 0 var(--tone,#fffbea),0 5px 0 0 var(--tone,#fffbea),5px 0 0 var(--tone,#fffbea),-5px 0 0 var(--tone,#fffbea);
+  filter:drop-shadow(0 1px 1px #673213);position:relative}
+.bv-pollen::after{content:"";position:absolute;inset:25%;border-radius:50%;background:#ffdf54;border:1px solid #aa641c}
+.bv-pollen[data-colour=purple]{--tone:#ae4df1}.bv-pollen[data-colour=yellow]{--tone:#ffa615}.bv-pollen[data-colour=red]{--tone:#eb343d}
+.bv-pollen[data-colour=three]{--tone:#7be8fb}.bv-pollen[data-colour=five]{--tone:#ff87ba}.bv-pollen[data-colour=seven]{--tone:#79ed91}
+.bv-card .bv-pollen{position:absolute;right:10px;top:48px;transform:scale(.81)}
+.bv-card>b,.bv-empty::before,.bv-cell b{
+  width:83px;min-height:24px;padding:0 7px;background:linear-gradient(#602d15,#78380d);border-radius:12px;
+  border:2px solid #ffcf66;box-shadow:0 1px #9c501e;color:#fff5b2;font:bold 16px/21px "Microsoft YaHei",sans-serif
+}
+.bv-empty::before{content:"";position:absolute;top:68px}
+.bv-price{display:flex;align-items:center;justify-content:center;gap:4px;min-height:25px;font:bold 18px/24px Arial;color:#51260e}
+.bv-price .bv-crystal{width:17px;height:17px}
+.bv-note,.bv-bad{
+  position:absolute;left:41px;top:305px;width:478px;height:106px;padding:8px 14px;
+  border:3px solid #744015;border-radius:25px;box-shadow:inset 0 2px #fff4c4,0 4px #8e5416;
+  background:linear-gradient(#fff9cd,#fdde93);display:flex;flex-flow:column;align-items:center;justify-content:center;gap:4px
+}
+.bv-bad{top:112px;height:134px}
+.bv-lines{font:600 15px/20px "Microsoft YaHei",sans-serif}
+.bv-lines b{display:block;color:#794017;font:bold 19px/24px "Microsoft YaHei",sans-serif}
+.bv-choices{display:flex;justify-content:center;gap:13px}
+#farmModal .farm-film .bv-action,#farmModal .farm-film .bv-minor{font-size:17px;min-height:35px;padding:2px 22px;border-radius:17px}
+#farmModal .farm-film .bv-action{color:#fff4b0;text-shadow:1px 1px 1px #732f12;background:linear-gradient(#ffb538,#c14412);box-shadow:inset 0 3px #ffe185,0 1px #824315}
+#farmModal .farm-film .bv-action:disabled{opacity:1;color:#5a482c;background:#e1c690;box-shadow:inset 0 2px #fff9d4;text-shadow:none}
+.bv-shelf{
+  display:grid;position:absolute;left:65px;top:438px;width:851px;height:95px;
+  grid-template-columns:repeat(6,136px);grid-template-rows:95px;gap:7px
+}
+.bv-shelf h3{position:absolute;left:4px;top:-29px;width:136px;background:#824518;border-radius:13px;font:bold 17px/26px "Microsoft YaHei",sans-serif;color:#fff8c8;text-shadow:0 1px #683710;margin:0}
+#farmModal .farm-film .bv-cell{
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;padding:0 0 5px;
+  background:none;border:0;border-radius:10px;opacity:1
+}
+.bv-cell b{width:109px;min-height:23px;font-size:15px}
+.bv-cell .bv-pollen{margin-bottom:19px;transform:scale(1.6)}
+.bv-cell .bv-wing{width:58px;height:58px}
+#farmModal .farm-film .bv-arrow{position:absolute;top:17px;width:44px;height:59px;padding:0;border:3px solid #713614;
+  border-radius:22px;font:bold 37px/45px sans-serif;color:#ffea49;
+  box-shadow:inset 0 3px #86f18f,0 3px #713614;background:linear-gradient(#50cc7d,#07756c)}
+#farmModal .farm-film .bv-arrow:disabled{opacity:.66;filter:saturate(.45)}
+.bv-prev{left:-61px}.bv-next{right:-61px}
+.bv-foot{position:absolute;bottom:1px;left:91px;width:795px;min-height:30px;border-radius:15px;
+  background:#37210ee8;color:#fff4bc;font:bold 15px/30px "Microsoft YaHei",sans-serif}
+
+/* 原操作的浮条仍走农场计时，留在说明区，避免盖住标题和水晶数。 */
+.box-farm-active:has(#farmModal .farm-film) .farm-notice{top:auto;bottom:12px;left:112px;right:112px;pointer-events:none}
 .farm-flight-house.farm-dialog{width:916px;min-height:476px;max-height:612px;overflow-y:auto;padding:8px 15px;border-width:4px}
 .farm-flight-house .farm-dialog-title{margin-bottom:0}
 .farm-flight-house .farm-magic-balance{margin:1px auto 4px}

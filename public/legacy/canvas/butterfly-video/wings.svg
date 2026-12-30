@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="100" viewBox="0 0 800 100"><title>录像价签版的八种本机蝶形</title>
+<g id="blue" transform="translate(50 53) rotate(-21) scale(.94)">
+ <defs>
+  <linearGradient id="blue-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#f9ffff"/><stop offset=".62" stop-color="#c8ddff"/><stop offset="1" stop-color="#bf8ddf"/></linearGradient>
+  <g id="blue-w">
+   <g fill="url(#blue-a)" stroke="#6760a6" stroke-width="2.2" stroke-linejoin="round"><path d="M-2 1Q-31-6-33 9C-36 29-10 41-2 12Z"/><path d="M-1 -3C-8-32-41-49-43-24Q-45-5-26 3L-4 9Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#6760a6" opacity=".53" stroke-width="1.35"/>
+   <path fill="#f9ffff" opacity=".8" d="M-10-3Q-38-30-40-21Q-38-9-10-3Z"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#blue-w"/><use href="#blue-w" transform="scale(-1 1)"/>
+ <g fill="#6760a6"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#6760a6" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="pieris" transform="translate(150 53) rotate(10) scale(.94)">
+ <defs>
+  <linearGradient id="pieris-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#fffebb"/><stop offset=".62" stop-color="#ffa0d2"/><stop offset="1" stop-color="#f66db7"/></linearGradient>
+  <g id="pieris-w">
+   <g fill="url(#pieris-a)" stroke="#923047" stroke-width="2.2" stroke-linejoin="round"><path d="M-2 2Q-35-6-34 12Q-27 36-12 29Q-5 25-2 12Z"/><path d="M-1 -4C-8-26-32-37-45-37Q-43-10-32-4Q-14 10-3 7Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#923047" opacity=".53" stroke-width="1.35"/>
+   <path fill="#fffebb" opacity=".8" d="M-10-3Q-38-30-40-21Q-38-9-10-3Z"/><circle cx="-20" cy="13" r="5" fill="#923047"/><circle cx="-20" cy="13" r="3.5" fill="#ffe55b"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#pieris-w"/><use href="#pieris-w" transform="scale(-1 1)"/>
+ <g fill="#923047"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#923047" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="apollo" transform="translate(250 53) rotate(-24) scale(.94)">
+ <defs>
+  <linearGradient id="apollo-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#f2fff9"/><stop offset=".62" stop-color="#82f8ff"/><stop offset="1" stop-color="#209ee5"/></linearGradient>
+  <g id="apollo-w">
+   <g fill="url(#apollo-a)" stroke="#092b64" stroke-width="2.2" stroke-linejoin="round"><path d="M-2 2Q-32-6-30 14Q-29 27-14 28Q-6 24-2 11Z"/><path d="M-1 -3C-8-28-21-42-42-35Q-37-29-44-23L-40-13Q-40 2-4 8Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#092b64" opacity=".53" stroke-width="1.35"/>
+   <path d="M-37-29Q-14-8-9-5M-32-8L-14-4M-32-20L-31-10" stroke="#092b64" stroke-width="2" fill="none"/><circle cx="-20" cy="13" r="5" fill="#092b64"/><circle cx="-20" cy="13" r="3.5" fill="#ffec6b"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#apollo-w"/><use href="#apollo-w" transform="scale(-1 1)"/>
+ <g fill="#092b64"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#092b64" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="swallowtail" transform="translate(350 53) rotate(17) scale(.94)">
+ <defs>
+  <linearGradient id="swallowtail-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#fffcc7"/><stop offset=".62" stop-color="#dff39a"/><stop offset="1" stop-color="#48d9bc"/></linearGradient>
+  <g id="swallowtail-w">
+   <g fill="url(#swallowtail-a)" stroke="#593810" stroke-width="2.2" stroke-linejoin="round"><path d="M-3 1Q-40-5-33 14L-37 24L-29 22Q-24 22-22 41L-16 25Q-12 18-5 21Z"/><path d="M-1 -4Q-18-36-47-41Q-43-22-40-19Q-40-1-4 7Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#593810" opacity=".53" stroke-width="1.35"/>
+   <path d="M-37-29Q-14-8-9-5M-32-8L-14-4M-32-20L-31-10" stroke="#593810" stroke-width="2" fill="none"/><circle cx="-20" cy="13" r="5" fill="#593810"/><circle cx="-20" cy="13" r="3.5" fill="#ef553f"/><circle cx="-30" cy="-19" r="4" fill="#ef553f"/><circle cx="-19" cy="-13" r="2" fill="#ef553f"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#swallowtail-w"/><use href="#swallowtail-w" transform="scale(-1 1)"/>
+ <g fill="#593810"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#593810" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="pearl" transform="translate(450 53) rotate(-16) scale(.94)">
+ <defs>
+  <linearGradient id="pearl-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#fff156"/><stop offset=".62" stop-color="#ff9e32"/><stop offset="1" stop-color="#ffe9a6"/></linearGradient>
+  <g id="pearl-w">
+   <g fill="url(#pearl-a)" stroke="#ab3910" stroke-width="2.2" stroke-linejoin="round"><path d="M-3 2Q-35-5-38 9L-30 12L-33 21L-24 21L-20 32Q-5 28-3 11Z"/><path d="M-2 -6Q-20-34-41-37L-37-27L-43-19Q-43 3-3 8Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#ab3910" opacity=".53" stroke-width="1.35"/>
+   <circle cx="-20" cy="13" r="7" fill="#ab3910"/><circle cx="-20" cy="13" r="3.5" fill="#fb479a"/><circle cx="-30" cy="-19" r="4" fill="#fb479a"/><circle cx="-19" cy="-13" r="2" fill="#fb479a"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#pearl-w"/><use href="#pearl-w" transform="scale(-1 1)"/>
+ <g fill="#ab3910"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#ab3910" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="tiger" transform="translate(550 53) rotate(10) scale(.94)">
+ <defs>
+  <linearGradient id="tiger-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#aacbfc"/><stop offset=".62" stop-color="#584885"/><stop offset="1" stop-color="#6a72c5"/></linearGradient>
+  <g id="tiger-w">
+   <g fill="url(#tiger-a)" stroke="#171735" stroke-width="2.2" stroke-linejoin="round"><path d="M-3 1Q-23-6-32 4Q-35 16-26 23L-18 31Q-6 31-3 14Z"/><path d="M-1 -4Q-15-29-34-34Q-46-34-39-16Q-32 0-3 8Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#171735" opacity=".53" stroke-width="1.35"/>
+   <path d="M-37-29Q-14-8-9-5M-32-8L-14-4M-32-20L-31-10" stroke="#171735" stroke-width="2" fill="none"/><circle cx="-20" cy="13" r="5" fill="#171735"/><circle cx="-20" cy="13" r="3.5" fill="#f2e9ff"/><circle cx="-30" cy="-19" r="4" fill="#f2e9ff"/><circle cx="-19" cy="-13" r="2" fill="#f2e9ff"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#tiger-w"/><use href="#tiger-w" transform="scale(-1 1)"/>
+ <g fill="#171735"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#171735" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="ring" transform="translate(650 53) rotate(-18) scale(.94)">
+ <defs>
+  <linearGradient id="ring-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#fff294"/><stop offset=".62" stop-color="#ff7429"/><stop offset="1" stop-color="#fecfaf"/></linearGradient>
+  <g id="ring-w">
+   <g fill="url(#ring-a)" stroke="#9a360d" stroke-width="2.2" stroke-linejoin="round"><path d="M-2 1Q-37-5-33 18L-25 18Q-22 32-12 29Q-7 22-3 17Z"/><path d="M-1 -4C-16-29-30-29-43-35L-39-28L-45-22Q-40 4-3 7Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#9a360d" opacity=".53" stroke-width="1.35"/>
+   <path d="M-37-29Q-14-8-9-5M-32-8L-14-4M-32-20L-31-10" stroke="#9a360d" stroke-width="2" fill="none"/><circle cx="-20" cy="13" r="7" fill="#9a360d"/><circle cx="-20" cy="13" r="3.5" fill="#ffef3e"/><circle cx="-30" cy="-19" r="4" fill="#ffef3e"/><circle cx="-19" cy="-13" r="2" fill="#ffef3e"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#ring-w"/><use href="#ring-w" transform="scale(-1 1)"/>
+ <g fill="#9a360d"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#9a360d" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+<g id="morpho" transform="translate(750 53) rotate(13) scale(.94)">
+ <defs>
+  <linearGradient id="morpho-a" x1="0" x2=".8" y1="0" y2=".8"><stop stop-color="#aafffb"/><stop offset=".62" stop-color="#2edaff"/><stop offset="1" stop-color="#327adc"/></linearGradient>
+  <g id="morpho-w">
+   <g fill="url(#morpho-a)" stroke="#354195" stroke-width="2.2" stroke-linejoin="round"><path d="M-2 1C-26-3-44 4-34 17L-29 19Q-20 35-15 30Q-5 25-3 12Z"/><path d="M-1 -4C-7-24-21-43-41-37Q-49-15-36-6Q-31 3-4 9Z"/></g>
+   <path d="M-3 4Q-16-4-34-25M-3 3L-29-8M-3 4Q-20 4-26 16" fill="none" stroke="#354195" opacity=".53" stroke-width="1.35"/>
+   <path fill="#aafffb" opacity=".8" d="M-10-3Q-38-30-40-21Q-38-9-10-3Z"/><circle cx="-20" cy="13" r="5" fill="#354195"/><circle cx="-20" cy="13" r="3.5" fill="#93eaff"/>
+   <path d="M-35-28L-31-26M-24-24L-19-20" stroke="white" stroke-linecap="round" stroke-width="3"/>
+  </g>
+ </defs>
+ <use href="#morpho-w"/><use href="#morpho-w" transform="scale(-1 1)"/>
+ <g fill="#354195"><path d="M-1-8Q-7-26-13-27M1-8Q7-26 13-27" fill="none" stroke="#354195" stroke-width="2" stroke-linecap="round"/>
+ <circle cy="-8" r="5"/><ellipse cy="7" rx="4" ry="17"/><ellipse cy="4" rx="1.2" ry="8" fill="#ffdf98"/></g>
+</g>
+</svg>

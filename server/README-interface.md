@@ -2616,3 +2616,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 画室 `paint` 的普通作品登记展出资格，作者可读 `exhibit`，以 `claimExhibit` 确认、`checkExhibit` 查单。
 - 按作者和画稿内容核对已领记录。回单保存当时站台、金额和前后余额。
+
+### 录像版蝴蝶之家与八张价签（第 770 批）
+
+- `GET /api/farm` 的 `farm.pollen.videoHouse` 含 `kinds`、`levels`、`maxLevel`、`fastSlot`、`envoySlots`、`capacity`、`overflow` 与 `ticket`，旧 `house` 保留。
+- `POST /api/farm/action` 的 `summonVideoButterfly` 复核本人、站台、蝶种、单价、快照、确认和请求号。`checkVideoButterfly` 按蝶种和原请求号查单。常规版和录像版共用库存与收据，原单辨明成交站和当时余额。

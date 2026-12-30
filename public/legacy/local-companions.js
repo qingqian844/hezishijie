@@ -153,11 +153,12 @@
         clearTimeout(timer);link.onload=link.onerror=null;
         sheetReady=ok;
         if(!ok)link.remove();
+        else room?.reveal?.();
         resolve(ok);
       }
       const timer=setTimeout(()=>{sheetAttempt++;finish(false);},15000);
       link.onload=()=>finish(true);
-      link.onerror=()=>finish(false);
+      link.onerror=()=>{sheetAttempt++;finish(false);};
       anchor.before(link);
     }).finally(()=>{sheetRequest=null;});
     return sheetRequest;
@@ -415,7 +416,7 @@
     const scene=root.BoxScenes?.current,account=String(profile.account||'');
     return !!account&&scene==='spiritRoom'&&String(root.BoxSocial?.ownerForScene?.(scene)||profile.visitOwner||account)===account;
   }
-  function leaveNursery(){room?.detachGym?.();room?.node.remove();room=null;}
+  function leaveNursery(){room?.retry?.remove();room?.detachGym?.();room?.node.remove();room=null;}
   function updateBasket(){
     if(!room)return;
     const n=spiritState?.eggs?.length||0;
@@ -499,7 +500,35 @@
       el.append(icon,make('span','','教室'));
     }
     slot.detachGym=root.BoxSpiritGym?.attach(control);
-    container.append(node);updateBasket();Promise.resolve().then(checkNursery);
+    // 登录时可能直接落在小屋。这里的工具也用精灵面板的样式，不能先把无定位的按钮挤到画布外。
+    const anchor=document.getElementById?.('companionPanelsAnchor');
+    const here=()=>room===slot&&inNursery()&&slot.account===profile.account&&slot.server===profile.server;
+    slot.reveal=()=>{
+      if(!here()||node.isConnected)return;
+      slot.retry?.remove();slot.retry=null;
+      container.append(node);updateBasket();
+    };
+    function prepare(){
+      if(!here())return;
+      if(sheetReady||!anchor?.dataset?.href){slot.reveal();return;}
+      if(slot.retry)slot.retry.disabled=true;
+      loadPanelStyle(anchor).then(ok=>{
+        if(!here()||ok||node.isConnected)return;
+        if(!slot.retry){
+          const retry=make('button','nursery-retry');
+          retry.type='button';retry.setAttribute('aria-label','重新加载精灵小屋工具');
+          retry.addEventListener('click',event=>{
+            event.stopPropagation();if(!retry.disabled&&slot.retry===retry)prepare();
+          });
+          retry.textContent='小屋工具未载入，点此重试';
+          Object.assign(retry.style,{position:'absolute',left:'66px',top:'212px',width:'238px',height:'50px',
+            zIndex:'186',background:'#fff4cc',color:'#492917',border:'2px solid #754421',borderRadius:'15px',fontSize:'18px'});
+          slot.retry=retry;container.append(retry);
+        }
+        slot.retry.disabled=false;
+      });
+    }
+    prepare();Promise.resolve().then(checkNursery);
   }
   let visitBook=null;
   function visitHere(book){

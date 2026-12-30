@@ -1580,6 +1580,37 @@ test('冠军礼回程 · 离场、重开和读档完成后，原来的返回键�
   old.click();assert.equal(e.api.mode,'starter');assert.equal(calls,0);
   e.label('回领奖台').click();assert.equal(calls,1);
 });
+test('直接在自己的精灵小屋登录也准备工具样式，失败可重试，离场后旧响应不放回按钮',async t=>{
+  for(const leave of [false,true]){
+    const e=await setup({scene:'spiritRoom',server:1});t.after(()=>e.db.close());
+    const {context,get,api}=e,{document}=context,links=[];
+    const href='local-companions.css?v=test';
+    const anchor={dataset:{href},before:link=>links.push(link)};
+    document.getElementById=id=>id==='companionPanelsAnchor'?anchor:null;
+    context.BoxOnline={ready:false};
+    nursery(e);await settle();
+    assert.equal(get('.spirit-room-basket'),null);
+    assert.deepEqual(links.map(l=>l.href),[href]);
+    links[0].onerror();await settle();
+    const retry=get('.nursery-retry');assert.ok(retry&&!retry.disabled);
+    retry.click();retry.click();await settle();
+    assert.equal(links.length,2);assert.equal(links[1].href,href+'&attempt=1');assert.ok(retry.disabled);
+    if(leave){
+      context.BoxScenes.current='1';api.sceneChanged();
+      assert.equal(get('.nursery-retry'),null);
+    }
+    links[1].onload();await settle();
+    assert.equal(get('.nursery-retry'),null);
+    if(leave){
+      assert.equal(get('#spiritRoomTools'),null);
+      context.BoxScenes.current='spiritRoom';
+      e.listeners['box:scenechanged']({detail:{id:'spiritRoom'}});await settle();
+    }
+    assert.ok(get('#spiritRoomTools'));assert.ok(get('.spirit-room-basket'));
+    assert.equal(links.length,2);
+    assert.equal(e.requests.some(r=>r.opts?.method==='POST'),false);
+  }
+});
 test('首次弹窗共用样式，超时重试能摆脱挂起请求，关闭后不抢焦点',async t=>{
   const e=await setup();t.after(()=>e.db.close());
   const {context,get,api}=e,{document}=context;
