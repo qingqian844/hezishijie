@@ -1,6 +1,7 @@
 import {ApiError} from './auth.mjs';
 import {civicDesk,gradeCivicPaper} from './civic-paper.mjs';
 import {propUnits} from './magic-catalog.mjs';
+import {createGrowthAffinity} from './growth-affinity.mjs';
 
 // Original item numbers and affinities: config.xml / ItemManager._getFoodTpyeByItemId.
 // The recipe, credited duration and counter locations are local rules.
@@ -59,7 +60,7 @@ export function playAge(one,account){
   return {level,remainingHours,rule:'local-play-hours-v1'};
 }
 
-export function createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+export function createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS diving_inn_credits(
     stay TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     credit_ms INTEGER NOT NULL CHECK(credit_ms BETWEEN 0 AND 302400000),
@@ -76,6 +77,8 @@ export function createGrowthStore({db,one,run,transaction,now,requireProfile,per
     CREATE TABLE IF NOT EXISTS growth_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE, request_id TEXT NOT NULL,
     receipt TEXT NOT NULL CHECK(json_valid(receipt)),PRIMARY KEY(account,request_id)) STRICT;`);
+  const affinity=createGrowthAffinity({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining,
+    view,progress,count,take,kinds,YEAR,GOAL});
   function current(account,ctx,scene){
     const p=requireProfile(account),live=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
     if(!live||p.scene!==live.scene||p.server!==live.server||scene&&scene!==live.scene)
@@ -86,11 +89,13 @@ export function createGrowthStore({db,one,run,transaction,now,requireProfile,per
     const {account,server,scene}=p,bag=p.inventory.items,age=progress(one,account);
     const hasCard=count(bag,'12052')>0;
     return {profile:p,growth:{account,server,scene,age,rules,hasCard,
+      ...(scene==='treeHouse'?{affinity:affinity.snapshot(p,age)}:{}),
       ...(scene==='townHall'?{paper:civicDesk(one,account,age,hasCard)}:{}),
       kinds:kinds.map(k=>({...k,quantity:count(bag,k.id),bottles:count(bag,k.potion)}))},...extra};
   }
   function growthAction(account,body,ctx){
     const {action,requestId,item,quantity}=body||{};
+    if(action==='sameBrew'||action==='sameDrink')return affinity.action(account,body,ctx);
     const k=kinds.find(r=>(action==='use'?r.potion:r.id)===item);
     const exam=action==='exam'||action==='examPrint';
     const valid=exam?typeof body.owner==='string'&&Number.isSafeInteger(body.server)&&

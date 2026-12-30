@@ -45,6 +45,7 @@
     '你记得每一颗种子种下的地方。大家都愿意把小家托付给你。'
   ];
   const hash=location.hash.slice(1);
+  if(hash==='affinity'&&root.BoxGrowthAffinity)return root.BoxGrowthAffinity.start(verify);
   const moment=ms=>ms===0?'0 小时':ms<60000?'不足 1 分钟':(ms>=hour?Math.floor(ms/hour)+' 小时'+(ms%hour>=60000?' ':''):'')+
     (ms%hour>=60000?Math.floor(ms%hour/60000)+' 分钟':'');
   const sheets=root.BoxPandaSheets||[];
@@ -154,6 +155,8 @@
     const gauge=el('progress');gauge.max=limit;gauge.value=Math.min(limit,a.total);gauge.setAttribute('aria-label','领证所需盒龄');
     summary.append(el('b','盒龄 '+a.level+' 岁'),gauge,el('span',a.nextDose?'距领证还差 '+moment(limit-a.total):'已满领证盒龄'),
         el('span',shop&&mode==='sell'?'钱包 '+p.coins+' 盒币':'成长剂加成 '+moment(a.credit)));
+    if(mode==='lab'&&lab&&g.affinity&&root.BoxGrowthAffinity)
+      button(summary,'同系药架',()=>root.parent.BoxGame?.openGrowth?.('affinity'),'accept');
     let hint='';
     if(mode==='card'){
       $('title').textContent=print?'议事厅 · 身份证打印':'盒子身份证';
@@ -205,7 +208,7 @@
           },'accept',!k.bottles||!a.nextDose);
         }
       }
-      hint=brew?'点击合成一瓶，随后打开成长手册使用。也可以把元素留给旁边的炼金锅。':
+      hint=brew?'普通配方加 5 小时，在成长手册用。想按伙伴的系别调一岁药剂，点上方「同系药架」。':
         sell?'从梦乡黑洞带回来的元素，没有用完的可以卖给我。':'在线累计 10 小时增加一岁。成长剂只对盒龄不足 16 岁的小盒子有效。';
       if(!brew)link('treeHouse','去合成','lab');
       if(mode!=='book')link(null,'成长手册','book');

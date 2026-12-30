@@ -5,7 +5,7 @@ import {createSpiritCalls} from './spirit-calls.mjs';
 
 // The old crystal ball chose one follower by month, never a fighting species.
 // Store only a cosmetic key, not a birthday, date of birth or client file path.
-const companions=Object.freeze('yk hmz ppg xxx hhh xlg llk pkx xlx mll bhz mxx'.split(' '));
+import {companions} from './companion-months.mjs';
 const ring='12044';
 const isRing=r=>Array.isArray(r)&&String(r[1])===ring;
 const hasRing=p=>p.inventory.items.some(r=>isRing(r)&&propUnits(r)>0);

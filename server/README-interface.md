@@ -2747,3 +2747,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/wish-box` 显示本人的存量、报价、待领开采和可选家具。`POST /api/wish-box/action` 接受 `enroll`、`collect`、`open`、`super` 和 `check`。
 - `seed` 取普通南瓜种子 22000023，`ore` 用背包道具 12149。开盒核对报价与礼物，已领取的开采、余额、心愿值、家具和单据一起保存。
+
+### 魔法树屋的同系成长剂（第 796 批）
+
+- `GET /api/growth` 在树屋提供 `growth.affinity`，分系列出材料、药瓶和本次能用的加时。`POST /api/growth/action` 以 `sameBrew` 按顺序核对搅拌的五个点，`sameDrink` 消耗一瓶当前系药剂。
+- 药架按账号与系别保存。喝药前重查当前伙伴与已结算时长，只补足到 160 小时，尚未退房的时长由客栈另结。

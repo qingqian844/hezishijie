@@ -2867,6 +2867,10 @@
       url='canvas/crystal/index.html';title='个性精灵 · 魔法水晶球';
     }else if(rule==='growth'){
       if(!framePath()?.startsWith('canvas/growth/index.html'))return;
+      if(framePath()===growthPage+'#affinity'){
+        if(scene!=='treeHouse'||!journeyActor(target))return;
+        if(v==='mine')return towardMine();
+      }
       if(v==='blackHole'){
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
         url='canvas/bhcatch/index.html';title='捕捉成长剂';
@@ -4075,7 +4079,7 @@
   function openCrystalBall(){
     stop();return openYinweiFrame('canvas/crystal/index.html','个性精灵 · 魔法水晶球',scene);
   }
-  const growthPage='canvas/growth/index.html?v=video-787';
+  const growthPage='canvas/growth/index.html?v=video-796';
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
     stop();return openYinweiFrame(growthPage+'#'+encodeURIComponent(key||'book'),name,scene);

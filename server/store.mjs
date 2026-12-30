@@ -727,7 +727,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   rafts=createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked,isDeploymentDraining});
   const island=createIslandStore({otterHooks,antMall:{wallet:()=>boxCrystals,activeTrial,isDeploymentDraining,buyMagic:magic.buyMagic,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),shopPurchased:missions.missionHooks.shopPurchased},sagaRound:(...args)=>sagaRound(...args),db,one,run,transaction,now,requireProfile,persist,getLiveActor});
-  const growth=createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
+  const growth=createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const schoolStories=createSchoolStories({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const {onClaw,followRabbit,...beanStory}=createBeanStory({db,transaction,requireProfile,getLiveActor,beanKey,isDeploymentDraining});
   const arcade=createArcade({db,onClaw,followRabbit,one,run,transaction,now,requireProfile,persist,getLiveActor});

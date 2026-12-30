@@ -1484,11 +1484,33 @@ test('往期盒报只能打开真实刊号的神叨叨剪报，须抵达树屋�
    e.ctx.BoxOnline.room.scene='treeHouse';scope.signal();
    assert.equal(e.requests[0].path,'/api/session');
    e.requests[0].resolve({profile:{...scope.saved(),scene:'treeHouse'}});await flush();
-   assert.equal(scope.frame()?.src,'canvas/growth/index.html?v=video-787#paper-'+issue);
+   assert.equal(scope.frame()?.src,'canvas/growth/index.html?v=video-796#paper-'+issue);
+ }
+});
+test('同系药架 · 只从本人树屋找炫彩石和捕捉元素，旧页面不能带路到矿场，遵守头盔限制',async()=>{
+ const file='canvas/growth/index.html?v=video-796#affinity';
+ for(const [room,source] of [['treeHouse',file.replace('#affinity','#lab')],['7',file],['treeHouse',file.replace('796','787')]]){
+  const {scope,frame,send}=sagaRoute(source,room,'growth');
+  send('mine');assert.equal(scope.frame(),frame);
+ }
+ for(const [destination,place] of [['mine','10'],['blackHole','blackHole'],['townHall','townHall']]){
+  const {e,scope,frame,send}=sagaRoute(file,'treeHouse','growth');
+  e.ctx.BoxScenes.scenes[place]={};
+  e.ctx.BoxGame.profile.outfit={hat:'space'};
+  for(const patch of [{server:1},{scene:'7'},{account:'else'}])send(destination,patch);
+  send(destination,{},{source:{}});send('peanutmine');send('10');
+  assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'treeHouse');
+  send(destination);await flush();
+  assert.equal(e.ctx.BoxScenes.current,place);assert.ok(frame.removed);
+ }
+ for(const destination of ['mine','blackHole']){
+  const {e,scope,send}=sagaRoute(file,'treeHouse','growth');
+  send(destination);await flush();
+  assert.equal(e.ctx.BoxScenes.current,'treeHouse');assert.equal(scope.frame(),null);
  }
 });
 test('神叨叨只允许树屋内五种受限路线，不自动开球或更换装扮',async()=>{
- const src='canvas/growth/index.html?v=video-787#paper-46';
+ const src='canvas/growth/index.html?v=video-796#paper-46';
  for(const [place,room] of [['thanks','paintingRoom'],['pitch','7'],['park','2'],['wetland','7'],['library','book']]){
    const {scope,e,frame,send}=sagaRoute(src,'treeHouse','panda');
    e.ctx.BoxScenes.scenes[room]={};
@@ -1501,7 +1523,7 @@ test('神叨叨只允许树屋内五种受限路线，不自动开球或更换�
    e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
    assert.equal(scope.frame()?.src,place==='thanks'?'canvas/gratitude/index.html?v=video-226':'canvas/soccer/index.html?v=video-208');
  }
- for(const [where,path] of [['book',src],['treeHouse','canvas/paint/story.html'],['treeHouse',src.replace('video-787','video-226')],['4','canvas/growth/index.html']]){
+ for(const [where,path] of [['book',src],['treeHouse','canvas/paint/story.html'],['treeHouse',src.replace('video-796','video-226')],['4','canvas/growth/index.html']]){
    const {scope,frame,send}=sagaRoute(path,where,'panda');send('pitch');assert.equal(scope.frame(),frame);
  }
 });
