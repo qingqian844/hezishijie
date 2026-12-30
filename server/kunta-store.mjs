@@ -29,6 +29,7 @@ import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
 import {createExpeditionForks,FORK_FIELDS,validateFork} from './expedition-forks.mjs';
+import {MUSHROOM_FIELDS,mushroomView,doMushroom} from './kunta-mushroom.mjs';
 import {createBountyHelp} from './bounty-help.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
@@ -458,6 +459,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
    }
    dto.castle=castleView(state,actor(account),rows,clock);
    if(state.campus||state.expedition?.earnsTickets||['4','boxSchool'].includes(actor(account).scene))dto.campus=campusView(state);
+   if(actor(account).scene==='illusionSwamp')dto.mushroom=mushroomView(state);
    if(state.raids)dto.raids=clone(state.raids);
    if(state.expedition)dto.expedition=clone(state.expedition);
    if(state.hunt){
@@ -660,6 +662,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
   if(inCamp)validateCamp(body,token);
   if(Object.hasOwn(HUNT_FIELDS,body.action))validateHunt(body,token);
   if(Object.hasOwn(EXPEDITION_FIELDS,body.action))validateExpedition(body,token);
+  const mushroom=Object.hasOwn(MUSHROOM_FIELDS,body.action);
   const inFork=Object.hasOwn(FORK_FIELDS,body.action);
   if(inFork)validateFork(body);
   if(body.action==='claimTraining')token(body.trainingId);
@@ -725,6 +728,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
    }
    const castle=Object.hasOwn(CASTLE_FIELDS,body.action);
    if(castle&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','正在更新，请稍后再来幽灵古堡。');
+   if(mushroom&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再进迷宫。');
    if(inFork&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再回路口。');
    if(campus&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再来城东。');
    let state=read(account),result={message:'',growth:null};
@@ -841,7 +845,10 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
      if((castle||onCastle)&&(!fieldSession||profile.visitOwner||profile.visitTeamId!=null||
         castle&&(body.server!==profile.server||body.scene!==profile.scene)))
       fail(409,'CASTLE_ROOM','请回到这次古堡行动的公共场景，等连接恢复后重读。');
-     result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account),profile),present,fieldSession);
+     if(mushroom){
+      idle(account);
+      result=doMushroom({db,p:profile,state,body,gear:currentGear,fieldSession,time:now(),uuid,event,write});
+     }else result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account),profile),present,fieldSession);
     }else if(body.action==='repair'){
      idle(account);
      const gear=trainingBench(profile,state).gear.find(g=>g.instanceId===body.instanceId);

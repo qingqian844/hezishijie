@@ -2762,3 +2762,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/cupid` 在城东为本人提供 `cupid.team`。从已有个人放飞记录合计次数，按有贡献的账号算人数。
 - `POST /api/cupid/action` 在团队票据下提供 `teamBud`、`teamBloom`、`teamWing` 和 `teamCall`、`teamAccept`、`teamDecline`、`teamRecall`。再次提交前检查原单、好友关系与每档收据。
+
+### 蘑菇迷宫的两场试炼（第 799 批）
+
+- `GET /api/kunta` 在迷幻沼泽给本人返回 `kunta.mushroom`。`POST /api/kunta/action` 用 `startMushroom` 挑战守卫，`walkMushroom` 到相邻房间，`lightMushroom` 点灯，`openMushroom` 取首箱。
+- `trial-area-2` 保留原来六关的 `count`，另看 `mushroom` 标记，两种资格共用同一枚勋章。毒蝎巢穴只查原六关实际胜单。

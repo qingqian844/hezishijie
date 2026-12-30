@@ -136,7 +136,7 @@
       (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
-      (section(m)==='trial'&&(m.source!=='trial'||group(m)>0&&(!Number.isInteger(m.count)||m.count<0||m.count>6||m.eligible!==(m.count===6))))||typeof m.eligible!=='boolean'||m.owned!==owned(m.id)||
+      (section(m)==='trial'&&(m.source!=='trial'||group(m)>0&&(!Number.isInteger(m.count)||m.count<0||m.count>6||m.mushroom!==undefined&&!(m.id==='trial-area-2'&&m.mushroom===true)||m.eligible!==(m.count===6||m.mushroom===true))))||typeof m.eligible!=='boolean'||m.owned!==owned(m.id)||
       typeof m.name!=='string'||typeof m.rule!=='string'))return false;
     const saved=read(w.look);
     if(!known(papers,saved.paper)||!known(trims,saved.trim)||!equal(saved,read(p.honorWall))||saved.paper==='56004'&&!owned('50015'))return false;
@@ -355,7 +355,7 @@
       const text=el('div');
       const short=m.name.replace(/(?:武器)?勋章$/,'');
       const goal=mask?m.rule:weapon?'合成或重铸一次':stage?'首胜 '+m.count+' / 6 关':m.rule;
-      const source=mask?'已获得面具':weapon?'已合成':stage?'六关全胜':m.rule.slice(2);
+      const source=mask?'已获得面具':weapon?'已合成':stage?m.mushroom?'勇者迷宫':'六关全胜':m.rule.slice(2);
       text.append(el('h2',short),el('p',ready?(equipped?'佩戴中':m.owned?'已收藏':'可领取')+' · '+source:goal));
       card.append(icon,text);
       const action=equipped?'remove':m.owned?'wear':'claim';
@@ -387,7 +387,7 @@
     note(feedback+'已收藏 '+count+' / '+rows.length+' 枚，可领取 '+pending+' 枚。'+(selected?'佩戴中 · '+selected.name:'')+
       (mask?'\n本地重温 · 盒报记载 29 枚，暂选 24 种。拿到面具就能领，同名不同品级只记一次。':
         weapon?'\n本地重温 · 盒报记载 47 枚，现收录 8 件。已用法宝配方合成的也记入。':
-        '\n本地重温 · 每层打败守关首领，或在同一副本完成普通至史诗六关。'));
+        '\n本机重温 · 打败塔主或过副本六关。蘑菇沼泽也可通过勇者迷宫。'));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',refresh);
     if(!weapon)(mask?masks:trials).forEach((name,i)=>{

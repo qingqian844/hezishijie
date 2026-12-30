@@ -17,10 +17,12 @@ import {findMaterial} from './kunta-relics.mjs';
 import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {isRental} from './quay.mjs';
+import {MUSHROOM_FIELDS,checkMushroom,finishMushroom,requireMushroomRoom} from './kunta-mushroom.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
  ...CAMPUS_FIELDS,...CASTLE_FIELDS,
+ ...MUSHROOM_FIELDS,
  startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
  takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
@@ -51,6 +53,7 @@ export function expeditionHatNeeded(profile,time){
  return '';
 }
 export function validateExpedition(body,token){
+ if(Object.hasOwn(MUSHROOM_FIELDS,body.action))return checkMushroom(body);
  if(Object.hasOwn(CASTLE_FIELDS,body.action))return checkCastle(body);
  if(Object.hasOwn(CAMPUS_FIELDS,body.action))return checkCampus(body);
  if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
@@ -103,6 +106,10 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
    key:t.key,areaId:t.id,depth:t.depth,scene:t.scene,xpAdded:0,itemId:null,first:false};
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
+  if(b.mushroom){
+   finishMushroom(state,b,record,present);
+   return saveReceipt();
+  }
   const snow=t.key==='event:snowman',campus=b.campusRoll!==undefined;
   const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit'||t.key==='event:light',duoduo=t.key==='event:duoduo';
   // No extra reward for a replayed collection grade. A raid win is
@@ -207,10 +214,13 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
   if(present&&won&&!t.raid&&!nian&&!rabbit&&!duoduo&&!snow&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
   if(!b.castle&&!campus&&!rabbit&&!duoduo&&!snow)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
-  b.receipt=record;
-  if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
-  state.revision++;write(account,state);
-  return {...record,...levelNotifications(account,state,record.xpAdded)};
+  return saveReceipt();
+  function saveReceipt(){
+   b.receipt=record;
+   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
+   state.revision++;write(account,state);
+   return {...record,...levelNotifications(account,state,record.xpAdded)};
+  }
  }
  function expire(profile,state){
   const b=state?.expedition;
@@ -345,6 +355,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
   const b=state.expedition;
   if(!b||b.id!==body.expeditionId)fail('NOT_FOUND','没有找到本场探险。',404);
   if(b.status!=='active'||time>=b.expiresAt||!scoped(b,p))fail('OVER','探险已结束，请重新打开。');
+  if(b.mushroom)requireMushroomRoom(p,fieldSession,b.server);
   if(body.action==='leaveExpedition')
    return {growth:finish(account,state,'abandoned',time),message:'已退出探险。'};
   if(b.oxygen||b.castle){
@@ -365,7 +376,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
   const {line,outcome}=advanceTowerCombat(b,body.move,time);
   b.lastMove=body.move;
   if(outcome)return {growth:finish(account,state,outcome,time,present,fieldSession),message:line};
-  if(!b.castle)dragonField?.verify(account,b,time,fieldSession);
+  if(!b.castle&&!b.mushroom)dragonField?.verify(account,b,time,fieldSession);
   state.revision++;write(account,state);return {growth:null,message:line};
  }
  return {expire,act};

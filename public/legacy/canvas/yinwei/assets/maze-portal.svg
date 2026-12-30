@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="230" viewBox="0 0 240 230" stroke-linejoin="round" stroke-linecap="round">
+ <title>苔石通道</title>
+ <defs>
+  <linearGradient id="stone" x2=".15" y2="1"><stop stop-color="#d4f4bc"/><stop offset=".25" stop-color="#80c6a3"/><stop offset="1" stop-color="#357b81"/></linearGradient>
+  <linearGradient id="roof" x2=".3" y2="1"><stop stop-color="#b5ec6b"/><stop offset="1" stop-color="#348953"/></linearGradient>
+  <radialGradient id="tunnel" cy=".83" r=".76"><stop stop-color="#fffbd1"/><stop offset=".22" stop-color="#f2ce7a"/><stop offset=".47" stop-color="#56c597"/><stop offset=".74" stop-color="#226d74"/><stop offset="1" stop-color="#1a284f"/></radialGradient>
+  <g id="pier" stroke="#153b48" stroke-width="4" fill="url(#stone)">
+   <path d="M23 198Q11 155 26 107Q40 34 111 16L121 45Q42 73 67 199Z" fill="#366773"/>
+   <path d="M16 195L19 169Q19 159 55 161L69 171L67 202Q33 207 16 195Z"/>
+   <path d="M19 159L21 121L59 119L61 158Q45 165 19 159Z"/>
+   <path d="M23 119Q19 98 32 79L68 91L58 123Z"/>
+   <path d="M31 76Q37 58 52 47L86 65L65 94Z"/>
+   <path d="M54 47Q66 28 102 21L110 55L84 68Z"/>
+   <path d="M21 172Q48 174 55 169M27 131L46 130M31 101L36 89L50 92M50 60L55 54" fill="none" stroke="#e3fed2" stroke-width="3"/>
+   <path d="M39 151L29 141M47 184L37 190M67 70l-10 9" fill="none" stroke="#396271" stroke-width="3"/>
+  </g>
+ </defs>
+ <ellipse cx="120" cy="209" rx="112" ry="17" fill="#102840" opacity=".57"/>
+ <path d="M40 194V116a80 80 0 0 1 160 0v78Z" fill="url(#tunnel)" stroke="#223a4b" stroke-width="6"/>
+ <path d="M68 145Q120 103 175 145V192H68Z" fill="#a7e796" opacity=".55"/>
+ <path d="M65 193Q125 176 114 164Q95 153 128 136Q119 154 142 163L159 193Z" fill="#fffbd7"/>
+ <path d="M76 182Q94 146 62 132M167 179Q152 149 177 120M66 146L89 163M172 143L156 154" fill="none" stroke="#225e60" stroke-width="5"/>
+ <use href="#pier"/><use href="#pier" transform="translate(240) scale(-1 1)"/>
+ <path d="M33 76Q20 51 50 39Q62 13 92 19Q116-2 142 18Q182 10 185 34Q220 38 205 66Q199 51 186 56L176 78Q170 77 172 58Q145 63 143 48L107 49Q77 77 69 58Q59 74 55 92Q46 85 51 61Q39 68 33 76Z" fill="url(#roof)" stroke="#204951" stroke-width="4"/>
+ <path d="M45 48Q58 45 62 38Q79 25 91 30M150 26Q165 21 177 34" stroke="#e4fb94" stroke-width="5" fill="none"/>
+ <path d="M96 24Q120 11 144 24L137 60Q118 70 103 60Z" fill="#bf7744" stroke="#4e3842" stroke-width="4"/>
+ <path d="M120 22L134 36L120 56L106 36Z" fill="#ffdc6d" stroke="#fff2aa" stroke-width="3"/>
+ <path d="M48 194H192L202 210H38Z" fill="#5f9194" stroke="#173849" stroke-width="4"/>
+ <path d="M56 197H185M65 204H167" fill="none" stroke="#bfd8bc" stroke-width="4"/>
+ <path d="M28 205Q13 206 4 182Q20 185 26 191Q14 160 12 164Q35 165 39 188Q40 171 55 170L51 190Q81 178 76 187Q62 211 28 205ZM186 206L170 184Q190 180 194 194L202 159Q215 173 208 188L236 176Q235 211 186 206Z" fill="url(#roof)" stroke="#154f51" stroke-width="4"/>
+ <g fill="#fff1a4"><circle cx="79" cy="112" r="4"/><circle cx="163" cy="125" r="3"/><circle cx="140" cy="94" r="2"/><circle cx="152" cy="157" r="4"/></g>
+</svg>

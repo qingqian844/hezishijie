@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="192" viewBox="0 0 180 192" stroke-linejoin="round" stroke-linecap="round">
+ <title>蘑菇花灯</title>
+ <defs>
+  <linearGradient id="stem" x2="1" y2=".2"><stop stop-color="#934825"/><stop offset=".33" stop-color="#ffe7a8"/><stop offset=".56" stop-color="#efa85c"/><stop offset="1" stop-color="#924223"/></linearGradient>
+  <radialGradient id="glass" cx=".36" cy=".29" r=".75"><stop stop-color="#fffef2"/><stop offset=".33" stop-color="#fff49c"/><stop offset=".7" stop-color="#ffc32d"/><stop offset="1" stop-color="#d45612"/></radialGradient>
+ </defs>
+ <ellipse cx="90" cy="177" rx="75" ry="12" fill="#182333" opacity=".35"/>
+ <path d="M14 168Q32 150 74 150Q84 130 70 74L110 74Q96 139 106 150Q145 152 166 168L159 179Q90 191 21 179Z" fill="url(#stem)" stroke="#583643" stroke-width="5"/>
+ <path d="M31 165Q81 171 149 165M72 148Q95 143 108 148" fill="none" stroke="#8c432d" stroke-width="4"/>
+ <path d="M57 143Q49 105 60 66H120Q130 107 123 143Q91 161 57 143Z" fill="#e88b34" stroke="#603747" stroke-width="5"/>
+ <path d="M63 94Q60 144 90 139Q120 141 117 93Z" fill="url(#glass)" stroke="#ffd786" stroke-width="3"/>
+ <ellipse cx="90" cy="82" rx="81" ry="25" fill="url(#stem)" stroke="#58353d" stroke-width="5"/>
+ <path d="M8 83C8 46 48 9 90 9S173 46 172 83Q90 50 8 83Z" fill="url(#glass)" stroke="#533141" stroke-width="5"/>
+ <path d="M28 57Q45 26 77 23M40 60L53 58" fill="none" stroke="#fff9d2" stroke-width="7"/>
+ <ellipse cx="120" cy="41" rx="9" ry="14" transform="rotate(-36 120 41)" fill="#fff9dc"/>
+ <path d="M89 62L98 85L123 93L99 102L90 130L80 102L57 93L80 85Z" fill="#fffce7" stroke="#ffbf30" stroke-width="4"/>
+</svg>

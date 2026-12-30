@@ -925,7 +925,7 @@
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
     stop();return openYinweiFrame(summerStarsPage+(battle===true?'#battle':p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
   }
-  const achievementPage='canvas/achievements/index.html?v=video-727';
+  const achievementPage='canvas/achievements/index.html?v=video-799';
   function friendSparring(){
     const denied=mapPermission('meditationRoom');
     if(denied)return modal('挑战好友',denied);
@@ -2724,7 +2724,7 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
-      const fromWall=/^canvas\/medals\/index\.html\?v=video-747(?:#(?:rally|ring|traffic|career|chefBook|trial|weapon|mask|minigame|challenge|challenge2|challenge3|challenge4))?$/.test(src);
+      const fromWall=src.startsWith(medalsPage)&&/^(?:#(?:rally|ring|traffic|career|chefBook|trial|weapon|mask|minigame|challenge|challenge2|challenge3|challenge4))?$/.test(src.slice(medalsPage.length));
       if(v==='cap-bag'||v==='cap-mall'){
         if(!fromWall||!journeyActor(target,true))return;
         const held=window.BoxAPI.getProfile().inventory?.caps?.some(r=>Array.isArray(r)&&
@@ -4126,8 +4126,9 @@
   function openRally(id){
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
+  const medalsPage='canvas/medals/index.html?v=video-799';
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-747'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='chefBook'||page==='trial'||page==='weapon'||page==='mask'||page==='minigame'||page==='challenge'||page==='challenge2'||page==='challenge3'||page==='challenge4'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame(medalsPage+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='chefBook'||page==='trial'||page==='weapon'||page==='mask'||page==='minigame'||page==='challenge'||page==='challenge2'||page==='challenge3'||page==='challenge4'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

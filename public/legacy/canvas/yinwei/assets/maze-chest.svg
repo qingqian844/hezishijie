@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="234" viewBox="0 0 250 234" stroke-linejoin="round" stroke-linecap="round">
+ <title>神秘宝箱</title>
+ <defs>
+  <linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff6c2"/><stop offset=".23" stop-color="#ffdc63"/><stop offset=".7" stop-color="#df8b30"/><stop offset="1" stop-color="#ffe598"/></linearGradient>
+  <linearGradient id="wood" x2=".1" y2="1"><stop stop-color="#eaa057"/><stop offset=".43" stop-color="#bf6032"/><stop offset="1" stop-color="#703438"/></linearGradient>
+  <radialGradient id="core"><stop stop-color="#fff8db"/><stop offset=".74" stop-color="#eeb545"/><stop offset="1" stop-color="#693332"/></radialGradient>
+  <g id="band" fill="url(#gold)" stroke="#542e33" stroke-width="4">
+   <path d="M55 134L80 134V205L55 208Z"/>
+   <circle cx="67" cy="171" r="4" fill="#8c4330"/>
+  </g>
+ </defs>
+ <ellipse cx="125" cy="214" rx="107" ry="13" fill="#162440" opacity=".45"/>
+ <g stroke="#522941" stroke-width="5">
+  <g transform="translate(0)">
+   <path d="M27 135V99Q27 56 64 56H186Q223 56 223 99V135Z" fill="url(#wood)"/>
+   <path d="M28 92H221M31 111H221" fill="none" stroke="#824536"/>
+   <path d="M47 127V88Q47 60 68 56H90Q72 64 72 88V127ZM203 127V88Q203 60 182 56H160Q178 64 178 88V127Z" fill="url(#gold)"/>
+   <path d="M24 114H226V131H24Z" fill="url(#gold)"/>
+  </g>
+
+  <path d="M26 130H224L216 214H34Z" fill="url(#wood)"/>
+  <path d="M33 165H220M38 183H219" fill="none" stroke="#783c34"/>
+  <use href="#band"/><use href="#band" x="115"/>
+  <path d="M24 132H226V149H24ZM33 198H217V215H33Z" fill="url(#gold)"/>
+  <path d="M99 132H151L148 166L125 183L102 166Z" fill="url(#gold)"/>
+  <path d="M125 171L112 155L125 139L138 155Z" fill="#85f9ee" stroke="#974437" stroke-width="3"/>
+ </g>
+</svg>

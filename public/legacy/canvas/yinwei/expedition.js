@@ -324,10 +324,11 @@
   if(!validSnowman(value))throw Error('雪人呆呆的挑战记录需要重新核对。');
   if(!validDuoduo(value))throw Error('多多挑战记录需要重新核对。');
   if(!validLight(value))throw Error('兔子怪战况或爱心宝宝数量需要重新核对。');
+  if(maze&&!maze.valid(value,scene))throw Error('蘑菇迷宫的战报或通道需要重新核对。');
   if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.castle||b.campusRoll||b.target?.key==='event:light'?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.castle||b.campusRoll||b.target?.key==='event:light'?b.target:b.mushroom&&maze?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -445,6 +446,7 @@
    }
    if(inCastle)castle.verify(result,body);
    if(scouting)forks.verify(result,body);
+   if(maze?.isAction(body.action)&&!maze.verified(result,body))throw Error('未核对迷宫的原单，请重试。');
    adopt(result,data);retry=null;board.dismiss();
    if(inCastle)castle.receive(result,body);
    if(scouting)forks.receive(result);
@@ -460,6 +462,10 @@
    }
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
     view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
+    if(before?.mushroom&&maze&&route()&&k.mushroom){
+     maze.returnToHall(before.mushroom.mode);
+     view='mushroom';
+    }
    }
    if(['startLight','startRabbit','startDuoduo','startSnowman'].includes(body.action)){
     const key=body.action==='startLight'?'event:light':body.action==='startSnowman'?'event:snowman':body.action==='startRabbit'?'event:rabbit':'event:duoduo';
@@ -495,7 +501,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=!!castle?.isAction(action)||['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startLight','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
+  const needsRevision=!!maze?.isAction(action)||!!castle?.isAction(action)||['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startLight','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -645,6 +651,10 @@
   get:()=>({owner,scene,server,view,k,visit,team,busy,problem,fetchFailed,row:route(),fromCastle,fromCastleBook}),
   setView:next=>{view=next;}
  });
+ const maze=root.BoxMushroomMaze?.create({
+  app,host,el,button,change,render,mutate,blocked,close,get:()=>({owner,scene,server,view,k,visit,team,busy,row:route()})
+ });
+ if(maze)listen(root,'keydown',maze.keys);
  const forks=root.BoxExpeditionForks?.create({
   host,app,el,button,profile,live,blocked,change,render,refresh,mutate,
   get:()=>({owner,scene,server,view,k,selected,busy,problem,fetchFailed,row:route(),next:route()?firstUncleared(route()):0}),
@@ -694,6 +704,7 @@
   const others=data.areas.filter(a=>!a.field&&a.scene===row.scene&&a.id!==row.id);
   raidDoor(nav,'ex-mini ex-raid-link');
   forks?.launch(nav,'map');
+  maze?.launch(nav);
   if(others.length){
    nav.append(el('b','','同一地图'));
    for(const a of others)nav.append(button('去'+a.name,()=>{
@@ -746,6 +757,7 @@
   scene.append(bg,heading,track,book);
   raidDoor(scene,'ex-mini ex-raid-door');
   forks?.launch(scene,'route');
+  maze?.launch(scene);
   const doors=el('nav','ex-portals');
   doors.setAttribute('aria-label','选择入口');
   for(const option of data.gates){
@@ -1281,6 +1293,7 @@
    else panel.append(el('p','',line));
   }
   if(b.castle&&castle)return castle.outcome(b,panel,controls);
+  if(b.mushroom&&maze)return maze.outcome(b,panel,controls);
   if(r.campus){
    const {mask,maskResult}=r.campus;
    panel.append(el('p','',mask?'获得'+mask.name+'，可以到隐卫背包佩戴。':
@@ -1448,6 +1461,7 @@
    arena=root.BoxBattleBoard.arena({app,key:b.id,battleId:b.id,label:'隐卫探险 · '+t.area,art:t.arena,alt:data.habitats[t.scene]||'隐卫道场',
     me:{name:profile().name,stamina:b.playerMaxHp,level:b.combat.level,avatar:k.avatar,loadout:b.ownedLoadout,capMask:b.combat.capMask},
     enemy:foe(t)});
+   if(b.mushroom)arena.stage.classList.add('mz-battle','mz-g'+b.mushroom.guard,'mz-'+b.mushroom.mode);
    // Always derive the active artwork from the saved battle, not the
    // currently requested sign (which may be different after a reconnect).
    const row=data.areas.find(a=>a.id===t.id&&a.scene===b.scene);
@@ -1481,7 +1495,7 @@
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',b.castle?(b.castle.kind==='king'?'退出后，本格挑战结束。下次要重新走到面具格。':'本场不计掉落，可以再次挑战。'):b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:light'?'本场救不到宝宝，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',b.castle?(b.castle.kind==='king'?'退出后，本格挑战结束。下次要重新走到面具格。':'本场不计掉落，可以再次挑战。'):b.mushroom?'已打败的守卫仍会记录，本场可从头挑战。':b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:light'?'本场救不到宝宝，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -1536,6 +1550,7 @@
   else if(view==='raidPrepare'&&raidSpec())raidPrepare();
   else if(view==='map'&&!route()?.field)routeMap();
   else if(view==='fork'&&forks)forks.show();
+  else if(view==='mushroom'&&maze&&k.mushroom)maze.draw();
   else if(view==='prepare')prepare();
   else choose();
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){

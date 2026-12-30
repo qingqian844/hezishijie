@@ -75,7 +75,8 @@ export function createAchievements({db,now,transaction,requireProfile,getLiveAct
    const needs=row.friends?row.friends.map(({id,name,required})=>({
     id,name,required,count,eligible:count>=required,owned:collected.has(id)
    })):row.medals.map(m=>({
-    id:m,name:medals.get(m),owned:collected.has(m),eligible:progress.earned.has(m),count:progress.counts.get(m)??0
+    id:m,name:medals.get(m),owned:collected.has(m),eligible:progress.earned.has(m),count:progress.counts.get(m)??0,
+    ...(m==='trial-area-2'&&progress.mushroom?{mushroom:true}:{})
    }));
    const owned=!!reward.hat&&p.inventory.caps.some(r=>String(r[0])===reward.hat);
    const listed=!!reward.hat&&reserved(account,reward.hat);

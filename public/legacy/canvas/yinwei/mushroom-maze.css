@@ -1,0 +1,106 @@
+/* The older maze shares the 1024 × 630 expedition frame and the supplied 1058 interior. */
+.ex-mini.mz-entry{min-height:45px;white-space:nowrap;color:#fffacd;border-color:#593d22;padding:6px 15px 6px 51px;
+ background:#21605e url('/legacy/UI/expeditions/mushroom.svg') 8px 50%/38px auto no-repeat;touch-action:manipulation;
+ box-shadow:inset 0 0 0 2px #ffe28d,0 3px #433020}
+.ex-interior>.mz-entry{position:absolute;top:103px;left:382px;width:260px}
+.ex-atlas-nav>.mz-entry{font-size:14px;padding-inline:39px 9px;background-size:29px}
+.mz-page{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#193654;
+ font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#fff6d4;font-weight:700}
+.mz-sky{position:absolute;inset:0;z-index:-2;
+ background:linear-gradient(#072045b8,transparent 43%,#0d254e8c 73%,#0f1c35 100%),url('assets/interiors/1058.svg') center/cover}
+.mz-hero .mz-sky{filter:hue-rotate(66deg) saturate(1.25)}
+.mz-sky::before,.mz-sky::after{content:"";position:absolute;inset:0;opacity:.8;
+ background:radial-gradient(circle 5px at 33px 86px,#fff4b8,#ffffb156 45%,transparent 80%) 0 0/149px 157px;
+ animation:mz-breeze 6s ease-in-out infinite alternate}
+.mz-sky::after{inset:45px 27px 38px 82px;background-size:197px 127px;animation-delay:-3s;animation-duration:5s}
+@keyframes mz-breeze{to{transform:translate(15px,-24px);opacity:.42}}
+.mz-page button{touch-action:manipulation;font-weight:700;-webkit-tap-highlight-color:transparent}
+.mz-page~.ex-shell .ex-close{top:18px;right:19px}
+.mz-page~.ex-shell .ex-warning{top:113px}
+.mz-page button.mz-btn{min-height:47px;min-width:106px;white-space:nowrap;line-height:24px;border:3px solid #482839;
+ border-radius:25px;font-size:18px;padding:8px 19px;color:#ffffdd;text-shadow:0 2px #17505f;
+ background:linear-gradient(#429c97,#22717d 58%,#1e5368);box-shadow:inset 0 0 0 2px #8be2bb,inset 0 6px #fff5b12e,0 3px #311f3a}
+.mz-page button.mz-gold,.mz-page .mz-tabs .mz-btn[aria-pressed=true]{
+ background:linear-gradient(#ffe68b,#ffc144 55%,#e88c30);color:#662d17;text-shadow:0 1px #ffed9a;
+ box-shadow:inset 0 0 0 2px #ffefac,inset 0 7px #fff9b24f,0 3px #311f3a}
+.mz-page button.mz-btn:enabled:hover,.mz-page .mz-node:enabled:hover{filter:brightness(1.15)}
+#tower-app .mz-page button:focus-visible{outline:4px solid #fff59b;outline-offset:4px}
+.mz-top{position:absolute;top:17px;inset-inline:25px 77px;display:flex;align-items:center;justify-content:space-between}
+.mz-page button.mz-map-switch{padding-left:52px;position:relative}
+.mz-map-switch::before{content:"";position:absolute;left:16px;top:9px;width:28px;height:25px;
+ background:linear-gradient(68deg,transparent 53%,#ba733d 54% 58%,transparent 59%),linear-gradient(90deg,#ffebaf 32%,#d6ad70 33% 66%,#ffeaa8 67%);
+ clip-path:polygon(0 10%,33% 0,66% 10%,100% 0,100% 90%,66% 100%,33% 90%,0 100%)}
+.mz-title{position:absolute;left:487px;top:-7px;transform:translateX(-50%);text-align:center;
+ width:313px;background:linear-gradient(180deg,#80503f,#603239);padding:7px 20px 9px;border:4px solid #3b2531;
+ box-shadow:inset 0 0 0 3px #d5924f,inset 0 6px #ffda72,0 4px #2c142851;border-radius:33px 33px 43px 43px}
+.mz-title::before,.mz-title::after{content:"";position:absolute;width:13px;height:13px;top:32px;left:20px;border:2px solid #693c2e;
+ transform:rotate(45deg);background:linear-gradient(120deg,#ffffae,#e6a732)}
+.mz-title::after{left:auto;right:20px}
+.mz-title small{font-size:15px;color:#ffe29b;letter-spacing:2px}
+.mz-title h1{font-size:27px;line-height:34px;letter-spacing:5px;color:#fffbd5;text-shadow:0 2px #4b1f26;margin:0}
+.mz-tabs{display:flex;gap:6px}
+.mz-tabs .mz-btn{min-width:90px;padding-inline:16px}
+.mz-tabs .mz-btn:disabled{opacity:.84;filter:saturate(.4)}
+.mz-tabs .complete::after{content:" ✓"}
+.mz-status{position:absolute;left:50%;top:103px;transform:translateX(-50%);display:flex;align-items:center;gap:20px;
+ white-space:nowrap;font-size:16px;line-height:37px;padding:0 23px;background:#0e293cdb;box-shadow:0 2px 1px #abd6ac57;border-radius:24px}
+.mz-lamp{display:flex;align-items:center;gap:4px;color:#cccfd0}
+.mz-lamp img{width:26px;height:28px;object-fit:contain;filter:grayscale(1);opacity:.72}
+.mz-lamp.on{color:#fff9be}
+.mz-lamp.on img{filter:var(--glow);opacity:1}
+.mz-3{--glow:drop-shadow(0 0 8px #ffe881)}
+.mz-4{--glow:hue-rotate(157deg) drop-shadow(0 0 8px #85fcff)}
+.mz-7{--glow:hue-rotate(232deg) drop-shadow(0 0 8px #ebacff)}
+.mz-stage{position:absolute;inset:148px 26px 138px;display:flex;align-items:center;justify-content:center;gap:36px;text-align:center}
+.mz-choice,.mz-object{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:flex-end;position:relative;
+ padding:15px 5px;min-width:187px;min-height:270px;background:none;border:none;line-height:1.3;border-radius:65px}
+.mz-choice::before,.mz-object::before{content:"";position:absolute;z-index:-1;inset:28% 0 18%;
+ border-radius:100%;background:radial-gradient(ellipse,#fffac66b,transparent 69%)}
+.mz-picture{display:block;object-fit:contain;width:178px;height:160px;filter:drop-shadow(0 8px 3px #24173645);pointer-events:none}
+.mz-choice strong,.mz-object strong{display:block;min-width:134px;padding:6px 14px;color:#fff9bf;font-size:19px;
+ border:3px solid #462b36;border-radius:15px;background:linear-gradient(#8f583d,#6d3c33);
+ box-shadow:inset 0 0 0 2px #dba968,0 3px #453044;text-shadow:0 2px #39282b}
+.mz-choice small{font-size:15px;color:#fffdea;padding:4px 15px;background:#11253ed6;border-radius:26px}
+.mz-choice.mz-door{min-width:217px}
+.mz-door .mz-picture,.mz-object .mz-picture{width:220px;height:206px}
+.mz-choice:enabled:hover .mz-picture,.mz-choice:focus-visible .mz-picture{translate:0 -6px}
+.mz-door:enabled:hover strong,.mz-choice[aria-pressed=true] strong{color:#5e381c;background:#ffdd65;text-shadow:0 1px #fffba2;box-shadow:inset 0 0 0 2px #fff6cb,0 3px #453044}
+.mz-g1{--guard:hue-rotate(0deg)}.mz-g2{--guard:hue-rotate(77deg)}.mz-g3{--guard:hue-rotate(202deg)}.mz-g4{--guard:hue-rotate(278deg)}
+.mz-guard .mz-picture{filter:var(--guard) drop-shadow(0 8px 3px #24173645)}
+.mz-guard[aria-pressed=true] .mz-picture{filter:var(--guard) drop-shadow(0 0 8px #fffdd5) drop-shadow(0 0 14px #fff97d)}
+.mz-guard[aria-pressed=true]::after{content:"";position:absolute;left:calc(50% - 15px);top:-3px;border-style:solid;border-width:20px 15px 0;border-color:#ffe766 transparent transparent;filter:drop-shadow(0 3px 2px #5a4027)}
+.mz-choice.done{opacity:.95}
+.mz-choice.done .mz-picture{filter:grayscale(1);opacity:.64;scale:.71;transform-origin:bottom}
+.mz-choice.done strong{background:#3b6267}
+.mz-object .mz-picture{filter:grayscale(.85)}
+.mz-object.lit .mz-picture{filter:var(--glow);animation:mz-shine 2.8s ease-in-out infinite alternate}
+.mz-object.mz-box{--glow:drop-shadow(0 -15px 22px #fff2b3);min-height:285px}
+.mz-box .mz-picture{filter:none;width:255px;height:230px}
+.mz-object.lit::before{inset:0;background:radial-gradient(ellipse,#fff9a3cc 10%,#fdfcc322 42%,transparent 70%)}
+@keyframes mz-shine{to{translate:0 -7px}}
+.mz-stage.mz-mapping{inset-inline:40px}
+.mz-paper{position:relative;width:912px;height:344px;border-radius:36px;border:3px solid #493135;
+ color:#744526;background:radial-gradient(ellipse,#fff6cb 29%,#ffedb8 78%,#dba461 98%);
+ box-shadow:inset 0 0 0 3px #fcd586,inset 0 0 0 6px #bd7742,0 6px 16px #14142975}
+.mz-trail{position:absolute;border-top:6px dashed #c9a063;transform-origin:0 50%}
+.mz-trail.known{border-color:#648c75}
+.mz-node{position:absolute;transform:translate(-50%,-50%);width:142px;line-height:1.2;padding:8px 3px;
+ border:3px solid #a87349;background:#f6d99a;border-radius:21px;color:#704327;box-shadow:0 3px #a26449}
+.mz-node strong,.mz-node small{display:block}
+.mz-node strong{font-size:18px;letter-spacing:1px}
+.mz-node small{font-size:14px;padding-top:3px}
+.mz-node.known{border-color:#68875a;background:#d7e49d;box-shadow:0 3px #54734e}
+.mz-node.here{color:#fff7cc;background:#ac4d37;border-color:#672a32;box-shadow:0 3px #642732}
+.mz-node.next{color:#ffffea;border-color:#225945;background:#288974;box-shadow:inset 0 0 0 2px #c5ff7d,0 3px #204d39}
+.mz-node:disabled{opacity:1}
+.mz-foot{position:absolute;inset:auto 29px 36px;height:90px;padding:9px 17px;border:3px solid #442a35;display:flex;gap:18px;
+ align-items:center;background:linear-gradient(#fff4c8,#ffe3a7);border-radius:28px;box-shadow:inset 0 0 0 3px #ecb564,0 4px 0 #29405a}
+.mz-info{flex:1;text-align:left;color:#62372b;min-width:0}
+.mz-info h2,.mz-info p{margin:0}
+.mz-info h2{font-size:21px;line-height:31px}
+.mz-info p{font-size:16px;margin-top:2px;line-height:24px;font-weight:600}
+.mz-actions{display:flex;gap:10px}
+.mz-note{position:absolute;inset:auto 15px 5px;line-height:25px;text-align:center;color:#f9ebcb;font-size:14px;font-weight:500}
+@media (prefers-reduced-motion:reduce){.mz-sky::before,.mz-sky::after,.mz-object.lit .mz-picture{animation:none}}
+.mz-battle img[src$='/UI/expeditions/mushroom.svg']{filter:var(--guard)}
+.mz-battle.mz-hero .tw-arena{filter:hue-rotate(66deg) saturate(1.25)}
