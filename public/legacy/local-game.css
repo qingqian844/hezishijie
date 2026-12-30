@@ -728,6 +728,12 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 }
 #mapContainer>.pearl-find:is(:focus-visible,:hover){outline:2px dashed #fff6bf;outline-offset:3px}
 
+#mapContainer>#potionClue{background-image:url("canvas/potion/flask.svg");background-size:contain}
+#mapContainer>#potionClue:before{
+ content:attr(data-caption);position:absolute;top:91%;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:#1c5b63;color:#fff5ad;border:2px solid #b7fff3;border-radius:16px;padding:1px 10px;
+ font:bold 16px/22px "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 2px #103842
+}
 #mapContainer>#glassClue{background-image:url("canvas/looking-glass/mirror.svg")}
 #mapContainer>#glassClue:before{
  position:absolute;top:93%;left:50%;transform:translateX(-50%);border:2px solid #ffdf8b;

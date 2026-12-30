@@ -381,6 +381,8 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   const actors=new Set(),inputs=new Set();let checked=0;
   for(const {id} of all){
     profile.pandaStory=id==='5'?{step:7,hunt:{won:100}}:id==='mouth'?{step:4,passage:{climbed:10}}:{step:1,correct:3};
+    // 每一处手记只在对应剧情步骤出现。让角色走到线索所在场景再测试。
+    profile.summerStories.shadow={step:({'3':0,'4':2,matou:4})[id]??0};
     const {api,get,load,exits}=world({day:1,handler:h.run,profile});
     if(id==='divingroom')load('inn');
     if(id==='hmos')load('tang');
@@ -452,6 +454,14 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.equal(id,'matou');assert.equal(type,'panel');
             assert.match(value,/^canvas\/crater\/index\.html\?v=video-\d+#spinach$/);
           }
+          if(op.id==='potionClue'){
+            assert.equal(el.hidden,false,name);
+            const chapter=({'3':'shadow','4':'shadow',matou:'shadow'})[id];
+            assert.ok(chapter,name);
+            assert.equal(type,'panel',name);
+            assert.match(value,/^canvas\/potion\/index\.html\?v=video-\d+#\w+$/);
+            assert.equal(value.split('#')[1],chapter,name);
+          }
           if(op.id==='glassClue'){
             assert.equal(type,'panel');
             assert.match(value,/^canvas\/looking-glass\/index\.html\?v=video-\d+#clue$/);
@@ -504,6 +514,24 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
   assert.ok(checked>=278);
   for(const name of ['年年和阿岁','雪莉（Sherry）','泰小戈','伊妹妹','坏芝麻','ZYN','路易88','MOMO'])assert.ok(actors.has(name),name);
   assert.ok(inputs.has('shrine')&&inputs.has('game')&&inputs.has('panel')&&inputs.has('camp')&&inputs.has('board'));
+});
+
+test('手记跟随当前章节，离开线索所在的房间不再响应点击或按键',()=>{
+  const profile={summerStories:{shadow:{step:2}}};
+  const h=traceHotspots(profile),{load,get}=world({day:1,handler:h.run,profile});
+  load('3');
+  const inactive=get('potionClue');
+  assert.equal(inactive.hidden,true);
+  inactive.click();inactive.emit('keydown',{key:'Enter'});
+  assert.equal(h.calls.length,0);
+  load('4');
+  const active=get('potionClue');
+  assert.equal(active.hidden,false);
+  active.click();assert.equal(h.calls.length,1);
+  load('matou');
+  assert.equal(get('potionClue').hidden,true);
+  active.click();active.emit('keydown',{key:' '});
+  assert.equal(h.calls.length,1);
 });
 
 test('缩放画布下无专用脚点的门从门底落脚，不改变原有指针位置；旧场景无法再开门',()=>{

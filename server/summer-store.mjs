@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {mineralFor} from './mining-catalog.mjs';
 import {ApiError} from './auth.mjs';
+import {POTION_STORIES,potionPage,advancePotion} from './summer-potion.mjs';
 import {FROG_ROUTE,frogCollect,gatherFrogItem} from './frog-story.mjs';
 import {GALA_SET,galaDates} from './gala-furniture.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
@@ -11,6 +12,7 @@ import {addMagicStack,magicCount,magicItem} from './magic-catalog.mjs';
 // cleaned facet, not an inventory item or a second copy of the reward.
 const rainbow=row=>Array.isArray(row)&&mineralFor(row[0])?.id==='12027';
 const stories={
+  ...POTION_STORIES,
   // 5068 117140. The west counter can relay Louis' message when he
   // travels. The questions and the three receipts are local.
   crater:[['rumble','townHall','louis'],['inquire','3','pier'],['witness','matou','empty']],
@@ -67,9 +69,10 @@ export function createSummerStore({db,now,one,run,transaction,herbs,rations,requ
       const spent=key==='frog'&&profile.summerStories?.frog?.spent===true;
       const dates=key==='duanwu'&&profile.summerStories?.duanwu?.dates===1?1:0;
       const stock=step===3?(key==='captain'?herbs(profile):key==='secret'?rations(profile):null):null;
+      const page=potionPage(one,account,key,step,marks,books);
       const ticket=createHash('sha256').update(JSON.stringify(['summer-v1',account,session,server,
-        scene,live.owner||'',live.teamId??null,key,step,marks,...(spent?['spent']:[]),...(dates?['date']:[]),...(stock?[stock.revision]:[])])).digest('hex').slice(0,32);
-      books[key]={step,marks,ticket,done:step===route.length,
+        scene,live.owner||'',live.teamId??null,key,step,marks,...(page?[page.locked]:[]),...(spent?['spent']:[]),...(dates?['date']:[]),...(stock?[stock.revision]:[])])).digest('hex').slice(0,32);
+      books[key]={step,marks,ticket,done:step===route.length,...page,
         ...(key==='awaken'&&step===2?{herbId:'12839'}:{}),
         ...(key==='secret'&&stock?{rations:stock.rations}:{}),...(key==='captain'?
         {milk:step===4||step===5,pearl:step===5,...(stock?{herbs:stock.herbs}:{})}:key==='mirage'?
@@ -84,13 +87,15 @@ export function createSummerStore({db,now,one,run,transaction,herbs,rations,requ
   }
   function summerAction(account,body,context){
     const {story,action,ticket,requestId,facet,answer}=body||{},clean=action==='wipe';
-    const reflect=story==='awaken'&&action==='reflect',indexed=clean||reflect;
+    const reflect=story==='awaken'&&action==='reflect';
     const task=typeof action==='string'&&typeof story==='string'&&Object.hasOwn(stories,story)&&stories[story].find(([name])=>name===action);
-    const quiz=!!task?.[2];
+    const potion=!!task&&Object.hasOwn(POTION_STORIES,story);
+    const targets=potion?task[3]:null;
+    const quiz=!!task?.[2],indexed=clean||reflect||!!targets;
     if(!task||quiz&&(typeof answer!=='string'||!/^[a-z]{1,16}$/.test(answer))||
        typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)||
        typeof requestId!=='string'||!/^[A-Za-z0-9_-]{12,80}$/.test(requestId)||
-       indexed&&(!Number.isInteger(facet)||facet<0||facet>(reflect?2:4))||
+       indexed&&(!Number.isInteger(facet)||facet<0||facet>=(targets??(reflect?3:5)))||
        Array.isArray(body)||Object.keys(body).length!==(indexed||quiz?5:4))
       fail('FIELDS','请按手册提示操作。',400);
     return transaction(()=>{
@@ -107,6 +112,7 @@ export function createSummerStore({db,now,one,run,transaction,herbs,rations,requ
       if(story==='pocket'&&!v.books.strange.done||story==='secret'&&!v.books.pocket.done||
         story==='awaken'&&!v.books.secret.done)
         fail('CHAPTER','请先完成上一章魔镜调查。');
+      if(potion&&book.locked)fail('CHAPTER','请先完成上一个精灵药水故事。');
       const picking=story==='duanwu'&&action==='pick';
       const current=picking&&book.step===1&&p.scene==='7'?['pick','7','calamus']:route[book.step];
       if(!current||current[0]!==action||book.ticket!==ticket)fail('ORDER','线索有变化，请重新翻开手册。');
@@ -116,11 +122,13 @@ export function createSummerStore({db,now,one,run,transaction,herbs,rations,requ
         (!['shark','10033'].includes(String(p.outfit?.hat))||
          !p.inventory.caps.some(row=>['shark','10033'].includes(String(row?.[0])))))
         fail('SHARK','请先戴好码头的鲨鱼帽。');
-      if(quiz&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
+      if(quiz&&!potion&&answer!==current[2])fail('ANSWER','再仔细看看手册里的提示吧。');
       if(isDeploymentDraining?.())fail('PAUSE','服务器正在更新，请稍后再试。',503);
       let {step,marks}=book,spent=false;
       let exchange;
-      if(story==='secret'&&action==='supply'){
+      if(potion){
+        ({step,marks}=advancePotion(book,current,body,fail));
+      }else if(story==='secret'&&action==='supply'){
         const {rations:food}=rations(p,true);
         exchange=[{id:food.id,count:5,left:food.n}];
         step++;
@@ -179,11 +187,17 @@ export function createSummerStore({db,now,one,run,transaction,herbs,rations,requ
       p.summerStories[story]={step,marks,...(spent?{spent}:{}),...(dates?{dates}:{})};
       persist(p);
       const next=getSummer(account,context);
-      const receipt={story,action,ticket,requestId,...(indexed?{facet}:quiz?{answer}:{}),step,marks,
+      const receipt={story,action,ticket,requestId,...(potion?{account,server:p.server,scene:p.scene,createdAt:now()}:{}),...(indexed?{facet}:quiz?{answer}:{}),step,marks,
         ...(story==='mirage'&&action==='exchange'?{cost:{id:'12027',count:1},equipment:true}:{}),
         ...(exchange?{exchange}:{}),
         after:next.summer.books[story].ticket,changed:true,...(reward?{reward}:{})};
       run('INSERT INTO summer_receipts(account,request_id,receipt) VALUES(?,?,?)',account,requestId,JSON.stringify(receipt));
+      if(potion){
+        const page=next.summer.books[story];
+        page.last=receipt;
+        // The final receipt unlocks the following page in this same response.
+        if(done&&page.next)return {...getSummer(account,context),receipt,replayed:false};
+      }
       return {...next,receipt,replayed:false};
     });
   }

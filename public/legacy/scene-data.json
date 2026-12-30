@@ -688,6 +688,11 @@
         "id": "pearlFind3",
         "type": 0,
         "label": "拾取木木龙果"
+      },
+      {
+        "id": "potionClue",
+        "type": 0,
+        "label": "精灵药水手记"
       }
     ],
     "doors": [
@@ -1076,6 +1081,11 @@
         "id": "eastStarRain",
         "type": 0,
         "label": "星星雨"
+      },
+      {
+        "id": "potionClue",
+        "type": 0,
+        "label": "精灵药水手记"
       }
     ],
     "doors": [
@@ -1509,6 +1519,11 @@
         "id": "pierSpinach",
         "type": 0,
         "label": "菠菜 · 巨坑之谜"
+      },
+      {
+        "id": "potionClue",
+        "type": 0,
+        "label": "精灵药水手记"
       }
     ],
     "doors": [

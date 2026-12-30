@@ -1,0 +1,34 @@
+// The reported locations and people are retained. Text, answers and tracks
+// are local scene cues, not transcribed conversations or original rewards.
+window.BoxPotionPages={
+ shadow:{
+  name:'黑衣人的阴谋',cover:'flask',intro:'路易88摆出了一种精灵药水。赶到巴拉布城西，先看他在推销什么。到站后点发光的药瓶。',
+  finish:'黑衣人现身码头。记下路易88推销的精灵药水，先别给精灵喝。它究竟会带来什么变化？',
+  rows:[
+   {room:'3',action:'louis',tag:'问药效',art:['louis','flask'],title:'药瓶上写着什么？',
+    copy:'翻开路易88的宣传单，最醒目的一行写着「让精灵更有本领」。他在推销什么？',
+    options:[['sleep','让精灵入睡'],['boost','提升精灵能力'],['grow','加快果树生长']],answer:'boost',
+    wrong:'再看一眼宣传单。路易88说的是精灵的本领。',memory:'路易88声称这瓶药水能提高精灵的能力，效果还有待查证。'},
+   {room:'3',action:'follow',tag:'追黑影',art:['silhouette'],title:'黑影往哪边去了？',
+    copy:'一团黑影从路易88身后掠过，消失在通往巴拉布城东的路口。沿着哪条路追？',
+    options:[['sea','转去海滩'],['east','跟去城东'],['hill','走向火焰山']],answer:'east',
+    wrong:'黑影刚闪进城东的路口。',memory:'黑影朝巴拉布城东离去。'},
+   {room:'4',action:'ask',tag:'听争吵',title:'两人各说了什么？',art:['spinach','mino'],
+    copy:'菠菜和米诺还在争吵。分别点两人的头像，先听完双方的说法。',
+    facets:[['spinach','菠菜'],['mino','米诺']],replies:['菠菜留意到那团黑影。','米诺也听说了精灵药水。'],
+    memory:'在巴拉布城东听完了菠菜和米诺的争执。两人的说法是本机串接的线索。'},
+   {room:'4',action:'decide',tag:'问去向',art:['spinach','mino'],title:'下一站有船出发',
+    copy:'两个人总算想起一件事。黑影跑向了停靠船只的地方。城东哪条路能赶到那里？',
+    options:[['bank','去银行'],['library','去书屋'],['pier','去码头']],answer:'pier',
+    wrong:'找能停船的地方。',memory:'从城东出发，去码头追查黑影。'},
+   {room:'matou',action:'trace',tag:'找脚印',art:['pier'],title:'沿着脚印走',
+    copy:'从近处的脚印开始，顺着木栈桥一直走到船边。按顺序点图上的三串脚印。',
+    facets:[['print','栈桥'],['print','船边'],['print','近处']],order:[2,0,1],
+    memory:'近处、栈桥、船边。三串脚印是本机追踪线索。'},
+   {room:'matou',action:'watch',tag:'黑衣人',art:['silhouette','flask'],title:'黑衣人就在船边！',
+    copy:'码头上，黑衣人终于现身。路易88的宣传单、城东的争吵和眼前的黑影，接下来该重点查什么？',
+    options:[['potion','精灵药水'],['post','邮票'],['boat','船票']],answer:'potion',
+    wrong:'想想城西那张宣传单。',memory:'黑衣人与精灵药水是否有关？这条线索还要继续追查。'}
+  ]
+ }
+};

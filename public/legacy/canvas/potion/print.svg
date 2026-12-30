@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="74" height="68" viewBox="0 0 74 68">
+ <title>追踪脚印</title>
+ <defs><g id="sole" fill="#443652"><path d="M5 26Q-7-1 11 1Q26 0 18 25Z"/><path d="M6 30L18 29L17 37Q6 43 6 30Z"/></g></defs>
+ <use href="#sole" transform="translate(8 26) rotate(-12)"/><use href="#sole" transform="translate(42 2) rotate(12)"/>
+</svg>

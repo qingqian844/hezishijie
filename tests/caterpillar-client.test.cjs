@@ -43,11 +43,16 @@ test('任务书单独翻到第四页，显示已收树叶数，重选或关闭�
   e.missions.open();await settle();e.ack(e.requests.at(-1),missionState());await settle();
   const before=clone(e.missions.state),count=e.calls.length;
   e.button('剧情任务').click();for(let i=0;i<3;i++)e.button('下一页剧情').click();
+  assert.equal(e.get('.tale-selected'),e.button('黑衣人的阴谋'));
+  const first=e.button('查看手册');
+  e.button('爱美的毛毛虫').click();first.click();
+  assert.equal(opened,0);
   assert.equal(e.get('.tale-selected'),e.button('爱美的毛毛虫'));
   assert.match(e.button('爱美的毛毛虫').children.at(-1).textContent,/树叶 3\/5/);
   assert.equal(e.get('.tale-picture').src,'UI/missions/worm.svg');
   const old=e.button('查看手册');e.button('上一页剧情').click();old.click();assert.equal(opened,0);
-  e.button('下一页剧情').click();const b=e.button('查看手册');b.click();b.click();
+  e.button('下一页剧情').click();e.button('爱美的毛毛虫').click();
+  const b=e.button('查看手册');b.click();b.click();
   assert.equal(opened,1);assert.equal(e.calls.length,count);assert.deepEqual(clone(e.missions.state),before);
 });
 

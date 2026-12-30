@@ -103,7 +103,7 @@
         awaitingReceipt=!!body&&(!e.status||e.status>=500);
         const lookup=awaitingReceipt&&receiptCheck?.(body);
         list.replaceChildren(el('p',awaitingReceipt?(lookup?.note||'结果待确认。查收同一张收据不会重复扣除。'):'本次没有确认，请刷新后再试。','check'));
-        nav.replaceChildren();if(awaitingReceipt)button(nav,'核对收据',()=>load(lookup?.body||body));
+        nav.replaceChildren();if(awaitingReceipt)button(nav,'核对收据',()=>load(lookup?.readOnly?undefined:lookup?.body||body));
         button(nav,'刷新',()=>load());button(nav,'返回',()=>go(),'quiet');
       }finally{
         pending=false;if(queued&&!confirming&&relevant())load(undefined,hint.textContent);

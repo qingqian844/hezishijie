@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="156" viewBox="0 0 164 156" stroke="#29233e" stroke-width="4" stroke-linejoin="round">
+ <title>线索中的黑影 · 本机剪影</title>
+ <ellipse cx="82" cy="139" rx="69" ry="10" fill="#332d5c" opacity=".19" stroke="none"/>
+ <path d="M17 131Q46 111 43 72Q32 36 82 10Q127 30 123 76Q122 112 149 133Q91 154 17 131Z" fill="#484463"/>
+ <path d="M37 123Q101 105 123 77L114 110L129 128Q62 142 37 123Z" fill="#373250" stroke="none"/>
+ <path d="M43 76Q51 25 83 23Q116 34 123 76Q84 97 43 76Z" fill="#27233c"/>
+ <path d="M51 47Q65 20 88 18" stroke="#8c89a4" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <path d="M72 53Q71 42 81 42Q95 41 95 52Q95 59 83 61V67" stroke="#ffe287" stroke-width="6" fill="none" stroke-linecap="round"/>
+ <circle cx="83" cy="77" r="4" fill="#ffe287" stroke="none"/>
+</svg>

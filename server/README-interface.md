@@ -2485,3 +2485,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits` 的营救视图按本局 `revision` 给出各宫 `count`、`total` 和 `next`。无版本的旧进度保持三战，新建局每宫五战。
 - `POST /api/spirits/action` 使用 `startMino`、`startFight` 的 `trial` 和 `mino` 凭据、`openMinoChest`、`escortMino`。头领等级、胜局推进、四宫完成和奖励均核对本局记录。
+
+### 暑期剧情「黑衣人的阴谋」（第 744 批）
+
+- `GET /api/summer` 的 `summer.books.shadow` 给出当前章节的步骤、场景、票据和手记。`POST /api/summer/action` 校验本人当前站台、现场与 `ticket`，重复请求按原 `requestId` 核对。
+- `ask` 以 `facet` 区分菠菜和米诺，顺序不限。`trace` 依次接受 2、0、1，按已完成的 `marks` 续查。在第 6 步结束，章节记录与旧任务共存。

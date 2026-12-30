@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="222" viewBox="0 0 330 222" stroke-linecap="round" stroke-linejoin="round">
+ <title>从岸边到船旁 · 本机示意</title>
+ <path fill="#a7e1ec" d="M0 0H330V222H0Z"/>
+ <path fill="#61cad7" d="M0 42Q96 28 176 42T330 38V222H0Z"/>
+ <path fill="none" stroke="#ceffff" stroke-width="5" d="M190 174Q209 184 222 174T256 174M38 67Q56 75 64 67T84 66M269 125Q278 129 296 122"/>
+ <path fill="#fff0ad" stroke="#ffd16b" stroke-width="8" d="M0 116Q128 90 171 222H0"/>
+ <path fill="#b5784b" stroke="#815442" stroke-width="6" d="M84 157L232 46L278 86L132 198Z"/>
+ <path stroke="#ebbc7b" stroke-width="7" d="M105 144L146 179M128 127L169 161M149 111L191 146M171 94L214 129M194 77L235 114"/>
+ <path fill="#e88565" stroke="#7b4141" stroke-width="4" d="M159 17H315Q290 45 260 45H186Z"/>
+ <path fill="#fff3be" d="M209 13H268L258 0H215Z"/>
+ <path fill="none" stroke="#fff6be" stroke-width="5" stroke-dasharray="7 11" d="M40 170Q78 117 161 104T256 67"/>
+</svg>

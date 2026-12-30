@@ -6,6 +6,22 @@
   const get = id => document.getElementById(id);
   // 城西原任务、码头和海滩补给共用商人。统一按服务器的北京时间换摊，
   // 不在的两处保留寄售箱；只更换外观，不重建房间、航程或交易窗口。
+  // Use a separate story sign. The real merchant, missions and doors remain usable.
+  const potionPlaces={3:[515,288,72,76],4:[522,318,72,76],matou:[455,301,72,76]};
+  const potionRoutes={
+    shadow:{name:'黑衣人的阴谋',rooms:['3','3','4','4','matou','matou'],spots:['路易88','追黑影','听争吵','问去向','找脚印','黑衣人']}
+  };
+  function potionClue(stories){
+    for(const [story,chapter] of Object.entries(potionRoutes)){
+      const step=stories?.[story]?.step??0;
+      if(!Number.isSafeInteger(step)||step<0||step>chapter.rooms.length)return null;
+      if(step<chapter.rooms.length)return {story,room:chapter.rooms[step],caption:chapter.spots[step]};
+    }
+    return null;
+  }
+  for(const [room,rect] of Object.entries(potionPlaces)){
+    SCENES[room].ops.push({op:'sign',id:'potionClue',type:0,label:'精灵药水手记',summer:'potion',rect});
+  }
   const counters={'3':'lu88West',matou:'lu88Pier',beach:'lu88Beach'};
   function updateMerchant(time){
     const el=get(counters[current]);
@@ -290,6 +306,16 @@
     if(current==='volcano'&&wisdom)wisdom.hidden=panda?.step!==1||panda.correct!==3;
     const witness=get('pierSpinach');
     if(current==='matou'&&witness)witness.hidden=window.BoxAPI?.getProfile?.()?.summerStories?.crater?.step!==2;
+    const potion=get('potionClue');
+    if(potion){
+      const clue=potionClue(window.BoxAPI?.getProfile?.()?.summerStories);
+      potion.hidden=current!==clue?.room;
+      potion.dataset.caption=clue?.caption||'';
+      if(!potion.hidden){
+        potion.dataset.label=potion.data_title=potionRoutes[clue.story].name+' · '+clue.caption;
+        potion.setAttribute('aria-label',potion.dataset.label);
+      }
+    }
     const glass=get('glassClue');
     if(glass){
       const clue=window.BoxGlass?.active(window.BoxAPI?.getProfile?.()?.summerStories);
@@ -738,6 +764,7 @@
     if(scene.ops.some(op=>op.duty))assets.push('/legacy/canvas/medals/50003.svg');
     if(id==='ditch')assets.push('/legacy/UI/item/12124.svg','/legacy/canvas/mariana/rift.svg');
     if(id==='colaShip')assets.push(scene.dialogues[0].portrait);
+    if(potionPlaces[id])assets.push('/legacy/canvas/potion/flask.svg');
     if(window.BoxGlass?.sites[id])assets.push('/legacy/canvas/looking-glass/mirror.svg');
     if(id==='nongshe')assets.push('/legacy/UI/spirit-learning/mino-v1.svg');
     if(id==='ballRoom')assets.push('/legacy/world-atlas/assets/characters/mermaid-mimi.png');
@@ -828,6 +855,7 @@
     get current(){return current;},
     get name(){return sceneName(current);},
     list:Object.values(SCENES).map(s=>({id:s.id,name:s.name})),
+    potion:{chapters:potionRoutes,active:potionClue},
     scenes:SCENES
   };
   window.BoxScenes=api;
