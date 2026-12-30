@@ -18,7 +18,7 @@ const fail=(code,message,status=409)=>{throw new ApiError(status,'FORTUNE_'+code
 const ticketFor=(...fields)=>createHash('sha256').update(JSON.stringify(fields)).digest('hex').slice(0,32);
 const rankPrize=(rank,period)=>({id:'week:'+period,rank,bands:12-2*rank,orders:7-rank});
 
-export function createFortune({activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
+export function createFortune({dreamCapsuleIncome=()=>0,activeTrial,walletProjection,purchaseBoxCrystalItem,trialPeriods,grant,db,one,all,run,read,write,now,transaction,actor,idle,event,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS kunta_fortune_marks(
     account TEXT NOT NULL REFERENCES kunta_state(account) ON DELETE CASCADE,
     kind TEXT NOT NULL,source TEXT NOT NULL,day INTEGER NOT NULL,opponent TEXT,
@@ -105,7 +105,11 @@ export function createFortune({activeTrial,walletProjection,purchaseBoxCrystalIt
     const envoy=!!activeTrial(account,time);
     const boxCrystals=purchaseBoxCrystalItem?walletProjection(account):null;
     const crystals=crystalOffer(boxCrystals);
-    const coins={...capsules(state,earned+extra,envoy),envoyToday,earnedToday:today+envoyToday};
+    // Flight coins may predate enrolment. Never turn them into battle
+    // marks, daily credits, envoy bonuses, medals or fortune points.
+    const dreamEarned=dreamCapsuleIncome(account);
+    const coins={...capsules(state,earned+extra+dreamEarned,envoy),envoyToday,earnedToday:today+envoyToday,
+      ...(dreamEarned&&{dreamEarned})};
     const festival=festivalBook(all("SELECT item_id FROM kunta_items WHERE account=? AND item_id LIKE 'festival:%'",account),coins.draws);
     const ticket=ticketFor('fortune:v4',account,session,server,scene,visitOwner,visitTeamId,day,state?.revision,total,today,awards,coins,crystals,festival.available);
     const fortune={account,scene,server,day,period,ticket,level,total,weekly,today,dailyLimit,current,last,awards,festival,capsules:coins,duoduo:duoduoPasses(state),crystals,nian:state?.nian?.tickets??0};

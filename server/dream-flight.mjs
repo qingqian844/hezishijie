@@ -17,6 +17,10 @@ export const FLIGHT=Object.freeze({
 // the shortest city pass. No billing, automatic renewal or second daily roll.
 export const ENVOY_FLIGHT=Object.freeze({id:'envoy',name:'密使超能力',currency:FLIGHT.currency,
   cost:FLIGHT.cost,chance:FLIGHT.chance,days:1,reconstructed:true});
+// 7k7k 594187 names this dream. Three coins (one ordinary spin)
+// and sharing the existing daily attempt are local replay choices.
+export const CAPSULE_FLIGHT=Object.freeze({id:'capsule',name:'隐卫扭蛋币',currency:FLIGHT.currency,
+  cost:FLIGHT.cost,chance:FLIGHT.chance,quantity:3,reconstructed:true});
 const odds=trial=>trial?Math.min(100,FLIGHT.chance*2):FLIGHT.chance;
 const dayMs=86400000,offset=8*3600000;
 const today=t=>Math.floor((t+offset)/dayMs)*dayMs-offset;
@@ -31,7 +35,15 @@ export function createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDream
     UNIQUE(actor,day),UNIQUE(actor,request_id)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS dream_flight_awards ON dream_flights(actor,day)
-    WHERE json_type(detail,'$.trialAward')='object';`);
+    WHERE json_type(detail,'$.trialAward')='object';
+  CREATE INDEX IF NOT EXISTS dream_flight_capsules ON dream_flights(actor)
+    WHERE json_type(detail,'$.capsuleCoins')='integer';`);
+  // Lifetime gross income. The capsule book already accounts for spend.
+  // Sum actual saved payouts, never multiply a receipt by today's offer.
+  const coins=db.prepare(`SELECT coalesce(sum(json_extract(detail,'$.capsuleCoins')),0) AS n
+    FROM dream_flights WHERE actor=? AND json_type(detail,'$.capsuleCoins')='integer'
+      AND json_extract(detail,'$.id')='capsule' AND json_type(detail,'$.won')='true'
+      AND json_extract(detail,'$.receiptId')=receipt AND json_extract(detail,'$.capsuleCoins')>0`);
   const latest=db.prepare('SELECT detail FROM dream_flights WHERE actor=? ORDER BY day DESC LIMIT 1');
   const existing=db.prepare('SELECT detail FROM dream_flights WHERE actor=? AND request_id=?');
   const log=db.prepare("INSERT INTO dream_receipts VALUES(?,?,?,'flight',?,NULL,?)");
@@ -44,8 +56,8 @@ export function createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDream
   // before checking today's balance, capacity or the daily allowance.
   function take(profile,data,body,context,time,trial){
     const {account}=profile;
-    const envoy=body.id===ENVOY_FLIGHT.id;
-    if((!envoy&&body.id!==FLIGHT.id)||body.confirmed!==true||body.cost!==FLIGHT.cost||
+    const envoy=body.id===ENVOY_FLIGHT.id,capsule=body.id===CAPSULE_FLIGHT.id;
+    if((!envoy&&!capsule&&body.id!==FLIGHT.id)||body.confirmed!==true||body.cost!==FLIGHT.cost||
         envoy&&body.previousEnd!==null&&(!Number.isSafeInteger(body.previousEnd)||body.previousEnd<0)||
         ![odds(false),odds(true)].includes(body.chance)||!Number.isSafeInteger(body.day))
       fail(409,'DREAM_FLIGHT_QUOTE','放飞条件有变化，请重新核对。');
@@ -73,16 +85,17 @@ export function createDreamFlight({db,getLiveActor,grantDreamMaterials,drawDream
     const draw=drawDreamFlight();
     if(!Number.isInteger(draw)||draw<0||draw>=100)throw new Error('Invalid dream draw');
     const won=draw<chance,spent=won?FLIGHT.cost:0;
-    const materials=won&&!envoy?grantDreamMaterials(account,FLIGHT.materials,time):[];
+    const materials=won&&body.id===FLIGHT.id?grantDreamMaterials(account,FLIGHT.materials,time):[];
     const from=trial?.expiresAt??time;
     const trialAward=envoy&&won?{claimedAt:time,from,expiresAt:from+ENVOY_FLIGHT.days*dayMs}:null;
     const receiptId=randomUUID(),before=data.dreamValue;
     data.dreamValue-=spent;
     const flight={receiptId,requestId:body.requestId,id:body.id,day,chance,...(trialAward?{trialAward}:{}),
+      ...(capsule&&{capsuleCoins:won?CAPSULE_FLIGHT.quantity:0}),
       ...(trial?{trialUntil:trial.expiresAt,usedAt:time}:{}),won,spent,materials,before,balance:data.dreamValue};
     log.run(receiptId,account,account,Math.floor(time/dayMs),time);
     save.run(receiptId,account,day,body.requestId,JSON.stringify(flight));
     return {flight,replayed:false,receiptId};
   }
-  return {take,state};
+  return {take,state,capsuleIncome:account=>coins.get(account).n};
 }

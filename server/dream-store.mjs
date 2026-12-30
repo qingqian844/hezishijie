@@ -256,5 +256,5 @@ export function createDreamStore({advanceSprintFive,activeTrial=()=>null,grantDr
         ...(fruit&&{fruit,replayed:false}),...(sports&&{sports,replayed:false}),...(body.action==='water'?{notifyAccounts:[host.account]}:{})},context);
     });
   }
-  return {dreamCatalog,getDream,dreamFriends,dreamAction};
+  return {dreamCatalog,getDream,dreamFriends,dreamAction,dreamCapsuleIncome:flights?.capsuleIncome};
 }

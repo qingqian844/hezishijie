@@ -1831,11 +1831,51 @@ test('顶栏 · 每日探险只带到当前会话的六站礼包手册，不自�
  await confirm('coffee2','trail-gift/index.html?v=video-403');assert.equal(e.requests.length,1);
 });
 
+test('梦想放飞 · 只从自己院子到道场，先等同步；过期位置、来客和迟到旧单不弹扭蛋机',async()=>{
+ for(const leave of [false,true]){
+  const e=setup(),scope=yinweiScene(e,{ready:true}),w=e.ctx,account=e.serverProfile.account;
+  const scene=leave?'homeEarly':'home',target={account,server:3,scene};
+  let owner='7330909';
+  w.BoxSocial={close(){},ownerForScene:id=>id===scene?owner:''};
+  w.BoxScenes.scenes.meditationRoom={};w.BoxScenes.load(scene);w.BoxOnline.room={scene,owner,server:3};
+  assert.equal(w.BoxGame.openDreamCapsules(target),false);owner=account;
+  assert.equal(w.BoxGame.openDreamCapsules(target),false);w.BoxOnline.room.owner=owner;
+  assert.equal(w.BoxGame.openDreamCapsules({...target,server:4}),false);
+  assert.equal(w.BoxGame.openDreamCapsules(target),true);assert.equal(w.BoxScenes.current,'meditationRoom');
+  assert.equal(e.requests.length,0);assert.equal(w.BoxGame.openDreamCapsules(target),false);
+  w.BoxOnline.room={server:3,scene:'meditationRoom',owner:''};scope.signal();
+  assert.equal(e.requests.length,1);assert.equal(e.requests[0].path,'/api/session');
+  if(leave)w.BoxScenes.load('1');
+  e.requests[0].resolve({profile:scope.saved()});await flush();
+  if(leave)assert.equal(scope.frame(),null);
+  else assert.match(scope.frame().src,/^canvas\/fortune\/index\.html\?v=video-\d+#dream$/);
+  assert.equal(e.requests.length,1);
+ }
+});
+test('梦想放飞 · 只许道场专页回本人院子，入场后换站或离场不重开旧页',async()=>{
+ const page=source.match(/canvas\/fortune\/index\.html\?v=video-\d+/)[0];
+ for(const [hash,room,leave] of [['#dream','meditationRoom',false],['#dream','meditationRoom',true],
+    ['','meditationRoom',false],['#summer','meditationRoom',false],['#dream','1',false]]){
+   const {e,send,scope,frame}=sagaRoute(page+hash,room,'fortune'),w=e.ctx,calls=[],returns=[];
+   w.BoxSocial={close(){},ownerForScene:s=>s==='home'?e.serverProfile.account:'',goHome:o=>returns.push(o)};
+   w.BoxDream={close(){},open:(...args)=>calls.push(args)};
+   send('dream',{server:9});assert.equal(scope.frame(),frame);
+   send('dream');
+   if(hash!=='#dream'||room!=='meditationRoom'){assert.equal(returns.length,0);continue;}
+   assert.equal(returns.length,1);assert.equal(returns[0].scene,'home');assert.equal(scope.frame(),null);
+   w.BoxScenes.load('home');let done;
+   w.BoxOnline.ensureSceneProfile=()=>new Promise(r=>{done=r;});
+   const read=returns[0].onReady();assert.equal(calls.length,0);
+   if(leave)w.BoxScenes.load('1');
+   done();await read;assert.deepEqual(calls,leave?[]:[[undefined,'capsule']]);assert.equal(e.requests.length,0);
+ }
+});
+
 test('顶栏 · 隐卫运气榜确认本人场景后再开；不能借其他窗口发起切磋或副本跳转',async()=>{
  const {e,open,click,confirm}=toolbarGame('coffee2');
  open('tbTower');click('隐卫运气榜');
- await confirm('coffee2','fortune/index.html?v=video-515');assert.equal(e.requests.length,1);
- for(const from of ['canvas/fortune/index.html?v=video-515','canvas/tetris/index.html']){
+ await confirm('coffee2','fortune/index.html?v=video-713');assert.equal(e.requests.length,1);
+ for(const from of ['canvas/fortune/index.html?v=video-713','canvas/tetris/index.html']){
    const {e,scope,send,frame}=sagaRoute(from,'1','fortune');
    send('duels',{server:2});send('midao');assert.equal(scope.frame(),frame);
    send('trail');
@@ -1856,7 +1896,7 @@ test('悬赏牌和副本双向指路：验证房间、来源、入口和本人�
  e.requests[0].resolve({profile:{...scope.saved(),scene:'boxSchool'}});await flush();
  const path='canvas/yinwei/expedition.html?area=1&depth=1';
  assert.equal(scope.frame().src,path);assert.equal(e.requests.length,1);
- for(const from of [path,'canvas/fortune/index.html?v=video-515','canvas/yinwei/index.html?view=missions','canvas/tetris/index.html']){
+ for(const from of [path,'canvas/fortune/index.html?v=video-713','canvas/yinwei/index.html?view=missions','canvas/tetris/index.html']){
    const x=sagaRoute(from,from===path?'boxSchool':'1','bounty');
    x.e.ctx.BoxScenes.scenes.meditationRoom={};x.send('desk');
    if(from.includes('tetris')){assert.equal(x.scope.frame(),x.frame);continue;}

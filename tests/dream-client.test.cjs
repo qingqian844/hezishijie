@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const source=readFileSync(join(__dirname,'../public/legacy/local-dream.js'),'utf8');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function setup(wings=[],packs=[],rules={maxTextLength:50},flight,envoyFlight){
+function setup(wings=[],packs=[],rules={maxTextLength:50},flight,envoyFlight,capsuleFlight){
   let profile={account:'1234561',name:'梦想盒子',coins:3000,revision:0},host=profile.account,next=0,deferReads=false;
   const listeners={},timers=new Map(),requests=[],deferred=[],world=new Map();
   const blank=account=>({owner:{account,name:account===profile.account?profile.name:'好友'},planted:false,text:null,height:0,stage:{id:'seed'},bubble:null,viewer:{account:profile.account,canPlant:account===profile.account,canWater:false,canPop:false,dreamValue:0}});
@@ -27,7 +27,7 @@ function setup(wings=[],packs=[],rules={maxTextLength:50},flight,envoyFlight){
   }
   const body=new Element('body');body.isConnected=true;const map=new Element('div');map.id='mapContainer';body.append(map);
   const document={body,hidden:false,activeElement:body,createElement:tag=>new Element(tag),querySelector:s=>body.querySelector(s)};
-  const catalog={wings,packs,flight,envoyFlight,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
+  const catalog={wings,packs,flight,envoyFlight,capsuleFlight,source:{title:'梦想之藤',subtitle:'每个人都有一个梦想',prompt:'小盒子，写下梦想',confirmation:'梦想写好啦，就不能修改了，确定要提交吗？'},rules};
   const context={document,console,crypto:require('node:crypto'),setInterval(fn){const id=++next;timers.set(id,{kind:'interval',fn});return id;},clearInterval(id){timers.delete(id);},setTimeout(fn,delay){const id=++next;timers.set(id,{kind:'timeout',fn,delay});return id;},clearTimeout(id){timers.delete(id);},addEventListener(name,fn){(listeners[name]??=[]).push(fn);},removeEventListener(name,fn){listeners[name]=(listeners[name]||[]).filter(x=>x!==fn);},BoxScenes:{current:'home'},BoxSocial:{ownerForScene:()=>host}};
   function adopt(p){if(p.revision>=profile.revision)profile=p;return profile;}
   context.BoxAPI={getProfile:()=>profile,adopt,request(url,options={}){
@@ -39,6 +39,106 @@ function setup(wings=[],packs=[],rules={maxTextLength:50},flight,envoyFlight){
   context.window=context;vm.runInNewContext(source,context,{filename:'local-dream.js'});
   return {api:context.BoxDream,context,requests,deferred,world,timers,document,get:s=>body.querySelector(s),get profile(){return profile;},setHost(v){host=v;},deferReads(v){deferReads=v;},async init(){context.BoxDream.init();await settle();},async open(){const opened=context.BoxDream.open();await settle();return opened;},ack(req,dream,extra={}){req.resolve({profile:{...profile,revision:profile.revision+1},dream:structuredClone(dream),serverTime:1000,...extra});}};
 }
+
+async function capsulePage({amount=321,trial=false,offer={},station=3,scene='home'}={}){
+  const {flight,envoyFlight,capsuleFlight}=(await import('../server/dream-catalog.mjs')).dreamCatalog();
+  const x=setup([],[],{},flight,envoyFlight,offer?{...capsuleFlight,...offer}:undefined);
+  const d=x.world.get(x.profile.account),day=Date.UTC(2026,9,6,16),btn=s=>x.get('.dream-flight-'+s);
+  Object.assign(x.profile,{scene,server:station,visitOwner:x.profile.account});
+  x.context.BoxScenes.current=scene;
+  d.viewer.dreamValue=amount;d.viewer.flight={day,nextDay:day+86400000,chance:trial?100:90};
+  if(trial)d.viewer.trial={expiresAt:day+3600000,min:5,max:10};
+  await x.init();await x.api.openWings();btn('open').click();
+  const choose=()=>x.get('.dream-choose-capsule')?.click();
+  const commit=()=>{btn('start').click();btn('yes').click();return x.deferred.at(-1);};
+  function result(req,won=true){
+    const {requestId,chance}=req.options.body,receiptId=require('node:crypto').randomUUID(),t=day+10000;
+    const flight={id:'capsule',day,chance,requestId,receiptId,won,before:amount,balance:amount-(won?300:0),
+      spent:won?300:0,materials:[],capsuleCoins:won?3:0,...(trial?{usedAt:t,trialUntil:d.viewer.trial.expiresAt}:{})};
+    const dream=structuredClone(d);dream.viewer.flight.last={...flight};dream.viewer.dreamValue=flight.balance;
+    return {dream,receiptId,flight,serverTime:t,replayed:false,profile:{...x.profile,revision:x.profile.revision+1}};
+  }
+  return {x,d,btn,day,choose,commit,result};
+}
+test('梦想放飞 · 扭蛋币预览和取消不写，连按只有一单，密使仍得三枚，仅手点才去道场',async()=>{
+  for(const trial of [false,true]){
+    const {x,btn,choose,day,result}=await capsulePage({trial,scene:trial?'homeEarly':'home'});
+    const trips=[];x.context.BoxGame={openDreamCapsules:p=>!!trips.push({...p})};
+    choose();assert.match(btn('shelf').textContent,/本机.*3 枚.*普通 3.*密使 2/);
+    assert.match(btn('rules').textContent,trial?/100%/:/90%/);assert.match(btn('rules').textContent,/合计一次/);
+    btn('start').click();assert.match(btn('confirm').textContent,/隐卫扭蛋币.*300.*3 枚.*手动/);
+    btn('no').click();assert.equal(x.deferred.length,0);
+    btn('start').click();const yes=btn('yes');yes.click();yes.click();assert.equal(x.deferred.length,1);
+    const req=x.deferred[0],b=req.options.body;
+    assert.deepEqual({...b},{action:'fly',id:'capsule',cost:300,day,chance:trial?100:90,requestId:b.requestId,confirmed:true});
+    assert.equal(req.options.adoptProfile,false);req.resolve(result(req));await settle();
+    assert.equal(x.api.state.viewer.dreamValue,21);assert.equal(trips.length,0);
+    assert.match(btn('shelf').textContent,/到账.*3/);assert.match(btn('rules').textContent,/321.*21/);
+    for(const id of ['craftsman','envoy']){
+      x.get('.dream-choose-'+id).click();assert.equal(btn('start'),null);
+      assert.match(btn('result').textContent,/已放飞.*隐卫扭蛋币/);
+    }
+    choose();btn('drawer').click();assert.equal(x.api.visible,false);
+    assert.deepEqual(trips,[{account:x.profile.account,scene:x.profile.scene,server:3}]);x.api.destroy();
+  }
+});
+test('梦想放飞 · 未中保留梦想值，当日不可改选，跨站重开仍能重看，次日开放',async()=>{
+  const {x,d,btn,day,choose,commit,result}=await capsulePage();
+  choose();const req=commit(),data=result(req,false);req.resolve(data);await settle();
+  assert.equal(x.api.state.viewer.dreamValue,321);assert.match(btn('result').textContent,/没有扣除/);
+  assert.match(btn('shelf').textContent,/未中.*\+0/);assert.equal(btn('start'),null);
+  x.api.close();x.world.set(x.profile.account,data.dream);x.profile.server=5;
+  await x.api.open(undefined,'capsule');assert.match(btn('result').textContent,/没有扣除/);
+  data.dream.viewer.flight.day=day+86400000;await x.api.refresh();
+  assert.equal(btn('start').disabled,false);assert.match(btn('shelf').textContent,/上次放飞未中/);
+  assert.equal(x.deferred.length,1);assert.equal(d.viewer.dreamValue,321);x.api.destroy();
+});
+test('梦想放飞 · 失联只重读，未查到再点复用原号，已查到或换站后不补发',async()=>{
+  for(const saved of [false,true]){
+    const {x,btn,choose,commit,result}=await capsulePage();
+    choose();const req=commit(),data=result(req);req.reject(Error('断线'));await settle();
+    assert.equal(btn('start'),null);assert.equal(btn('read').disabled,false);
+    assert.equal(x.get('#dreamNotice'),null);
+    assert.match(x.get('.dream-status').textContent,/断线|重读|待核对/);
+    if(saved)x.world.set(x.profile.account,data.dream);
+    btn('read').click();await settle();assert.equal(x.deferred.length,1);
+    if(!saved){
+      assert.match(x.get('.dream-status').textContent,/未见/);
+      const retry=commit();assert.deepEqual({...retry.options.body},{...req.options.body});
+      data.replayed=true;data.dream.viewer.dreamValue=26;retry.resolve(data);await settle();
+      assert.equal(x.api.state.viewer.dreamValue,26);assert.match(btn('rules').textContent,/321.*21/);
+    }
+    assert.equal(btn('start'),null);assert.match(btn('shelf').textContent,/到账/);x.api.destroy();
+  }
+});
+test('梦想放飞 · 报价错误、旧目录、余量不足、非本院、过期确认和切站后迟到皆不能扣款或报到账',async()=>{
+  for(const offer of [null,{id:'envoy'},{cost:301},{quantity:6},{reconstructed:false}]){
+    const {x}=await capsulePage({offer});assert.equal(x.get('.dream-choose-capsule'),null);
+    assert.ok(x.get('.dream-choose-envoy'));assert.ok(x.get('.dream-choose-craftsman'));x.api.destroy();
+  }
+  const poor=await capsulePage({amount:299});poor.choose();assert.equal(poor.btn('start').disabled,true);
+  assert.match(poor.btn('result').textContent,/还差 1/);poor.x.api.destroy();
+  const {x,btn,choose,commit,result}=await capsulePage();choose();
+  x.profile.visitOwner='1234562';btn('start').click();assert.equal(btn('yes'),null);
+  x.profile.visitOwner=x.profile.account;btn('start').click();x.profile.server=4;btn('yes').click();
+  await settle();assert.equal(x.deferred.length,0);assert.equal(btn('yes'),null);
+  x.api.close();await x.api.open(undefined,'capsule');const req=commit(),data=result(req);
+  x.profile.server=6;req.resolve(data);await settle();assert.equal(x.profile.revision,0);
+  assert.equal(x.api.state.viewer.dreamValue,321);x.api.destroy();
+});
+test('梦想放飞 · 错奖励、串单、错库存、回显矛盾、错日或错场不采纳',async()=>{
+  const {x,btn,choose,commit,result}=await capsulePage();choose();
+  for(const patch of [r=>r.flight.capsuleCoins=6,r=>r.flight.materials=[{}],r=>r.flight.trialAward={},
+    r=>delete r.flight.capsuleCoins,r=>r.flight.requestId='wrong-receipt',r=>r.flight.spent=0,
+    r=>r.dream.viewer.flight.last.requestId='another-key',r=>r.dream.viewer.dreamValue=999,
+    r=>r.serverTime+=86400000,r=>r.profile.scene='farm',r=>r.profile.server=7]){
+    const req=commit(),data=result(req);patch(data);req.resolve(data);await settle();
+    assert.match(x.get('.dream-status').textContent,/核对放飞/);
+    assert.equal(x.api.state.viewer.dreamValue,321);assert.equal(x.profile.revision,0);
+    btn('read').click();await settle();
+  }
+  x.api.destroy();
+});
 
 test('initialization is explicit and idempotent, and destroy removes polling/listeners/garden',async()=>{
   const x=setup();assert.equal(x.requests.length,0);await x.init();x.api.init();assert.equal([...x.timers.values()].filter(t=>t.kind==='interval').length,1);assert.ok(x.get('#dreamGarden'));x.api.destroy();assert.equal(x.timers.size,0);assert.equal(x.get('#dreamGarden'),null);assert.equal(x.api.visible,false);

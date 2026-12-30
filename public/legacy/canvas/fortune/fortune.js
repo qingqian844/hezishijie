@@ -1,6 +1,7 @@
 (function(root){
   'use strict';
-  let last=false,machine=location.hash==='#summer',bookOpen=false;
+  const fromDream=location.hash==='#dream'&&root.parent.BoxAPI?.getProfile()?.scene==='meditationRoom';
+  let last=false,machine=location.hash==='#summer'||fromDream,bookOpen=false;
   const gifts={wealth:'财神红包',blessing:'福神红包',nian:'年兽来袭'};
   const packet={wealth:[2,4],blessing:[6,1]};
   const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -34,7 +35,8 @@
        w.rules?.initialBalance!==0||w.rules.coinsPerCrystal!==1000||w.rules.towerSkipCost!==2||
        w.rules.singlePlayerOnly!==true)return false;
     if(!natural(c.envoyToday)||c.envoyToday>v.today||c.earnedToday!==v.today+c.envoyToday||
-       c.earnedToday>c.balance+c.spent)return false;
+       c.dreamEarned!==undefined&&(!natural(c.dreamEarned)||!c.dreamEarned||c.dreamEarned%3)||
+       c.earnedToday+(c.dreamEarned||0)>c.balance+c.spent)return false;
     const passes=v.duoduo;
     if(!natural(passes?.used)||typeof passes.active!=='boolean'||passes.active&&!passes.used||!natural(passes.remaining)||passes.draws!==c.draws||passes.remaining!==c.draws-passes.used)return false;
     if(!validBook(v.festival,c.draws))return false;
@@ -85,6 +87,9 @@
     button(nav,'返回运气榜',()=>{machine=bookOpen=false;redisplay();});
     button(nav,'刷新',refresh,'quiet');button(nav,'关闭',()=>go(),'quiet');
   }
+  function dreamBack({button,nav,go}){
+    if(fromDream)button(nav,'回梦想之藤',()=>go('dream','fortune',true),'dream-return');
+  }
   function drawMachine({source:{fortune:v,receipt:r,replayed},list,nav,note,button,el,go,check,refresh,redisplay}){
     const c=v.capsules,result=r?.action==='spin',slot=el('section','',result?'capsule turning':'capsule');
     const w=v.crystals,price=c.price;
@@ -127,7 +132,8 @@
     const cost=result?(r.payment?'用了 6 盒晶，余额 '+r.payment.after+' 盒晶':'用了 '+r.spent+' 枚扭蛋币，余 '+r.balance+' 枚'):'';
     note(result?history+'第 '+r.serial+' 次扭蛋 · '+cost+'\n'+(r.gift==='nian'?'遇到年兽！可立即迎战，也能留到以后。':'抽到了'+gifts[r.gift]+'！点右边的「拆开」查看。'):
       r?.action==='unwrap'?history+'拆开'+gifts[r.id]+'，获得 '+loot(r):
-      '副本、好友战每日计前 6 场，普通每场 1 枚，密使 2 枚。\n今天获得 '+c.earnedToday+' 枚（含密使加赠 '+c.envoyToday+' 枚），跨周保留。');
+      '副本、好友战每日计前 6 场，普通每场 1 枚，密使 2 枚。\n战斗收入 · 今天获得 '+c.earnedToday+' 枚（含密使加赠 '+c.envoyToday+' 枚） · 放飞累计 '+(c.dreamEarned||0)+' 枚 · 跨周保留');
+    dreamBack({button,nav,go});
     button(nav,v.duoduo.active?'继续挑战多多':'挑战多多 · '+v.duoduo.remaining+' 次',()=>go('duoduo','fortune',true),'summer-tab',!v.duoduo.remaining&&!v.duoduo.active);
     button(nav,'新春法宝 · '+v.festival.available+' 次',()=>{bookOpen=true;redisplay();},'capsule-tab');
     button(nav,'返回运气榜',()=>{machine=false;redisplay();});
@@ -176,9 +182,11 @@
     if(v.awards.length===6)prizes.append(el('p','等级礼包各领一次，运气点跨周累计。','caption'));
     list.append(book,prizes);
     note(r?.action==='claim'?(r.day===v.day?'已放入隐卫背包：':'历史收据：')+loot(r):
-      !v.level?'先去密道找铁甲守卫，登记成为隐卫后再来吧！':
+      !v.level?(fromDream||v.capsules.dreamEarned?'扭蛋币余额 '+v.capsules.balance+' 枚 · 放飞累计 '+(v.capsules.dreamEarned||0)+' 枚，登记前也保留。\n':'')+
+        '先去密道找铁甲守卫，登记成为隐卫后再来吧！':
       '好友对战、好友切磋或挑战副本：每天前 '+v.dailyLimit+' 场胜得 2 点，平或负得 1 点。\n同一好友每天只计一场，守卫和退出不计分。副本几率遇年兽，完成悬赏必遇！');
     const trip=key=>()=>go(key,'fortune',true);
+    dreamBack(ui);
     if(!v.level)button(nav,'前往密道',trip('guard'),'accept');
     else{
       button(nav,'扭蛋机 · '+v.capsules.balance+' 币',()=>{machine=true;redisplay();},'capsule-tab');

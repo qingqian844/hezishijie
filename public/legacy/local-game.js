@@ -1191,7 +1191,7 @@
     if(rule==='bounty'){
       if(!journeyActor(target,true))return;
       const from=framePath();
-      if(v==='desk'&&(from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene)||from==='canvas/yinwei/index.html?view=missions'||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
+      if(v==='desk'&&(from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene)||from===fortuneUrl+'#dream'&&scene==='meditationRoom'||from==='canvas/yinwei/index.html?view=missions'||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
         closeFrame();stop();return topTrip('meditationRoom',openBounty);
       }
       if(scene!=='meditationRoom'||from!==bountyUrl)return;
@@ -1211,7 +1211,23 @@
         if(v==='stars'){closeFrame();return openSummerStars(true);}
         return;
       }
-      const machine=from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene);
+      const machine=from===fortuneUrl||from===fortuneUrl+'#summer'&&trailStops.includes(scene)||from===fortuneUrl+'#dream'&&scene==='meditationRoom';
+      if(v==='dream'&&from===fortuneUrl+'#dream'&&scene==='meditationRoom'&&journeyActor(target)){
+        closeFrame();stop();
+        const version=frameEpoch,identity=npcIdentityEpoch;
+        return window.BoxSocial?.goHome({scene:'home',onReady:async()=>{
+          const current=()=>{
+            const a=npcSyncIdentity();
+            return !npcPageHidden&&frameEpoch===version&&npcIdentityEpoch===identity&&a.account===target.account&&
+              a.server===target.server&&a.scene==='home'&&a.owner===a.account&&!$('#game2 iframe');
+          };
+          if(!current())return;
+          try{
+            await window.BoxOnline?.ensureSceneProfile?.({isCurrent:current});
+            if(current())return window.BoxDream?.open(undefined,'capsule');
+          }catch{if(current())modal('梦想之藤','请等院子同步后再点梦想之翼。');}
+        }});
+      }
       if(machine&&v==='duoduo')return summerMachine(true);
       if(v==='nian'&&(machine||/^canvas\/yinwei\/expedition\.html\?area=\d{1,4}(?:&depth=[1-6])?$/.test(from))){
         closeFrame();stop();
@@ -3834,13 +3850,21 @@
     if(scene!=='meditationRoom')return;
     stop();return openYinweiFrame(bountyUrl,'怪物悬赏令',scene);
   }
-  const fortuneUrl='canvas/fortune/index.html?v=video-515';
+  const fortuneUrl='canvas/fortune/index.html?v=video-713';
   const duoduoUrl='canvas/yinwei/expedition.html?view=duoduo';
   function summerMachine(challenge=false){
     closeFrame();stop();
     const arrive=()=>challenge?openYinweiFrame(duoduoUrl,'战斗达人 · 多多',scene):
       openYinweiFrame(fortuneUrl+'#summer','隐卫扭蛋机',scene);
     return trailStops.includes(scene)?arrive():topTrip('boxSchool',arrive);
+  }
+  function openDreamCapsules(target){
+    const actor=journeyActor(target,true);
+    if(!actor||!['home','homeEarly'].includes(scene)||actor.owner!==actor.account||
+      window.BoxOnline.room.owner!==actor.account||window.BoxTravel?.active||$('#game2 iframe'))return false;
+    stop();
+    topTrip('meditationRoom',()=>openYinweiFrame(fortuneUrl+'#dream','隐卫扭蛋机','meditationRoom'));
+    return true;
   }
   function openFortune(){
     stop();return openYinweiFrame(fortuneUrl,'隐卫运气榜',scene);
@@ -4394,5 +4418,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={magicBeansUrl,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

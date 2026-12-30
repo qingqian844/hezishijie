@@ -2330,3 +2330,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 的 `wall.rows` 在原有行后追加六条 `source=minigame`，返回 `game`、`owned`、`eligible` 和本人最高分 `best`，无成绩时为 `null`。按 `score_bests` 的分数降序、上榜时间和站号升序选取。无六项进度时保留旧墙的签单内容。
 - `POST /api/medals/action` 沿用 `claim`、`wear`、`remove`，按本人有效成绩查资格。提交编号、票据和请求号，分数与站台均不由客户端指定。换站或墙面有更新时重读，原领取记录和佩戴位分别沿用 `inventory.medals` 与 `profile.medal`。
+
+### 梦想之藤与扭蛋币（第 713 批）
+
+- `GET /api/dream/catalog` 增加 `capsuleFlight`，旧目录缺此项时保留原选项。本人在自家院子用 `POST /api/dream/action` 提交 `fly` 和 `id=capsule`，随单确认成本、概率和日期。服务端校验当日资格，按放飞记录结算。失联可重读 `dream.viewer.flight.last`。
+- `GET /api/fortune` 及动作响应的 `fortune.capsules.balance` 包含可用放飞所得。`dreamEarned` 为累计所得，无此字段时按零计，不改变当天战斗计数。消费仍走原 `spin` 及 `id=capsule`，须已登记隐卫。

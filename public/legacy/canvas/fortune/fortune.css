@@ -55,5 +55,8 @@ h1:before,h1:after{content:"";display:inline-block;width:16px;height:16px;backgr
 .gear-tile img{width:78px;height:62px;object-fit:contain;filter:drop-shadow(0 3px #ac613140)}
 .gear-tile button{padding:7px}
 
+#nav:has(.dream-return){gap:5px}
+#nav:has(.dream-return) button{font-size:15px;padding:9px 7px}
+#nav .dream-return{color:#fff;background:linear-gradient(#629620,#285e1e);border-color:#234e1a;box-shadow:inset 0 2px #c8ed92,0 3px #284f15}
 #nav .summer-tab{background:linear-gradient(#1ba693,#0a7567);color:#fff;border-color:#13564f;box-shadow:inset 0 2px #7fe9cc,0 2px #15433f}
 #nav .summer-tab:disabled{color:#44635c;background:#c5e3d7;opacity:1;box-shadow:none}

@@ -229,6 +229,13 @@
 .dream-flight-tabs{position:absolute;left:65px;right:65px;top:95px;display:flex;gap:8px;justify-content:center}
 .dream-flight-tab{font:bold 16px/27px "Microsoft YaHei",sans-serif;min-width:146px;padding:0 10px;border:2px solid #7f9139;
   color:#48600c;background:#ffffeb;border-radius:18px;box-shadow:0 2px #74792b;cursor:pointer}
+.dream-flight-tabs.dream-three{gap:5px;left:59px;right:59px}
+.dream-three .dream-flight-tab{box-sizing:border-box;min-width:0;flex:1;padding:0 2px;white-space:nowrap;line-height:28px;touch-action:manipulation}
+.dream-flight-panel .dream-button,.dream-flight-buttons .dream-button{touch-action:manipulation}
+.dream-capsule-shelf{box-sizing:border-box;align-items:center;justify-content:center;border:2px solid #92331d;border-radius:16px;background:radial-gradient(ellipse at 16% 15%,#ffd87c,#c3461e 40%,#8b2013);box-shadow:inset 0 0 0 3px #ffcb5e,0 2px #aa6115}
+.dream-capsule-shelf i{width:79px;height:76px;background:url(canvas/fortune/machine.svg) center/contain no-repeat}
+.dream-capsule-shelf div{display:grid;gap:2px;text-align:center;color:#fff;font:bold 14px/22px "Microsoft YaHei",sans-serif;text-shadow:0 1px #722715}
+.dream-capsule-shelf b{font-size:18px;color:#fff6a4;line-height:26px}
 .dream-flight-tab[aria-pressed=true]{background:linear-gradient(#f0f89b,#acd64a);color:#2b5312}
 .dream-choose-envoy[aria-pressed=true]{color:#592b70;background:linear-gradient(#ffeefd,#e4adf5);border-color:#844c98;box-shadow:0 2px #703875}
 .dream-flight-tab:focus-visible{outline:3px solid #015ca4;outline-offset:1px}
