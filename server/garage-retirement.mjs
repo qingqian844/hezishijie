@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {ApiError} from './auth.mjs';
+import {needsTransportCar,transportOffer} from './garage-transports.mjs';
 import {snowModel} from './garage-snow.mjs';
 import {ICE_CREAM_CARS} from './garage-catalog.mjs';
 import {parkingView,releaseGarageCar} from './garage-parking.mjs';
@@ -73,6 +74,7 @@ export function createRetirements(db){
   const index=data.cars.findIndex(c=>c.instanceId===instanceId),car=data.cars[index];
   if(!car||data.cars.filter(c=>c.instanceId===instanceId).length!==1)
    fail('CAR','请选择自己收藏中的一辆赛车。');
+  if(needsTransportCar(profile,car.id))fail('TRANSPORT','请先把对应的交通工具收入背包，再退役这辆赛车。');
   if(data.cars.length<=1)fail('LAST','这是你最后一辆小车了，不能退役！');
   const space=spaces.find(s=>s.instanceId===instanceId)?.id??0;
   const current=spaces[0].instanceId,remaining=data.cars.filter(c=>c!==car);
@@ -89,7 +91,7 @@ export function createRetirements(db){
   }
   // An offspring of the same model is not a shop purchase.
   const limited=!car.researchJobId&&(ICE_CREAM_CARS.some(c=>c.id===car.id)||
-   car.id==='41000005'&&data.flyingPigCar===1);
+   car.id==='41000005'&&data.flyingPigCar===1||!!transportOffer(car.id));
   const retired={...(body.sourceJobId&&{sourceJobId:body.sourceJobId}),requestId,instanceId,nextId,server,version,ticket:body.ticket,model:car.id,
    name:car.name,number:index+1,space,...(car.researchJobId&&{jobId:car.researchJobId}),before:data.cars.length,after:remaining.length,at:time,reward:null};
   releaseGarageCar(data,space,nextId);

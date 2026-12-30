@@ -1,6 +1,7 @@
 import {ALL_CHARMS,charmCollection,readCharmCase} from './garage-charms.mjs';
 import {recoverWrenches,saveWrenchClock,wrenchClock} from './garage-wrenches.mjs';
 import {snowModel,researchSnow} from './garage-snow.mjs';
+import {transportOffer} from './garage-transports.mjs';
 import {classicCar} from './garage-models.mjs';
 import {advancePaint,createGarageSprays,SPRAY_FIELDS} from './garage-spray.mjs';
 import {machineView,collectMachine} from './garage-machines.mjs';
@@ -77,7 +78,7 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  }
  const claim=account=>!!one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'garage-starter');
  const icy=id=>ICE_CREAM_CARS.find(c=>c.id===id);
- const model=id=>classicCar(id)??icy(id)??snowModel(id);
+ const model=id=>classicCar(id)??icy(id)??snowModel(id)??transportOffer(id);
  const enrich=({diagramTier,...car})=>({
   // Series and quality are legible at 12:39. Do not derive a power
   // measurement or a medal counter from unrelated racing stats.
@@ -688,7 +689,7 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
   for(const {id,quantity} of items)addResource(data,id,quantity);
   write(account,data);
  }
- const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle,
+ const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle,friendCharmCase,isGaragePkBusy,
   takeMachine:(data,body,time)=>collectMachine(data,body,time,random,recordProduction)});
  return{grantGarageGift,garageCatalog,getGarage,getGarageRanks,getGarageHeroes,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge,garagePkBridge:Object.freeze({read,write})};
 }

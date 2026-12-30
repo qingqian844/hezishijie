@@ -6,6 +6,7 @@ import {SNOW_ENTRY,checkSnowOrder,buySnow} from './garage-snow.mjs';
 import {parkingOffer,buyParkingCard} from './garage-parking.mjs';
 import {machineOffer,buyMachine} from './garage-machines.mjs';
 import {SHOWCASE,checkShowcase,buyShowcase} from './garage-showroom.mjs';
+import {checkTransportFields,createGarageTransports,transportOrder,transportReplay} from './garage-transports.mjs';
 import {createPartnerEnergy} from './garage-partner.mjs';
 import {SPORTS_WEEK} from './sports-season.mjs';
 import {ApiError} from './auth.mjs';
@@ -34,6 +35,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  CREATE TABLE IF NOT EXISTS garage_market_opens(receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,version INTEGER NOT NULL CHECK(version>0),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS garage_market_purchases(receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,open_receipt_id TEXT NOT NULL REFERENCES garage_market_opens(receipt_id),offer_id TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),total_price INTEGER NOT NULL CHECK(total_price>0),resource TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS garage_workshop_actions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;`);
+ const transports=createGarageTransports({db,garage,uuid});
  const partner=createPartnerEnergy({db,uuid});
  const version=account=>one('SELECT version FROM garage_workshop_versions WHERE account=?',account)?.version??0;
  // 7k7k 178950 describes six friend jobs. The local single-player recipe
@@ -104,13 +106,24 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
   "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,c.rowid DESC");
  function view(account){const share=partner.view(account);return {account,...(share&&{partnerEnergy:share}),version:version(account),...queue(account),researchHistory:history.all(account).map(jobView),marketOpenReceiptId:latestOpen(account),marketPurchases:db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(row=>JSON.parse(row.detail)),rulesVersion:VERSION};}
  const catalogAt=time=>expoCatalog(garageWorkshopCatalog(),time);
- const response=(profile,data,extra={},time=now())=>({profile,garage:garage.view(profile,data),workshop:view(profile.account),catalog:catalogAt(time),...(readWallet&&{boxCrystals:readWallet(profile.account)}),serverTime:time,...extra});
+ function response(profile,data,extra={},time=now()){
+  const workshop=view(profile.account);
+  workshop.transport=transports.read(profile,data,workshop.version);
+  return {profile,garage:garage.view(profile,data),workshop,catalog:catalogAt(time),...(readWallet&&{boxCrystals:readWallet(profile.account)}),serverTime:time,...extra};
+ }
  function getGarageWorkshop(account){return transaction(()=>{const profile=requireProfile(account);requireContext(profile);return response(profile,garage.read(account));});}
  function validate(body){
-  const extras={buySnow:['offerId','marketReceiptId','price','currency','confirmed','expectedEnergy','server'],
+  const extras={checkTransport:['owner','server'],
+   makeTransport:['owner','server','carId','instanceId','vehicleId','charmId','energy','wrenches','ticket','confirmed'],
+   buySnow:['offerId','marketReceiptId','price','currency','confirmed','expectedEnergy','server'],
    buyParkingCard:['offerId','marketReceiptId','price','currency','confirmed','parkingVersion','expectedEnergy','server'],rushPair:['jobId','currency','price','walletRevision','server'],startPair:['recipeId','owner','server','hostCarId','instanceId'],claimPartnerEnergy:['shareId','server'],openMarket:[],buyMachine:['offerId','marketReceiptId','previousId','server','expectedEnergy'],collectMachine:['deviceId','readyAt','server'],buyShowcase:['offerId','marketReceiptId','currency','price','walletRevision','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||!Object.hasOwn(extras,body.action))fail(400,'GARAGE_WORKSHOP_ACTION','请选择有效的研发或市场操作');
-  const allowed=['action','requestId','expectedVersion',...extras[body.action]];
+  const allowed=['action','requestId',...extras[body.action]];
+  if(body.action!=='checkTransport')allowed.push('expectedVersion');
+  if(transportOrder(body)){
+   if(body.action==='buyShowcase')allowed.push('owner','confirmed');
+   checkTransportFields(body);
+  }
   if(['startPair','startFriendResearch'].includes(body.action)&&Object.hasOwn(body,'expectedActive')){
    if(!Number.isSafeInteger(body.expectedActive)||body.expectedActive<1||body.expectedActive>queueLimit)
     fail(400,'GARAGE_QUEUE_FIELDS','请重新核对在研数量');
@@ -123,6 +136,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
   }
   if(Object.keys(body).some(key=>!allowed.includes(key))||allowed.some(key=>!Object.hasOwn(body,key)))fail(400,'GARAGE_WORKSHOP_FIELDS','研发和市场请求字段无效');
   if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'GARAGE_WORKSHOP_REQUEST','操作编号无效');
+  if(body.action==='checkTransport')return;
   if(!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)fail(400,'GARAGE_WORKSHOP_VERSION','研发和市场版本无效');
   if(['startFriendResearch','startPair'].includes(body.action)&&(typeof body.owner!=='string'||!/^[1-9]\d{6}$/.test(body.owner)||!Number.isSafeInteger(body.server)||body.action==='startFriendResearch'&&!Number.isSafeInteger(body.week)||!validId(body.hostCarId)||!validId(body.instanceId)))fail(400,'GARAGE_FRIEND_FIELDS','好友研发资料无效');
   if(body.action==='startPair'&&body.recipeId!==PAIR.id)fail(400,'GARAGE_WORKSHOP_RECIPE','请选择好友双车研发');
@@ -158,15 +172,26 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  function garageWorkshopAction(account,body,context){validate(body);return transaction(()=>{
   const profile=requireProfile(account),dual=body.action==='startPair',visit=dual||body.action==='startFriendResearch';
   if(visit)requireVisit(profile,body,context);else requireContext(profile);
-  if((body.action==='buyMarket'&&body.expoYear!==undefined)||['rushPair','claimPartnerEnergy','buyShowcase','buyMachine','buySnow','buyParkingCard','collectMachine'].includes(body.action)){
+  const transport=transportOrder(body);
+  if(transport&&body.owner!==account)fail(403,'GARAGE_TRANSPORT_OWNER','请使用本人车库。');
+  if(transport||(body.action==='buyMarket'&&body.expoYear!==undefined)||['rushPair','claimPartnerEnergy','buyShowcase','buyMachine','buySnow','buyParkingCard','collectMachine'].includes(body.action)){
    if(body.server!==profile.server)fail(409,'GARAGE_FRIEND_ROOM','请回到自己的车库。');
    requireRoom(profile,account,context);
   }
   const hash=fingerprint(body),saved=one('SELECT fingerprint,result FROM garage_workshop_actions WHERE account=? AND request_id=?',account,body.requestId);
-  if(saved){if(saved.fingerprint!==hash)fail(409,'GARAGE_WORKSHOP_REQUEST_CONFLICT','同一操作编号不能提交不同内容');return {...publicResult(JSON.parse(saved.result)),replayed:true};}
+  if(body.action!=='checkTransport'&&saved&&saved.fingerprint!==hash)
+   fail(409,'GARAGE_WORKSHOP_REQUEST_CONFLICT','同一操作编号不能提交不同内容');
+  if(transport&&(saved||body.action==='checkTransport'))
+   return response(profile,garage.read(account),transportReplay(saved));
+  if(saved)return {...publicResult(JSON.parse(saved.result)),replayed:true};
+  if(transport&&isDeploymentDraining?.())fail(503,'GARAGE_TRANSPORT_PAUSED','更新中，请稍后再来。');
   const before=version(account);if(body.expectedVersion!==before)fail(409,'GARAGE_WORKSHOP_STALE','研发或市场状态已经变化，请刷新');if(before>=Number.MAX_SAFE_INTEGER)fail(409,'GARAGE_WORKSHOP_VERSION_LIMIT','研发和市场版本已达到上限');
   const data=garage.read(account),time=now();let extra={};
-  if(body.action==='claimPartnerEnergy'){
+  if(body.action==='makeTransport'){
+   extra.transportReceipt=transports.make(profile,data,body,time,resource);
+   extra.message=extra.transportReceipt.name+'已放入背包，打开交通工具即可骑乘。';
+   garage.write(account,data);
+  }else if(body.action==='claimPartnerEnergy'){
    extra.partnerReceipt=partner.claim(account,body,data,time,resource);
    extra.message='合作能量已收取';
    garage.write(account,data);
@@ -197,6 +222,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
     if(!garage.claimed(account))fail(409,'GARAGE_GIFT_REQUIRED','请先领取赛车装备');
     purchase=buyMachine({profile,body,data,time,receiptId:uuid(),rulesVersion:VERSION});
    }else if(body.action==='buyShowcase'){
+    if(transport&&capacity(account,data).full)fail(409,'GARAGE_WORKSHOP_CAPACITY','请先为在研新车留出车库容量。');
     purchase=buyShowcase({account,body,data,time,rulesVersion:VERSION,readWallet,pay,garage,uuid});
    }else{
     const {offer,total:totalPrice}=quote,amount=offer.amount*body.quantity;
@@ -209,7 +235,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
    }
    garage.write(account,data);
    run('INSERT INTO garage_market_purchases VALUES(?,?,?,?,?,?,?,?,?,?)',purchase.receiptId,account,open.receipt_id,purchase.offerId,purchase.quantity,purchase.totalPrice,purchase.resource,purchase.amount,time,JSON.stringify(purchase));
-   missionHooks.carMarket(profile,{receiptId:purchase.receiptId});extra={purchase,message:body.action==='buySnow'?'雪小鸭已入库，点开赛车即可研发。':body.action==='buyParkingCard'?purchase.space+' 号车位已开放':body.action==='buyMachine'?'新设备已安装':body.action==='buyShowcase'?(purchase.instanceId?'飞天小猪车已入库':'购买成功，已加入车饰收藏'):'市场补给已放入车库'};
+   missionHooks.carMarket(profile,{receiptId:purchase.receiptId});extra={purchase,message:body.action==='buySnow'?'雪小鸭已入库，点开赛车即可研发。':body.action==='buyParkingCard'?purchase.space+' 号车位已开放':body.action==='buyMachine'?'新设备已安装':body.action==='buyShowcase'?(purchase.instanceId?quote.offer.name+'已入库':'购买成功，已加入车饰收藏'):'市场补给已放入车库'};
   }else if(body.action==='startResearch'||visit){
    const recipe=dual?PAIR:RECIPE;
    const friend=visit&&!dual?researchSource(account,body,time):null;

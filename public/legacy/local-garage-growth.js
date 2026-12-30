@@ -289,8 +289,9 @@
  function winterCar(row){
   return row&&catalog?.snowSeries?.find(m=>m.id===row.id&&m.tier===(row.tuneTier??0));
  }
+ const transportRacer=row=>row?.id==='41000055';
  function canCustomize(row){
-  return !!row&&(!!winterCar(row)||['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
+  return !!row&&(transportRacer(row)||!!winterCar(row)||['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
  }
  function nativeGarage(){
   // The original pieces (131) show a tool arm, console, paint booth, red
@@ -1265,7 +1266,7 @@
   if(g.readOnly||!g.parking||!Array.isArray(q?.tickets)||q.tickets.length!==g.cars.length||
      !q.tickets.every(x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x))||
      new Set(q.tickets).size!==q.tickets.length||!Array.isArray(q.spent)||
-     !q.spent.every(s=>/^41000(?:099|10[0-3]|005)$/.test(s)))return false;
+     !q.spent.every(s=>/^41000(?:099|10[0-3]|005|055)$/.test(s)))return false;
   const fresh=q.discardable;
   if(fresh!==undefined&&(!fresh?.jobId||typeof fresh.jobId!=='string'||!fresh.instanceId||
     g.cars.length<2||!g.cars.some(c=>c.instanceId===fresh.instanceId&&c.researchJobId===fresh.jobId)||
@@ -1320,7 +1321,12 @@
    askRetirement(car,proposal.jobId);
   });
  }
+ function neededForTransport(row){
+  const id=row?.id==='41000055'?'40030':null;
+  return !!id&&!profile.inventory?.transports?.some(item=>Array.isArray(item)&&String(item[0])===id);
+ }
  function askRetirement(row,sourceJobId){
+  if(neededForTransport(row))return;
   if(!parallelRoom()||!sourceJobId&&row!==detailCar()||!state.retirement)return;
   const cars=ownedCars(),book=state.parking,index=cars.indexOf(row);
   const space=book.spaces.find(s=>s.instanceId===row.instanceId)?.id||0;
@@ -1329,7 +1335,7 @@
    others.find(c=>c.instanceId===book.spaces[0].instanceId);
   const apple=c=>['41000001','appleCar'].includes(c.id);
   const warning=winterCar(row)?'重购将从雪小鸭开始，研发进度不保留。':apple(row)&&!others.some(apple)?'最后一辆苹果车。普通研发还需要苹果车。':
-   !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005')?
+   !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005'||row.id==='41000055')?
    '退役后不会返还限购或兑换资格。':'车饰收藏会保留。';
   const requestId=root.crypto?.randomUUID?.()||'retire-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   const body={action:'retireCar',...(sourceJobId&&{sourceJobId}),requestId,confirmed:true,instanceId:row.instanceId,nextId:next?.instanceId,
@@ -1417,12 +1423,17 @@
   if(!row){panel.append(make('p','garage-car-detail-missing',readOnly()?'这辆赛车已不在好友的车库中':'这辆赛车已不在你的车库中'));return;}
   panel.append(typeof row.image==='string'&&row.image.trim()?carImage(row,'garage-car-detail-image',row.name):make('p','garage-car-detail-image-unknown','外观未知'));
   if(parallelRoom()&&state.retirement)
-   panel.append(button('garage-retire','退役',()=>askRetirement(row)));
+   {
+    const locked=neededForTransport(row);
+    const retire=button('garage-retire',locked?'待造车':'退役',()=>askRetirement(row),locked);
+    if(locked)retire.title='造好灵蛇之珠车再退役，保留唯一的赛车。';
+    panel.append(retire);
+   }
   const fields=make('dl','garage-car-detail-fields');
   const flavors=catalog?.iceCream?.offers,icy=flavors?.some(item=>item.id===row.id);
   // Keep the recorded fields on the original card. On the local ice cream
   // cars show the actual training stats, not invented power or medal counts.
-  const classic=catalog?.classicCars?.some(c=>c.id===row.id),snow=winterCar(row);
+  const classic=transportRacer(row)||catalog?.classicCars?.some(c=>c.id===row.id),snow=winterCar(row);
   const stats=icy||classic||snow?[['速度',row.stats?.speed],['加速',row.stats?.acceleration],['操控',row.stats?.handling]]:
    [['功率',row.power],['品质',row.quality],['奖牌',row.medals]];
   for(const [label,value] of [['系列',row.series],['等级',row.level],...stats]){
@@ -1460,11 +1471,13 @@
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'单人挑战、比赛教学和拉力赛报名';
   panel.append(fields,previews,note,train,challenge);experienceBar(row);
   const canVisit=apple&&validQuote()&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
-  const research=snow?button('garage-car-detail-research','研发',()=>inGarage(()=>openTune(row.instanceId)),!idle):
+  const craft=transportRacer(row)&&!!root.BoxGarageWorkshop?.openVehicle;
+  const research=craft?button('garage-car-detail-research','制造',()=>inGarage(()=>root.BoxGarageWorkshop.openVehicle(row.id)),!idle):
+   snow?button('garage-car-detail-research','研发',()=>inGarage(()=>openTune(row.instanceId)),!idle):
    button('garage-car-detail-research','研发',canVisit?()=>mount('joint','能工巧匠'):goResearch,!canVisit&&(readOnly()||!root.BoxGarageWorkshop?.openResearch));
   if(canVisit)research.dataset.joint='yes';
   if(snow&&idle)research.dataset.snow='yes';
-  research.title=snow?(readOnly()?'只能研发自己的赛车':'查看冰雪系列研发材料'):canVisit?'能工巧匠 · 选自己的苹果车参加好友研发':readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
+  research.title=craft?'查看交通工具配方':snow?(readOnly()?'只能研发自己的赛车':'查看冰雪系列研发材料'):canVisit?'能工巧匠 · 选自己的苹果车参加好友研发':readOnly()?'参观好友车库时不能研发':root.BoxGarageWorkshop?.openResearch?'打开赛车研发':'原规则未知，暂未开放';panel.append(research);
   const decoration=button('garage-car-detail-decoration','装饰',()=>inGarage(()=>openPaint(row.instanceId)),!canCustomize(row)||!idle);
   decoration.title=readOnly()?'不能装饰好友的赛车':!canCustomize(row)?'该车暂不支持装饰':idle?'打开小车装饰':'请先结束当前训练或比赛';
   panel.append(decoration);
@@ -1501,7 +1514,7 @@
  const sprayName=id=>id?catalog?.sprayPaints?.find(p=>p.id===id)?.name||'未知颜色':'原画';
  const sprayVersion=row=>row?.paintVersion===undefined?0:row.paintVersion;
  const sprayOrderId=id=>typeof id==='string'&&/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(id);
- const sprayModel=(row,book=catalog)=>!!row&&(['appleCar','41000001'].includes(row.id)||
+ const sprayModel=(row,book=catalog)=>!!row&&(transportRacer(row)||['appleCar','41000001'].includes(row.id)||
    Array.isArray(book?.classicCars)&&book.classicCars.some(model=>model?.id===row.id));
  function sprayPalette(book=catalog){
   const list=book?.sprayPaints;
@@ -3572,5 +3585,5 @@
   // reward animations and lap timers when only position or revision changed.
   if(refresh)render();}
  function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();clearLot();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',()=>{close();clearLot();});root.addEventListener('box:scenechanged',garageArrival);if(root.BoxScenes?.current==='garage'&&!layer)garageArrival({detail:{id:'garage'}});}return api;}
- const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openNewDiscard,openCars,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+ const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openNewDiscard,openCars,openGarageFriends,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
 })(window);

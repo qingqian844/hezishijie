@@ -2470,3 +2470,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/tuitui/spirits` 返回本期和个人往期。`POST /api/tuitui/spirits/action` 支持 `read`、`post`、`withdraw`、`claim` 和 `check`。写入按账号、站台、场景、期次、版本和单号核对。
 - `server/review-spirit-topic.mjs` 供本机主持人预览、通过、退回、取消资格与 `finalize` 封榜。待审稿未清时不能封榜。已领不再结算。
+
+### 玲珑蛇与灵蛇之珠车（第 741 批）
+
+- `GET /api/garage/workshop` 的 `catalog.showcase` 增加 `41000055`。`workshop.transport` 列出驾照、背包余量、忙碌状态和配方。
+- `POST /api/garage/workshop/action` 沿用 `buyShowcase` 购车。`makeTransport` 复核指定赛车实例、闲置车饰、驾照、物料和本人车库。`checkTransport` 可在当前站台取回购车或制造的原回单。

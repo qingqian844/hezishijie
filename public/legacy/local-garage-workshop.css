@@ -85,6 +85,93 @@
 #garageWorkshopLayer .garage-workshop-market[data-market-tab=cars]:has(.garage-workshop-status:not(:empty))::after{content:none}
 #garageWorkshopLayer [data-market-tab=cars] .garage-workshop-confirmation{top:32%;z-index:4}
 
+/* The showroom and the workbench share the existing garage's controls.
+   All coordinates refer to the 1024 × 630 game surface. */
+#garageWorkshopLayer .garage-market-tabs:has(.garage-vehicle-tab){left:186px}
+#garageWorkshopLayer .garage-market-tab.garage-vehicle-tab{width:109px;color:#144f48;background:linear-gradient(#f3ffc9,#8ee8b0)}
+#garageWorkshopLayer .garage-workshop-offers[data-transport][data-vehicles]{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#garageWorkshopLayer .garage-workshop-offers[data-transport] .garage-workshop-offer-name{font-size:16px}
+#garageWorkshopLayer .garage-workshop-offers[data-transport] .garage-workshop-offer-amount{font-size:12px;letter-spacing:-.7px;white-space:nowrap}
+#garageWorkshopLayer .garage-workshop-offers[data-transport] .garage-workshop-offer-price{font-size:14px}
+#garageWorkshopLayer .garage-workshop-panel[data-market-tab=transport]{
+ left:81px;top:44px;width:862px;height:523px;border:7px ridge #6fdbff;border-radius:32px;
+ background:radial-gradient(ellipse at 35% 0,#157ca1,transparent 65%),linear-gradient(#184e77,#0e3555);
+ box-shadow:0 6px #0f2742,0 17px 36px #05152866,inset 0 0 0 3px #0d3157;color:white;font-weight:bold
+}
+#garageWorkshopLayer [data-market-tab=transport]::before,
+#garageWorkshopLayer [data-market-tab=transport]::after{content:none}
+#garageWorkshopLayer [data-market-tab=transport] *{box-sizing:border-box}
+#garageWorkshopLayer [data-market-tab=transport] .garage-workshop-title{
+ left:30px;right:auto;top:18px;font-size:26px;color:#fff9a0;text-shadow:0 3px #705312
+}
+#garageWorkshopLayer [data-market-tab=transport] .garage-workshop-close{
+ top:-16px;right:-16px;width:49px;height:49px;border:3px solid #e2fcff;
+ border-radius:50%;background:linear-gradient(#7ff2ff,#27a9d0);box-shadow:0 3px #0e3353
+}
+#garageWorkshopLayer [data-market-tab=transport] .garage-workshop-close:after{content:"×";font:bold 35px/30px Arial;color:#103451}
+#garageWorkshopLayer [data-market-tab=transport] .garage-workshop-status{left:8%;right:8%;top:102%;padding:5px 100px 5px 12px}
+#garageWorkshopLayer [data-market-tab=transport] .garage-workshop-retry{top:102%;right:9%}
+#garageWorkshopLayer [data-market-tab=transport] img{margin:0;max-width:none}
+#garageWorkshopLayer [data-market-tab=transport] .gtAtlas{width:500%;height:100%;object-fit:fill}
+.gtTop,.gtButtons,.gtHeading,.gtBadges,.gtPart,.gtSupply,.gtFact{display:flex;align-items:center;gap:10px}
+.gtTop{position:absolute;right:38px;top:12px}
+.gtTop .gtLocation{font-size:16px;color:#e8ffff;padding-inline:6px}
+.gtSheet{position:absolute;inset:69px 19px 19px;display:grid;grid-template-columns:288px minmax(0,1fr);gap:14px;
+ font:600 16px/1.4 'PingFang SC','Microsoft YaHei',sans-serif;color:#163e5c}
+.gtSheet p,.gtSheet h3{margin:0}
+.gtOffer,.gtDetails,.gtIssue{display:flex;flex-direction:column;gap:10px;padding:16px;border:3px solid #9cecff;
+ border-radius:20px;background:#ddf6ff;box-shadow:0 4px #092b47,inset 0 0 0 2px #c5e3f1}
+.gtOffer{align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 15%,#f9ffef,#b5f2fa 54%,#61cfe6)}
+.gtDetails{min-width:0;justify-content:center}
+.gtIssue{grid-column:1/-1;align-items:center;justify-content:center}
+#garageWorkshopLayer [data-market-tab=transport] .gtCar{flex:none;width:224px;height:175px;object-fit:contain;filter:drop-shadow(0 6px 3px #173d501a)}
+.gtVehicle{width:170px;height:153px;position:relative;overflow:hidden}
+.gtAtlas{display:block;width:500%;height:100%;max-width:none;transform:translateX(-20%)}
+.gtModel{font-size:23px;line-height:1.3;color:#123f61;text-shadow:0 2px white}
+.gtSmall{font-size:14px;color:#22576b}
+.gtBadges{gap:14px;border-radius:12px;padding:4px 9px;background:#fff9d7;font-size:15px}
+.gtSupplies{display:grid;width:100%;gap:6px}
+.gtSupply,.gtFact,.gtPart{background:#fff;border:2px solid #94cbdf;border-radius:12px;padding:4px 12px}
+.gtSupply{font-size:15px}
+#garageWorkshopLayer [data-market-tab=transport] .gtIcon{flex:none;width:34px;height:34px;object-fit:contain}
+.gtReady{color:#276b31}
+.gtShort{color:#ab3030}
+.gtNeed,.gtPartTitle{margin-right:auto}
+.gtPart{padding:3px 9px;gap:9px}
+#garageWorkshopLayer [data-market-tab=transport] .gtSmallCar{flex:none;width:67px;height:51px;object-fit:contain}
+.gtPartTitle{font-size:18px;white-space:nowrap}
+.gtPartState{font-size:14px;color:#396e81}
+.gtHeading,.gtFact{justify-content:space-between}
+.gtHeading{padding-bottom:6px;border-bottom:2px dashed #84c7da}
+.gtHeading .gtTitle,.gtIssue .gtTitle{color:#184873;font-size:22px;line-height:1.35}
+.gtTag,.gtGold{border-radius:16px;color:#6b3915;background:#ffe69c;padding:5px 14px;font-size:15px}
+.gtGold{border:2px solid #d29649;background:linear-gradient(#fffbba,#ffbf49);font-size:19px}
+.gtFact{min-height:42px;font-size:17px;padding:7px 13px}
+.gtFact .gtValue{color:#175f7c}
+.gtIntro,.gtLocal{padding:12px 14px;background:#c6e8f6;border-radius:13px;font-size:16px;line-height:1.54}
+.gtLocal,.gtNote{color:#6a4017;background:#ffedb6}
+.gtNote{border-radius:12px;font-size:15px;text-align:center;padding:7px 8px}
+.gtButtons{justify-content:flex-end;margin-top:auto;padding-bottom:3px}
+#garageWorkshopLayer :is(.gtButton,.gtGo,.gtMini){
+ font:bold 17px/1.28 'PingFang SC','Microsoft YaHei',sans-serif;border-radius:20px;
+ min-height:42px;padding:6px 18px;color:#164e73;border:2px solid #267ca6;
+ box-shadow:inset 0 2px #fff,0 3px #15527d;background:linear-gradient(#fff,#8bd7ed)
+}
+#garageWorkshopLayer .gtGo{color:#344d13;border-color:#628323;box-shadow:inset 0 2px #fff,0 3px #40651b;
+ background:linear-gradient(#faffc4,#bbeb6d 58%,#add858)}
+#garageWorkshopLayer .gtMini{min-height:38px;padding:5px 14px;font-size:15px}
+#garageWorkshopLayer :is(.gtMini,.gtButton,.gtGo,.gtCharm):hover:enabled{filter:brightness(1.06)}
+.gtTray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#garageWorkshopLayer .gtCharm{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:center;
+ justify-items:center;padding:3px 4px;color:#154966;background:linear-gradient(#faffff,#88d7e7);
+ border-radius:12px;border:2px solid #388bb0;box-shadow:0 2px #3f7190;font:700 15px/1.25 'PingFang SC','Microsoft YaHei',sans-serif}
+#garageWorkshopLayer .gtCharm:disabled{opacity:1;background:#cfdfec;color:#506b7c;border-color:#99b5c2;box-shadow:0 2px #8da3af}
+#garageWorkshopLayer .gtCharm[aria-pressed=true]{background:linear-gradient(#fffbba,#ffce51);border-color:#cc783b;color:#693709;box-shadow:0 2px #8c603e}
+#garageWorkshopLayer [data-market-tab=transport] .gtCharmIcon{grid-column:1;grid-row:1;height:41px;width:43px;object-fit:contain}
+.gtCharm:disabled .gtCharmIcon{filter:grayscale(.62);opacity:.75}
+.gtState{grid-column:2;grid-row:1;font-size:12px;white-space:nowrap}
+.gtCharmName{grid-column:1/-1;grid-row:2;font-size:14px}
+
 /* Equipment catalogue. The illustrated floor still has the two starter slots. */
 #garageWorkshopLayer .garage-workshop-machines{left:67px;top:40px;width:890px;height:536px;background:linear-gradient(150deg,#22668c,#102d52);border:9px ridge #81dafa;border-radius:31px;box-shadow:0 5px 0 #163b66,0 12px 34px #0c1c3866;color:white;font-weight:bold}
 #garageWorkshopLayer .garage-workshop-machines .garage-workshop-title{left:27px;right:auto;top:15px;font-size:26px;color:#fff397;text-shadow:0 3px #733603}

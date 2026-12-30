@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 144" width="192" height="144" stroke="#412e41" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <title>玲珑蛇 · 本机赛车示意</title>
+ <desc>参照交接包车库的玩具赛车配色绘制。未取得 41000055 的历史图像。</desc>
+ <defs>
+  <radialGradient id="shell" cx=".45" cy=".22" r=".85">
+   <stop stop-color="#c4f872"/><stop offset=".42" stop-color="#36d182"/>
+   <stop offset=".8" stop-color="#11977d"/><stop offset="1" stop-color="#036274"/>
+  </radialGradient>
+  <linearGradient id="screen" x2=".2" y2="1">
+   <stop stop-color="#e6ffed"/><stop offset=".5" stop-color="#71e5ef"/><stop offset="1" stop-color="#3182bd"/>
+  </linearGradient>
+  <linearGradient id="trim" x2="0" y2="1">
+   <stop stop-color="#fff5ad"/><stop offset=".44" stop-color="#ffcb39"/><stop offset="1" stop-color="#ed7633"/>
+  </linearGradient>
+  <g id="wheel">
+   <ellipse rx="22" ry="23" fill="#433b51" stroke-width="4"/>
+   <circle r="15" fill="#736878"/><circle r="11" fill="url(#trim)"/>
+   <circle r="5" fill="#f7fcf6"/><path d="M-14-11Q-7-21 6-17" stroke="#c2b6c9" fill="none"/>
+  </g>
+ </defs>
+ <ellipse cx="101" cy="129" rx="79" ry="8" fill="#1b4252" opacity=".2" stroke="none"/>
+ <path d="M54 87Q6 80 13 47C18 24 43 34 35 49Q31 54 27 48" stroke-width="17" fill="none"/>
+ <path d="M54 87Q6 80 13 47C18 24 43 34 35 49Q31 54 27 48" stroke="#2ec186" stroke-width="10" fill="none"/>
+ <path d="M12 59L24 56M19 72L29 66" stroke="#ffcd49" stroke-width="6"/>
+ <path d="M28 96L33 66L23 60L53 56L58 82" fill="url(#trim)"/>
+ <ellipse cx="151" cy="98" rx="17" ry="20" fill="#41384e"/>
+ <path d="M47 84C54 61 58 36 91 33C114 30 130 44 139 68L169 78Q184 86 181 103L165 117H47Q27 117 24 94Q22 83 47 84Z" fill="url(#shell)" stroke-width="4"/>
+ <path d="M70 67Q73 41 98 41Q121 39 132 67Q103 73 70 67Z" fill="url(#screen)"/>
+ <path d="M87 46L79 59M100 46L91 62" stroke="#fff" stroke-width="4"/>
+ <path d="M70 69Q116 76 142 67L155 73Q112 85 65 76Z" fill="url(#trim)"/>
+ <path d="M77 101Q112 109 173 91L181 105L169 117L66 119Z" fill="url(#trim)"/>
+ <path d="M92 89L102 81L114 88L104 98Z" fill="#fdfe95"/>
+ <path d="M45 71L53 62L64 72L55 80" fill="#ffe554"/>
+ <path d="M125 76L142 89L127 95Q118 83 125 76ZM164 78L177 84L170 92L158 89Z" fill="#fffac4"/>
+ <path d="M150 96Q156 100 161 96" fill="none"/>
+ <path d="M156 99L158 107L164 110M158 107L154 111" stroke="#ce4363" fill="none"/>
+ <use href="#wheel" transform="translate(55 107)"/>
+ <use href="#wheel" transform="translate(127 111) scale(.91)"/>
+ <path d="M29 103Q47 66 77 91M103 103Q120 74 144 96" stroke="#113f4e" stroke-width="5" fill="none"/>
+ <path d="M29 102Q47 65 77 90M103 102Q120 73 144 95" stroke="#95f077" fill="none"/>
+</svg>
