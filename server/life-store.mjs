@@ -19,6 +19,7 @@ import {createHomeThemeStore} from './home-theme-store.mjs';
 import {createFarmDeliveryStore} from './farm-delivery-store.mjs';
 import {createFarmProgressStore} from './farm-progress-store.mjs';
 import {createFarmSunlightStore} from './farm-sunlight-store.mjs';
+import {createFarmWaterSaving} from './farm-water-saving.mjs';
 import {createFarmWaterStore} from './farm-water-store.mjs';
 import {createFarmSaleStore} from './farm-sale-store.mjs';
 import {createFarmBoostStore} from './farm-boost-store.mjs';
@@ -196,6 +197,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   const changeSupply=createFarmSupplyStore({db,one,run,activeTrial,thaw:sowing.thaw,purchaseBoxCrystalItem,getBoxCrystals,trialLeft:lessons.trialLeft});
   const sunlight=createFarmSunlightStore({db,one,run});
   const waterPurchases=createFarmWaterStore({db,one,run});
+  const waterSaving=createFarmWaterSaving({db,getLiveActor});
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
   const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
   const deliveries=createFarmDeliveryStore({unity:season?.unity,requireFarmRoom,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
@@ -341,7 +343,8 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
     return {water:data.water,sun:data.sun,magicCrystals:data.magicCrystals,
       butterflies:data.butterflies.map(item=>({...item})),...(visit?{yam:visit}:{}),
       // 拜访期间只补访客本人的剩余次数，好友的花粉记录仍留在自家农场。
-      ...(profile&&owner&&owner!==profile.account?{releasesLeft:pollen.left(profile.account,time)}:{})};
+      ...(profile&&owner&&owner!==profile.account?{releasesLeft:pollen.left(profile.account,time),
+        waterSaving:waterSaving.view(profile.account,owner)}:{})};
   }
   function friendFarm(account,owner){
     const target=requireAccount(owner);if(target===account)fail(400,'BUTTERFLY_SELF','请到已接受好友的农场放飞蝴蝶');
@@ -391,7 +394,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   function farmAction(account,body,context) {
     if(body?.action==='checkSummonButterfly')return checkSummon(account,body,context);
     const keys={yamStone:['action','server','owner','round','kind','quantity','quoteHash','requestId','confirmed'],
-      ...FRIEND_CARE_ACTIONS,...PUMPKIN_ACTIONS,...GREEN_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId','cropId','plantedAt','check']};
+      ...FRIEND_CARE_ACTIONS,...PUMPKIN_ACTIONS,...GREEN_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner','server','round','requestId'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId','cropId','plantedAt','check']};
     fields(body,['action','server','bagId','courseId','check','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
     if(body.action==='boost'){
@@ -627,8 +630,23 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       }else if(body.action==='closeWater'){
         const target=body.owner===undefined?account:requireAccount(body.owner);
         if(target!==account){otherProfile=friendFarm(account,target);otherData=readFarm(target,time);}
-        const tapData=otherData||data;if(!tapData.tap.leaking)fail(409,'TAP_ALREADY_CLOSED','这个水龙头已经关好了');
-        tapData.tap={leaking:false,since:null,nextLeakAt:time+RULES.tapLeakIntervalMs,totalClosed:(tapData.tap.totalClosed||0)+1};crystals(RULES.crystalRewards.closeWater);detail={tap:{...tapData.tap},owner:target};message='关好了漏水的水龙头，节约用水';hook={action:'closeWater',owner:target};
+        const tapData=otherData||data;
+        // Legacy clients close the tap for the existing crystal. A visitor using
+        // the new control supplies the current closure count and a replay key.
+        const signed=['server','round','requestId'].some(k=>Object.hasOwn(body,k));
+        if(signed&&!otherProfile)fail(400,'FARM_TAP_ORDER','只能在好友农场使用节水单。');
+        const order=signed&&waterSaving.check(profile,context,body,data,otherData);
+        if(order?.replay)return {profile,farm:farmView(profile,data,time),
+          viewerResources:viewerResources(data,profile,target,time),
+          targetFarm:farmView(otherProfile,otherData,time,account,friendGifts.view(profile,target,data,time)),
+          serverTime:time,...order.replay};
+        if(!tapData.tap.leaking)fail(409,'TAP_ALREADY_CLOSED','这个水龙头已经关好了');
+        tapData.tap={leaking:false,since:null,nextLeakAt:time+RULES.tapLeakIntervalMs,totalClosed:(tapData.tap.totalClosed||0)+1};
+        crystals(RULES.crystalRewards.closeWater);
+        detail={tap:{...tapData.tap},owner:target,...(order&&{requestId:body.requestId,savedDrop:order.savedDrop})};
+        message=!order?'关好了漏水的水龙头，节约用水':order.savedDrop.quantity?'帮好友节水，水 +1，魔法水晶 +1':
+          '关好水龙头，魔法水晶 +1。'+(order.savedDrop.reason==='claimed'?'这位好友的水已领过。':'节水已集满 20 滴。');
+        hook={action:'closeWater',owner:target};
       }else if(body.action==='openPlot'){
         if(profile.scene!=='farm'||profile.visitOwner&&profile.visitOwner!==account)fail(403,'FARM_PLOT_SCENE_REQUIRED','请回到自己的农场开启种植盆');
         if(!Number.isSafeInteger(body.bed)||body.bed<0||body.bed>=RULES.plotExpansion.beds||!Number.isSafeInteger(body.plot))fail(400,'INVALID_PLOT','请选择空草地');
@@ -789,7 +807,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       if(hook)missionHooks?.farmAction?.(profile,{...hook,receiptId});
       persist(profile);saveFarm(account,data,time);
       if(otherProfile&&body.action!=='friendGift')saveFarm(otherProfile.account,otherData,time);
-      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data,profile,otherProfile?.account,time),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account,friendGifts.view(profile,otherProfile.account,data,time))}:{}),receiptId,serverTime:time,message,...(detail.friendCare||body.action==='breed'||body.action==='sell'&&detail.requestId?{replayed:false}:{}),...detail};
+      return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data,profile,otherProfile?.account,time),...(otherProfile?{targetFarm:farmView(otherProfile,otherData,time,profile.account,friendGifts.view(profile,otherProfile.account,data,time))}:{}),receiptId,serverTime:time,message,...(detail.savedDrop||detail.friendCare||body.action==='breed'||body.action==='sell'&&detail.requestId?{replayed:false}:{}),...detail};
     });
   }
 

@@ -2450,3 +2450,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta` 对已登记的隐卫返回 `pencilShop`。`POST /api/kunta/action` 的 `buyPencil` 要求本人在线、原站原场、空闲、版本及报价有效。核对 `relic:61020013`、`secretOrders`、价格和余额后，返回 `pencilPurchase`。
 - `checkPencil` 只收动作、`owner` 和原 `requestId`，允许换站查本人订单。`pencilPurchase.after` 是成交时余款，当前密令读最新背包。未找到原单时不补买。
+
+### 访友节水带回一滴水（第 737 批）
+
+- 好友农场的 `viewerResources.waterSaving` 提供当前访客的累计数、上限及该主人是否领过。水量来自访客自己的仓库。
+- `POST /api/farm/action` 的 `closeWater` 携带 `owner`、`server`、`round`、`requestId`。`savedDrop` 标明本次增量、原因、领水前后数量和累计数。旧版不带访友单号的请求不追发。

@@ -1431,3 +1431,105 @@ test('迷路的地瓜 · 落库故障后库存与收据一起回滚，原单可�
   x.db.exec('DROP TRIGGER yam_stop');
   assert.equal(x.store.farmAction(a.account,first,a.context).yamExchange.stonesAfter,2);
 });
+function tapOrder(x,actor,host,round=0){
+  return {action:'closeWater',owner:host.account,server:x.live.get(actor.account).server,round,requestId:randomUUID()};
+}
+
+test('访友节水 · 同一处漏水只记一滴和一颗水晶，回执重查不影响后来的漏水',async t=>{
+  const x=await fixture(t),a=x.user('晴天小禾'),b=x.user('灿烂小雨');
+  x.friends(a,b);atFarm(x,a,b);
+  const before=x.store.getFarm(a.account,b.account);
+  assert.deepEqual(before.viewerResources.waterSaving,{owner:b.account,collected:0,limit:20,claimed:false,capacity:99});
+  const order=tapOrder(x,a,b);
+  const both=await Promise.all([x.request(a,order),x.request(a,order)]);
+  assert.deepEqual(both.map(r=>r.status),[200,200]);
+  const [paid,replay]=both.map(r=>r.body).sort((p,q)=>Number(p.replayed)-Number(q.replayed));
+  assert.equal(paid.replayed,false);assert.equal(replay.replayed,true);
+  assert.equal(replay.receiptId,paid.receiptId);assert.deepEqual(replay.savedDrop,paid.savedDrop);
+  assert.deepEqual(paid.savedDrop,{server:order.server,round:0,quantity:1,reason:'first',before:8,after:9,collected:1,limit:20});
+  assert.equal(paid.farm.water,9);assert.equal(paid.viewerResources.water,9);assert.equal(paid.viewerResources.waterSaving.claimed,true);
+  assert.equal(paid.farm.magicCrystals,1);assert.equal(paid.targetFarm.magicCrystals,0);
+  assert.equal(paid.targetFarm.water,8);assert.equal(paid.targetFarm.tap.leaking,false);
+  assert.equal((await x.request(a,tapOrder(x,a,b))).body.code,'FARM_TAP_CHANGED');
+  x.advance(LIFE_RULES.tapLeakIntervalMs);
+  const reloaded=await x.request(a,order);
+  assert.equal(reloaded.body.receiptId,paid.receiptId);assert.equal(reloaded.body.targetFarm.tap.leaking,true);
+  assert.equal(reloaded.body.farm.magicCrystals,1);
+  assert.equal((await x.request(a,{...order,round:1})).body.code,'FARM_TAP_CONFLICT');
+  const later=await x.request(a,tapOrder(x,a,b,1));
+  assert.equal(later.status,200);assert.equal(later.body.savedDrop.reason,'claimed');assert.equal(later.body.savedDrop.quantity,0);
+  assert.equal(later.body.farm.water,reloaded.body.farm.water);assert.equal(later.body.farm.magicCrystals,2);
+  const again=x.reopen().getFarm(a.account,b.account);
+  assert.equal(again.viewerResources.waterSaving.collected,1);
+  assert.equal(again.viewerResources.waterSaving.claimed,true);assert.equal(again.farm.tap.totalClosed,2);
+});
+
+test('访友节水 · 离场、换站、换会话和错主人均不能领水或重读原单',async t=>{
+  const x=await fixture(t),a=x.user('小栗'),b=x.user('花圃'),c=x.user('松林');
+  x.friends(a,b);x.friends(a,c);atFarm(x,a,b);const order=tapOrder(x,a,b),live=x.live.get(a.account);
+  for(const [patch,code]of [[{server:live.server+1},'FARM_TAP_VISIT'],[{owner:c.account},'FARM_TAP_VISIT'],
+    [{owner:a.account},'FARM_TAP_ORDER'],[{quantity:1},'UNKNOWN_FIELD'],[{requestId:'not-an-order'},'FARM_TAP_ORDER']]){
+    const snap=x.snapshot(),r=await x.request(a,{...order,...patch});
+    assert.ok(r.status>=400);assert.equal(r.body.code,code);assert.equal(x.snapshot(),snap);
+  }
+  x.live.delete(a.account);assert.equal((await x.request(a,order)).body.code,'FARM_TAP_VISIT');
+  x.live.set(a.account,{...live,sessionId:live.sessionId+'b'});assert.equal((await x.request(a,order)).body.code,'FARM_TAP_VISIT');
+  x.live.set(a.account,live);assert.equal((await x.request(a,order)).status,200);
+  atFarm(x,a,c);
+  assert.equal((await x.request(a,order)).body.code,'FARM_TAP_VISIT');
+  assert.equal((await x.request(a,{...order,owner:c.account})).body.code,'FARM_TAP_CONFLICT');
+  assert.equal(x.store.getFarm(c.account).farm.tap.leaking,true);
+  assert.equal(x.store.getFarm(a.account).viewerResources.waterSaving,undefined);
+});
+
+test('访友节水 · 第 20 位好友给最后一滴，第 21 位只给原水晶，过北京零点也不清零',async t=>{
+  const x=await fixture(t),a=x.user('竹林访客');
+  for(let i=1;i<=21;i++){
+    if(i===21)x.advance(86400000);
+    const b=x.user('青松'+String.fromCharCode(64+i));x.friends(a,b);atFarm(x,a,b);
+    const before=x.store.getFarm(a.account,b.account);
+    assert.equal(before.viewerResources.waterSaving.claimed,false);
+    const {status,body}=await x.request(a,tapOrder(x,a,b));assert.equal(status,200);
+    assert.equal(body.targetFarm.water,8);assert.equal(body.farm.magicCrystals,i);
+    assert.equal(body.farm.water,8+Math.min(i,20));assert.equal(body.savedDrop.reason,i<=20?'first':'limit');
+    assert.equal(body.viewerResources.waterSaving.claimed,i<=20);
+    assert.equal(body.viewerResources.waterSaving.collected,Math.min(i,20));
+    assert.equal(body.targetFarm.tap.leaking,false);
+  }
+  atFarm(x,a);const own=await x.request(a,{action:'closeWater'});
+  assert.equal(own.status,200);assert.equal(own.body.farm.water,28);assert.equal(own.body.savedDrop,undefined);
+  assert.equal(own.body.farm.magicCrystals,22);
+});
+
+test('访友节水 · 满水、满水晶和写收据中断均保留漏水和首次领水资格',async t=>{
+  const x=await fixture(t),a=x.user('救火队员'),b=x.user('溪水小院');
+  x.friends(a,b);atFarm(x,a,b);
+  const order=tapOrder(x,a,b);
+  for(const [water,magicCrystals] of [[99,0],[98,LIFE_RULES.maxCrystals]]){
+    x.patchFarm(a,{water,magicCrystals});const snap=x.snapshot(),r=await x.request(a,order);
+    assert.equal(r.status,409);assert.equal(x.snapshot(),snap);
+    if(water===99)assert.equal(r.body.code,'FARM_TAP_FULL');
+  }
+  x.patchFarm(a,{water:98,magicCrystals:2});
+  const snap=x.snapshot();
+  x.db.exec("CREATE TRIGGER save_tap_test BEFORE INSERT ON farm_receipts WHEN NEW.action='closeWater' BEGIN SELECT RAISE(ABORT,'simulated tap receipt failure'); END");
+  assert.throws(()=>x.store.farmAction(a.account,order,a.context),/simulated tap receipt/);
+  x.db.exec("DROP TRIGGER save_tap_test");
+  assert.equal(x.snapshot(),snap);
+  const paid=await x.request(a,order);
+  assert.equal(paid.status,200);assert.equal(paid.body.farm.water,99);assert.equal(paid.body.targetFarm.tap.leaking,false);
+  assert.equal(paid.body.farm.magicCrystals,3);assert.equal(paid.body.viewerResources.waterSaving.collected,1);
+});
+
+test('访友节水 · 回自家用掉领到的水，再访读原单只显示当下余量',async t=>{
+  const x=await fixture(t),a=x.user('玉米地'),b=x.user('棉花田'),cropId='22000001';
+  atFarm(x,a);assert.equal((await x.request(a,{action:'buy',cropId,quantity:1})).status,200);
+  assert.equal((await x.request(a,{action:'sow',cropId,plot:0})).status,200);
+  x.patchFarm(a,{water:0});x.friends(a,b);atFarm(x,a,b);
+  const order=tapOrder(x,a,b),r=await x.request(a,order);assert.equal(r.body.farm.water,1);
+  atFarm(x,a);const used=await x.request(a,{action:'water',plot:0});assert.equal(used.status,200);
+  assert.equal(used.body.farm.water,0);assert.equal(used.body.farm.plots[0].watered,true);
+  atFarm(x,a,b);const again=await x.request(a,order);
+  assert.equal(again.body.replayed,true);assert.equal(again.body.savedDrop.after,1);assert.equal(again.body.viewerResources.water,0);
+  assert.equal(again.body.farm.water,0);assert.equal(again.body.receiptId,r.body.receiptId);
+});

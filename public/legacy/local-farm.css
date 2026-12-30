@@ -764,6 +764,8 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .box-farm-active:has(.farm-drawer) #mapContainer .social-friend-notice{bottom:224px}
 .farm-visit-receipt{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:592;display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;padding:10px 18px 9px;white-space:nowrap;pointer-events:none;background:linear-gradient(#fffbdc,#ffe899);border:3px solid #965119;border-radius:19px;box-shadow:inset 0 0 0 3px #fff8c0,0 4px #7c4815,0 8px 18px #69401b50;color:#66370c;text-align:center}
 .farm-visit-receipt b,.farm-visit-receipt small{grid-column:1/-1}
+/* 刚领到的礼包和走向阳光的取消按钮要能同时看见。 */
+.box-farm-layer:has(.farm-sun-walking) .farm-visit-receipt{bottom:146px}
 .farm-visit-receipt b{font-size:18px;color:#874508}
 .farm-visit-receipt span{display:flex;align-items:center;gap:5px;font-size:15px}
 .farm-visit-receipt img{width:42px;height:42px;object-fit:contain}
@@ -1269,3 +1271,7 @@ body.box-farm-active:has(#farmLayer[data-landscape=christmas]) #mapPic{filter:sa
 #farmModal .farm-green button.green-refresh{color:#226440;text-decoration:underline;background:none;box-shadow:none;border:0}
 #farmModal .farm-green button:not(.farm-close):focus-visible{outline:3px solid #0e718d;outline-offset:2px}
 #farmModal .farm-green button:not(.farm-close):disabled{filter:grayscale(1);opacity:.68;cursor:default}
+.farm-faucet .farm-tap-sign{position:absolute;left:-11px;top:132px;display:grid;min-width:118px;padding:3px 6px 4px;border:2px solid #226686;border-radius:14px;background:linear-gradient(#fffdf2,#e2faff);box-shadow:0 2px 2px #382f2570,inset 0 0 0 2px white;color:#204a66;font:13px/17px "PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none;text-shadow:0 1px white}
+.farm-tap-sign b{color:#005978;font-size:15px;line-height:19px}
+.farm-faucet[data-leaking=false] .farm-tap-sign{border-color:#5b732c;color:#495924;background:linear-gradient(#fffdeb,#dfeeb4)}
+.farm-faucet[data-leaking=false] .farm-tap-sign b{color:#40601b}

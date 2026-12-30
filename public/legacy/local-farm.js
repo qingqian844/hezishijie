@@ -443,6 +443,45 @@
       Number.isSafeInteger(ack.plantedAt)&&ack.plantedAt>=0&&plot?.unlocked===true&&
       plot.cropId===body.cropId&&!plot.seedId&&plot.plantedAt===ack.plantedAt;
   }
+  function tapCredit(record,owner){
+    return record?.owner===owner&&record.limit===20&&record.capacity===99&&
+      Number.isSafeInteger(record.collected)&&record.collected>=0&&record.collected<=record.limit&&
+      typeof record.claimed==='boolean'&&(!record.claimed||record.collected>0);
+  }
+  function savingSign(){
+    if(ownFarm()||!inFriendField())return null;
+    const row=viewerResources.waterSaving;
+    if(!tapCredit(row,viewOwner()))return null;
+    const full=viewerResources.water>=row.capacity,limit=row.collected>=row.limit;
+    const text=row.claimed?'这家已领过':limit?'已集满 20 滴':full?'我的水已满':farm.tap?.leaking?'关好得水 +1':'已关好';
+    return {text,total:'本机累计 '+row.collected+' / '+row.limit,full:full&&!limit&&!row.claimed};
+  }
+  function closeFaucet(actor,owner,round){
+    if(!active||busy||actor!==actorAccount()||owner!==viewOwner()||round!==farm?.tap?.totalClosed||!farm?.tap?.leaking)return;
+    if(ownFarm())return act('closeWater');
+    if(!Object.hasOwn(viewerResources,'waterSaving'))return act('closeWater',{owner});
+    if(!inFriendField()){message('请等好友农场同步后再帮忙。',true);return;}
+    const sign=savingSign(),requestId=waterRequestId();
+    if(!sign||!Number.isSafeInteger(round)||round<0||!requestId){message('节水记录尚未核实，请重读农场。',true);return;}
+    if(sign.full){message('我的水已满，回家用掉一滴再来吧。',true);return;}
+    return act('closeWater',{owner,server:profile.server,round,requestId});
+  }
+  function tapMatches(result,body,actor){
+    const {owner,server,requestId,round}=body,drop=result.savedDrop,home=result.farm,
+      current=result.targetFarm,bag=result.viewerResources,record=bag?.waterSaving;
+    if(!result.receiptId||typeof result.replayed!=='boolean'||result.requestId!==requestId||result.owner!==owner||
+       home?.owner?.account!==actor||current?.owner?.account!==owner||home.water!==bag?.water||
+       !Number.isSafeInteger(home.water)||home.water<0||home.water>99||home.magicCrystals!==bag?.magicCrystals||
+       !Number.isSafeInteger(home.magicCrystals)||home.magicCrystals<0||!tapCredit(record,owner)||
+       drop?.server!==server||drop.round!==round||result.tap?.totalClosed!==round+1||result.tap.leaking!==false||
+       !Number.isSafeInteger(drop.before)||drop.before<0||drop.after!==drop.before+drop.quantity||drop.after>record.capacity||
+       !Number.isSafeInteger(drop.collected)||drop.collected<1||drop.collected>record.collected||drop.limit!==record.limit)
+      return false;
+    if(drop.reason==='first'?drop.quantity!==1||!record.claimed:drop.quantity!==0||
+       !(drop.reason==='claimed'&&record.claimed||drop.reason==='limit'&&drop.collected===record.limit))return false;
+    return result.replayed||current.tap?.leaking===false&&current.tap.totalClosed===round+1&&home.water===drop.after&&
+      record.collected===drop.collected;
+  }
   function inFriendField(){
     const live=root.BoxOnline,room=live?.room,owner=viewOwner(),player=root.BoxAPI?.getProfile?.();
     return farmReadOnly&&player?.scene==='farm'&&owner!==actorAccount()&&farm?.owner?.account===owner&&
@@ -486,8 +525,8 @@
     if(!farm){message('正在读取农场，请稍后再操作');return false;}
     const studying=action==='startSeedStudy'||action==='exchangeStudiedSeeds';
     const helping=action==='friendWater'?'water':action==='friendSun'?'sun':'';
-    const trading=action==='yamStone';
-    if((helping||trading)&&(!inFriendField()||body.owner!==viewOwner()||profile.server!==body.server))return false;
+    const trading=action==='yamStone',saving=action==='closeWater'&&!!body.requestId;
+    if((helping||trading||saving)&&(!inFriendField()||body.owner!==viewOwner()||profile.server!==body.server))return false;
     if(!ownFarm()&&!helping&&!trading&&!['butterfly','closeWater','friendGift'].includes(action)){message('正在拜访好友，田地由主人打理');return false;}
     if(['buy','sow'].includes(action)&&!seedActionAllowed(action,body))return false;
     // A GET started before this write must not overwrite the acknowledged crop
@@ -511,14 +550,16 @@
       let result;
       try{result=await send();}
       catch(error){
-        if((!helping&&!trading&&!studying)||error.status||!contextValid(token,actor,owner)||
-           (helping||trading?!inFriendField():!ownFarm())||profile.server!==body.server)throw error;
+        if((!helping&&!trading&&!saving&&!studying)||error.status||!contextValid(token,actor,owner)||
+           (helping||trading||saving?!inFriendField():!ownFarm())||profile.server!==body.server)throw error;
         result=await send();
       }
       if(!contextValid(token,actor,owner))return false;
       const currentOwner=String(farm?.owner?.account||'');
       const response=result.targetFarm&&String(result.targetFarm.owner?.account)===currentOwner?{...result,farm:result.targetFarm,readOnly:true}:result;
       if(!response.farm||!responseMatches(response,actor,owner))throw Error('操作回执与当前农场不符，请刷新确认');
+      if(saving&&(!inFriendField()||!tapMatches(result,body,actor)))
+        throw Error('这次节水回执未核实，正在重新读取好友农场。');
       if(trading&&(!inFriendField()||!yam?.matches(result,body)))
         throw Error('地瓜的收据尚未核实，正在重新读取农场。');
       if(helping&&(!inFriendField()||!careMatches(result,body,helping,actor)))
@@ -587,6 +628,12 @@
       if(action==='claimTask'){
         if(modal?.dataset.mode==='tasks'&&selectedTaskId===body.taskId)closeModal();
         if(!result.replayed)showPayout(result.reward);
+      }else if(saving){
+        if(result.replayed)message(result.savedDrop.quantity?'已核对原单，没有再加水。':'上次已帮忙关好水龙头。');
+        else{
+          if(result.savedDrop.quantity)floatAt([835,205],['我的水 +1']);
+          message(text);
+        }
       }else if(helping){
         if(result.replayed)message('已核对原收据，没有重复照料。');
         else{
@@ -655,7 +702,7 @@
       }
       if(action==='sellAll'&&[400,403,409].includes(error.status))saleTickets.delete(saleKey());if(action==='breed'&&[400,403,409].includes(error.status)){clearBreedTicket(body);if(String(error.code||'').includes('QUOTE')){crops=[];catalogTask=null;loadCatalog().then(()=>{if(active&&actor===actorAccount())renderAdvanced(true);}).catch(()=>{});}}message(action==='boost'&&pendingRay()?'结果待确认，请点上方魔晶核对原单。':
         action==='boost'&&body.check&&error.code==='FARM_BOOST_REFRESH'?'未查到原单，没有重新照射。':
-        action==='summonButterfly'&&(!error.status||error.status>=500)?'召唤回执未核实，请在蝴蝶之家核对原单。':checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=trading||studying||!!helping||!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','talentSeed','fortuneBag','deerSeed','deerDays','greenHat','pumpkinSeeds','princeSeeds','princeEgg','princeGift','startStarStudy','exchangeStarSeeds','friendGift'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
+        action==='summonButterfly'&&(!error.status||error.status>=500)?'召唤回执未核实，请在蝴蝶之家核对原单。':checkingHarvest?'收获结果暂未确认，请刷新农场核对':error.message||'操作失败，请重试',true);reconcile=trading||studying||!!helping||!!jar||!checkingHarvest&&(['claimTask','collectSun','boost','remove','harvest','sellAll','sell','openPlot','collectPollen','slowButterfly','butterfly','summonButterfly','openButterflySlot','talentSeed','fortuneBag','deerSeed','deerDays','greenHat','pumpkinSeeds','princeSeeds','princeEgg','princeGift','startStarStudy','exchangeStarSeeds','friendGift','closeWater'].includes(action)||['WATER_CAPACITY','INSUFFICIENT_FUNDS','FARM_PLANT_CHANGED','POLLEN_REQUIRED'].includes(error.code));}return false;}
     finally{
       if(meter){
         if(planted){meter.dataset.done='true';setTimeout(()=>meter.remove(),820);}
@@ -1879,6 +1926,9 @@
   let visitAttempt='';
   function clearVisitGift(){
     visitAttempt='';layer?.querySelector('.farm-visit-receipt')?.remove();
+    // 原农场的播种提示不能留在刚拜访的朋友家。
+    clearTimeout(toastTimer);toastTimer=null;
+    layer?.querySelector('.farm-notice')?.remove();
   }
   function showVisitReward(gift){
     layer.querySelector('.farm-visit-receipt')?.remove();
@@ -2097,13 +2147,20 @@
     if(sourceTime()>=farm.pumpkinBasket?.nextAt)refresh();
   }
   function renderFeatures(){
-    if(!layer||!farm)return;const signature=JSON.stringify([farm.tap,farm.visitors,farm.pollen?.flights,farm.friendGift,viewerResources.yam,inFriendField(),farm.pumpkinBasket,farm.prince,farm.talentGarden,farm.fortuneGarden,farm.deer,farm.green,busy,ownFarm()]);if(signature===featureSignature)return;featureSignature=signature;
+    if(!layer||!farm)return;const signature=JSON.stringify([farm.tap,viewerResources.waterSaving,viewerResources.water,farm.visitors,farm.pollen?.flights,farm.friendGift,viewerResources.yam,inFriendField(),farm.pumpkinBasket,farm.prince,farm.talentGarden,farm.fortuneGarden,farm.deer,farm.green,busy,ownFarm()]);if(signature===featureSignature)return;featureSignature=signature;
     layer.querySelector('.farm-features')?.remove();const features=make('div','farm-features');
-    const faucet=button('farm-scene-feature farm-faucet','关闭漏水水龙头',()=>act('closeWater',ownFarm()?{}:{owner:String(farm.owner.account)}));faucet.disabled=busy||!farm.tap?.leaking;faucet.dataset.leaking=String(!!farm.tap?.leaking);
+    const tapActor=actorAccount(),tapOwner=viewOwner(),tapRound=farm.tap?.totalClosed,sign=savingSign();
+    const faucet=button('farm-scene-feature farm-faucet','关闭漏水水龙头',()=>closeFaucet(tapActor,tapOwner,tapRound));
+    faucet.disabled=busy||!farm.tap?.leaking;faucet.dataset.leaking=String(!!farm.tap?.leaking);
+    if(sign){
+      const note=make('span','farm-tap-sign');
+      note.append(make('b','',sign.text),make('span','',sign.total));
+      faucet.append(note);faucet.setAttribute('aria-description',sign.text+'，'+sign.total+'。每家限一滴。');
+    }
     if(farm.tap?.leaking)faucet.append(make('span','farm-leak-drop'));
     const study=button('farm-scene-feature farm-study-bottle','种子研究所',showStudy);study.disabled=busy||!ownFarm();
     const butterflies=button('farm-scene-feature farm-butterfly-home','蝴蝶之家',showButterflies);butterflies.disabled=busy;
-    for(const [control,label] of [[faucet,farm.tap?.leaking?'关闭漏水水龙头':'水龙头已经关好了'],[study,'种子研究所'],[butterflies,'蝴蝶之家']]){
+    for(const [control,label] of [[faucet,sign?'每位好友限一滴，最多 20 滴':farm.tap?.leaking?'关闭漏水水龙头':'水龙头已经关好了'],[study,'种子研究所'],[butterflies,'蝴蝶之家']]){
       control.addEventListener('pointerenter',()=>{if(!tip||drawer||modal)return;hideTip();tip.textContent=label;tip.style.left=(control===faucet?812:control===study?178:316)+'px';tip.style.top=(control===faucet?125:415)+'px';tip.hidden=false;});control.addEventListener('pointerleave',hideTip);features.append(control);
     }
     pollen?.features(features);pumpkinEntry(features);prince?.entry(features);garden?.entry(features);fortune?.entry(features);deer?.entry(features);green?.entry(features);visitGift(features);yam?.entry(features);
@@ -2389,7 +2446,7 @@
     if(['farmDelivery','farmTruck','farmProduce'].includes(String(id))){showDrawer('produce');return true;}
     if(['farmStudy','seedStudy','FarmHomeStudy','farmResearch'].includes(String(id))){showStudy();return true;}
     if(['farmButterfly','butterFly','butterflyHome'].includes(String(id))){showButterflies();return true;}
-    if(['farmTap','closeWater','farmWaterTap'].includes(String(id))){act('closeWater',ownFarm()?{}:{owner:String(farm?.owner?.account||'')});return true;}
+    if(['farmTap','closeWater','farmWaterTap'].includes(String(id))){closeFaucet(actorAccount(),viewOwner(),farm?.tap?.totalClosed);return true;}
     if(['farmTask','farmTasks','farmMission'].includes(String(id))){showTasks();return true;}
     if(['farmWater','farmBuyWater','buyWater'].includes(String(id))){showWater();return true;}
     return false;

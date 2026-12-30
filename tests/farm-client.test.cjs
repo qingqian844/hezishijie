@@ -1807,12 +1807,13 @@ test('麋鹿的心愿 · 不完整的配方、日期、库存或期限不显示�
  }
 });
 
-async function enterForCare({water=1,sun=0,live=true,yam}={}){
+async function enterForCare({water=1,sun=0,live=true,yam,saving}={}){
   const e=setup(),host='TEST-2',owner={account:host,name:'小农夫'},server=20;
   const room={scene:'farm',owner:host,server};
   const bag={water,sun,magicCrystals:2,butterflies:[],...(yam?{yam}:{})};
   e.context.BoxOnline={ready:live,room};Object.assign(e.profile,{server,visitOwner:host});
   const field={...makeFarm(),owner,magicCrystals:777};
+  if(saving){bag.waterSaving=saving;field.tap={leaking:true,totalClosed:0};}
   const cropId='22000002',plantedAt=99000,readyAt=144000;
   Object.assign(field.plots[0],{cropId,plantedAt,readyAt,needsWater:true,needsSun:true});
   await e.load({...makeFarm(),...bag});e.api.setOwner(host);await settle();
@@ -2443,4 +2444,65 @@ test('绿色小能手 · 叶子不足时只指向普通市场或自己的仓库�
      {owned:true,redeemed:10},{cropId:'22000001'},{inferred:false}]){
   const {e}=await greenGarden(data);assert.equal(label(e,'绿色小能手'),undefined);
  }
+});
+async function helpTap({water=1,collected=0,claimed=false,live=true}={}){
+  const saving={owner:'TEST-2',claimed,collected,limit:20,capacity:99};
+  const {e,room,field,host,posts,bag}=await enterForCare({water,live,saving});
+  const answer=(req,replayed=false)=>{
+    const quantity=claimed||collected>=20?0:1;
+    const tap={leaking:false,totalClosed:1},targetFarm={...field,tap},after=water+quantity;
+    const viewerResources={...bag,water:after,magicCrystals:3,
+      waterSaving:{...saving,claimed:claimed||!!quantity,collected:collected+quantity}};
+    return {requestId:req.options.body.requestId,receiptId:'saved-water-1',owner:host,replayed,serverTime:100001,
+      tap,targetFarm,viewerResources,farm:{...makeFarm(),water:after,magicCrystals:3},profile:{...e.profile},
+      savedDrop:{server:20,round:0,reason:claimed?'claimed':quantity?'first':'limit',quantity,before:water,
+        after,collected:collected+quantity,limit:20},message:quantity?'帮好友节水，水 +1，魔法水晶 +1':'关好了水龙头，魔法水晶 +1'};
+  };
+  return {e,room,host,answer,posts,tap:()=>e.get('.farm-faucet')};
+}
+test('访友节水 · 核对回执才给自己加水，元件更新后不能再点上次的水龙头',async()=>{
+  const {e,tap,answer,posts}=await helpTap();
+  const old=tap();assert.match(e.get('.farm-tap-sign').children[0].textContent,/得水/);
+  old.click();assert.equal(posts().length,1);
+  const req=posts()[0],b=req.options.body;
+  assert.deepEqual({...b},{action:'closeWater',owner:'TEST-2',round:0,server:20,requestId:b.requestId});
+  assert.ok(b.requestId);assert.equal(e.get('.farm-water').textContent,'1');
+  req.resolve(answer(req));await settle();
+  assert.equal(e.get('.farm-water').textContent,'2');assert.equal(e.get('.farm-crystals').textContent,'3');
+  assert.equal(tap().disabled,true);assert.match(e.get('.farm-tap-sign').children[0].textContent,/已领过/);
+  old.click();assert.equal(posts().length,1);
+});
+test('访友节水 · 满水保留机会，领过和满 20 家还可以帮忙关水得水晶',async()=>{
+  const full=await helpTap({water:99});
+  full.tap().click();assert.equal(full.posts().length,0);assert.match(full.e.get('.farm-notice').textContent,/水已满/);
+  full.e.api.setOwner('TEST-2');
+  assert.match(full.e.get('.farm-notice').textContent,/水已满/);
+  full.e.api.setOwner('TEST-3');
+  assert.equal(full.e.get('.farm-notice'),null);
+  for(const opt of [{claimed:true,collected:1},{collected:20}]){
+    const {e,tap,answer,posts}=await helpTap({water:99,...opt});
+    assert.match(e.get('.farm-tap-sign').children[0].textContent,/已领过|已集满/);
+    tap().click();const req=posts()[0];req.resolve(answer(req));await settle();
+    assert.equal(e.get('.farm-water').textContent,'99');assert.equal(e.get('.farm-crystals').textContent,'3');
+  }
+});
+test('访友节水 · 中断复用原编号，核对旧单时显示当前水量，不替已经再漏的龙头关水',async()=>{
+  const {e,tap,posts,answer}=await helpTap();
+  tap().click();posts()[0].reject(new Error('掉线'));await settle();
+  assert.equal(posts().length,2);assert.deepEqual(posts()[1].options.body,posts()[0].options.body);
+  const response=answer(posts()[1],true);response.viewerResources.water=response.farm.water=0;
+  response.targetFarm.tap={leaking:true,totalClosed:1};
+  posts()[1].resolve(response);await settle();
+  assert.equal(tap().disabled,false);assert.equal(e.get('.farm-water').textContent,'0');
+  assert.match(e.get('.farm-notice').textContent,/核对原单/);assert.equal(posts().length,2);
+});
+test('访友节水 · 错站、错数量、错主人不能显示成功，掉线或换房间后不能提交',async()=>{
+  for(const edit of [r=>r.savedDrop.server++,r=>r.savedDrop.quantity++,r=>r.viewerResources.waterSaving.owner='TEST-4',
+    r=>r.requestId+='b',r=>r.viewerResources.water++,r=>r.targetFarm.tap={leaking:true,totalClosed:0}]){
+    const {e,tap,posts,answer}=await helpTap();tap().click();const req=posts()[0],r=answer(req);edit(r);req.resolve(r);await settle();
+    assert.equal(posts().length,1);assert.equal(e.requests.at(-1).url,'/api/farm?owner=TEST-2');
+    assert.equal(e.get('.farm-water').textContent,'1');assert.match(e.get('.farm-notice').textContent,/未核实/);
+  }
+  const x=await helpTap();x.room.owner='TEST-3';x.tap().click();assert.equal(x.posts().length,0);
+  const y=await helpTap({live:false});y.tap().click();assert.equal(y.posts().length,0);
 });
