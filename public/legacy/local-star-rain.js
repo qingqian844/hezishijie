@@ -5,7 +5,7 @@
  if(root.BoxStarRain)return;
  const names={'4':'巴拉布城东','5':'妞妞小庄',square:'盒子广场'};
  const pins={'4':'eastStarRain','5':'villageStarRain',square:'starHatStand'};
- const points={'4':[[77,337],[281,116],[581,135],[849,138],[889,480]],
+ const points={'4':[[191,120],[281,116],[581,135],[849,138],[980,322]],
                '5':[[231,137],[451,124],[667,145],[679,425],[270,502]]};
  const hats=['10369','10370'],titles=['奶泡泡盒帽','嘎嘎的盒帽'];
  const star='UI/item/yellowStar.svg',clock=()=>performance.now();

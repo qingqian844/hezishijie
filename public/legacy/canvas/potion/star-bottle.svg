@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 160" width="152" height="160" stroke="#3a3b49" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <title>一秒变超人药水 · 本机道具</title>
+ <defs>
+  <radialGradient id="glass" cx=".32" cy=".22" r=".8"><stop stop-color="#fff"/><stop offset=".6" stop-color="#aaf2ed"/><stop offset="1" stop-color="#4bacc2"/></radialGradient>
+  <linearGradient id="drink" x2=".3" y2="1"><stop stop-color="#ffef8e"/><stop offset=".5" stop-color="#ffa349"/><stop offset="1" stop-color="#ed6345"/></linearGradient>
+ </defs>
+ <ellipse cx="78" cy="144" rx="48" ry="9" fill="#0d544e" opacity=".22" stroke="none"/>
+ <g transform="rotate(12 76 90)">
+  <path d="M58 34L51 11Q73 2 98 11L92 35Z" fill="#da8d48"/>
+  <path d="M63 17L66 26M79 16L77 26" fill="none" stroke="#9e532b"/>
+  <path d="M58 33H91V55C149 77 135 145 76 145C13 145 3 75 58 55Z" fill="url(#glass)" stroke-width="5"/>
+  <rect x="48" y="27" rx="8" width="54" height="16" fill="url(#glass)"/>
+  <path d="M34 89Q55 78 77 88T116 87C132 145 21 158 34 89Z" fill="url(#drink)" stroke="#bb5131" stroke-width="2"/>
+  <path d="M56 52Q74 56 95 51" stroke="#f58a29" stroke-width="8" fill="none"/>
+  <path d="M54 71Q43 75 39 85M50 113L54 119" stroke="#fff" stroke-width="9" fill="none"/>
+  <path d="M93 52L113 63V91H84V63Z" fill="#fff7ac" stroke-width="3"/>
+  <path d="M98 63L100 69L107 70L102 75L103 82L98 78L92 81L94 75L89 70L96 69Z" fill="#f58134" stroke-width="2"/>
+  <path d="M77 91L82 103L96 105L85 114L88 127L77 120L65 127L67 114L58 105L71 103Z" fill="#fff6b1" stroke="#b85424" stroke-width="3"/>
+ </g>
+ <path d="M22 33L26 44L37 47L26 50L22 62L18 50L7 47L18 44ZM132 13L135 22L145 24L135 27L132 36L129 27L120 24L129 22Z" fill="#ffdf64" stroke="#fffbd1" stroke-width="3"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="220" viewBox="0 0 330 220" stroke="#865139" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <title>码头海报 · 本机线索</title>
+ <path d="M26 16L297 12L306 200L28 207Z" fill="#e29f51"/>
+ <path d="M34 12L307 16L292 205L30 198Z" fill="#fff6b9"/>
+ <rect x="53" y="30" width="222" height="152" rx="9" fill="none" stroke-dasharray="3 7" stroke="#d38d46"/>
+ <g transform="translate(163 105) rotate(10)">
+  <path d="M-10-38L-12-26L-12-17Q-52 23-16 43Q30 55 35 24Q35-2 12-17V-31L10-38Z" fill="#fffce5"/>
+  <path d="M-25 5Q-10-2 3 5T29 7Q36 38 5 40Q-29 40-25 5" fill="#fa9055" stroke="none"/>
+  <path d="M0-6L6 6L21 8L10 18L12 31L0 25L-12 31L-9 18L-20 8L-5 6Z" fill="#fff085" stroke-width="2"/>
+  <rect x="-14" y="-40" rx="5" width="28" height="10" fill="#d07e3f"/>
+ </g>
+ <path d="M210 90L228 79M218 104H236M211 119L228 128M113 90L96 79M106 104H88M113 119L96 128" fill="none" stroke="#e8913d" stroke-width="5"/>
+</svg>

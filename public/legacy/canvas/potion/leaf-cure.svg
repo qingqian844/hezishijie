@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 160" width="152" height="160" stroke="#3a3b49" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <title>精灵药水的解药 · 本机道具</title>
+ <defs>
+  <radialGradient id="glass" cx=".32" cy=".22" r=".8"><stop stop-color="#fff"/><stop offset=".6" stop-color="#aaf2ed"/><stop offset="1" stop-color="#4bacc2"/></radialGradient>
+  <linearGradient id="drink" x2=".3" y2="1"><stop stop-color="#d5f561"/><stop offset=".5" stop-color="#60dc8e"/><stop offset="1" stop-color="#149599"/></linearGradient>
+ </defs>
+ <ellipse cx="78" cy="144" rx="48" ry="9" fill="#0d544e" opacity=".22" stroke="none"/>
+ <g transform="rotate(-8 76 90)">
+  <rect x="54" y="12" width="42" height="24" rx="7" fill="#d9f8ff"/>
+  <path d="M66 19H84M75 10V27" fill="none" stroke="#c94943" stroke-width="6"/>
+  <path d="M58 33H91V55C149 77 135 145 76 145C13 145 3 75 58 55Z" fill="url(#glass)" stroke-width="5"/>
+  <rect x="48" y="27" rx="8" width="54" height="16" fill="url(#glass)"/>
+  <path d="M34 89Q55 78 77 88T116 87C132 145 21 158 34 89Z" fill="url(#drink)" stroke="#268a8c" stroke-width="2"/>
+  <path d="M56 52Q74 56 95 51" stroke="#f58a29" stroke-width="8" fill="none"/>
+  <path d="M54 71Q43 75 39 85M50 113L54 119" stroke="#fff" stroke-width="9" fill="none"/>
+  <path d="M93 52L113 63V91H84V63Z" fill="#fff7ac" stroke-width="3"/>
+  <path d="M94 73Q93 65 104 67Q103 76 92 78" fill="#30ac85" stroke-width="2"/>
+  <circle cx="76" cy="103" r="5" fill="#fff" stroke="none"/><circle cx="84" cy="116" r="8" fill="#d9ffd1" stroke="none"/>
+ </g>
+ <path d="M22 33L26 44L37 47L26 50L22 62L18 50L7 47L18 44ZM132 13L135 22L145 24L135 27L132 36L129 27L120 24L129 22Z" fill="#ffdf64" stroke="#fffbd1" stroke-width="3"/>
+</svg>

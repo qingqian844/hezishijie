@@ -69,6 +69,41 @@ function room(t,scene='4',at='16:00:00'){
  t.after(()=>leave());
  return {[Symbol.dispose]:x[Symbol.dispose],root,api,get,open,drop:drops,play,reply,timers,press,posts,log,leave,calls,document,a,tick,now,profile:()=>p};
 }
+test('星星雨 · 城东五颗星的落点避开萌萌种子、日光值、药水手记和其他活动',async t=>{
+ const read=file=>readFileSync(new URL('../public/legacy/'+file,import.meta.url),'utf8');
+ const ctx={addEventListener(){}};ctx.window=ctx;
+ runInNewContext(read('local-scenes.js'),ctx);
+ const scene=ctx.BoxScenes.scenes['4'];
+ function dimensions(file,selector,keys){
+  const rule=read(file).split(selector+'{')[1]?.split('}')[0];assert.ok(rule,selector);
+  return keys.map(key=>{
+   const value=rule.match(new RegExp('(?:^|[;\\s])'+key+'\\s*:\\s*(\\d+)px'));
+   assert.ok(value,selector+' '+key);return Number(value[1]);
+  });
+ }
+ const [width,height]=dimensions('local-star-rain.css','#mapContainer .star-drop',['width','height']);
+ const obstacles=new Map(scene.ops.filter(op=>op.op==='sign'&&(op.rect||op.starRain))
+   .map(op=>[op.id,op.rect||op.starRain]));
+ obstacles.set('eastSeeds',dimensions('css/scene.css','#mapContainer>#eastSeeds',['left','top','width','height']));
+ obstacles.set('mirrorEastIn',scene.mirrorPortal.rect);
+ for(const id of ['eastStarRain','sunRitualStand','eastCampus','potionClue'])assert.ok(obstacles.has(id),id);
+ using e=room(t,'4','16:00:05');await e.open();
+ assert.equal(e.drop().length,5);
+ for(const button of e.drop()){
+  const x=parseFloat(button.style.left),y=parseFloat(button.style.top);
+  const name=button.getAttribute('aria-label');
+  assert.ok(x>=0&&x+width<=1024&&y>=0&&y+height<=630,name);
+  for(const [id,[a,b,w,h]] of obstacles)
+   assert.ok(x+width<=a||a+w<=x||y+height<=b||b+h<=y,name+' 与 '+id+' 重叠');
+  obstacles.set(name,[x,y,width,height]);
+ }
+ for(const i of [1,5]){
+  const old=e.press('拾取黄星星 '+i);await e.reply();old.click();
+  assert.equal(e.posts().at(-1).options.body.spot,i-1);
+ }
+ assert.equal(e.posts().length,2);assert.equal(e.drop().length,3);
+ assert.equal(e.profile().inventory.items.find(r=>r[1]==='yellowStar')?.[3],2);
+});
 test('星星雨页面 · 一波五颗，连按与旧按钮不多领，计时器、切图和迟到回复不改下一张图',async t=>{
  const e=room(t);await e.open();
  assert.equal(e.drop().length,5);

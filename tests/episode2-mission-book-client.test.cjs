@@ -423,9 +423,11 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('梦乡惊现怪兽'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('封印恶魔蛋'));
-  assert.equal(rows(e).length,6);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('爱美的毛毛虫'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
+  assert.equal(e.context.document.activeElement,e.button('特别的交易'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('迷你小绿仙'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});

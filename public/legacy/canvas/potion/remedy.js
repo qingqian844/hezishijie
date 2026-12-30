@@ -1,0 +1,36 @@
+// 7k7k 506914: the poster, sale, floating and the order of the two
+// antidotes come from the report. The square and last aid are local links.
+window.BoxPotionPages.remedy={
+ name:'特别的交易',cover:'green',intro:'奶泡和地瓜有了主意。到盒子广场点药瓶，跟他们一起想办法。',end:'backOasis',
+ finish:'菠菜换回了解药，小绿仙终于可以安心休息了。三章手记已合上，可以再去绿洲看看。',
+ rows:[
+  {room:'square',action:'plan',tag:'商议',art:['cream','yam'],title:'怎样引出黑衣人？',
+   copy:'奶泡和地瓜提议，假装城西有一种神奇的药水在出售。要怎样让码头来往的人都看到消息？',
+   options:[['hide','收进抽屉'],['poster','贴一张海报'],['sleep','等到明天']],answer:'poster',
+   wrong:'试试能让大家都看到消息的办法。',memory:'奶泡和地瓜想出了主意，在码头贴海报把黑衣人引向城西。'},
+  {room:'matou',action:'poster',tag:'贴海报',art:['poster'],title:'别让海风吹跑海报',
+   copy:'把海报的四个角固定好。顺序随你选，已经贴好的角会留下图钉。',
+   facets:[['pin','左上'],['pin','右上'],['pin','左下'],['pin','右下']],
+   memory:'海报上写着「一秒变超人药水」。四角贴好，等人去巴拉布城西买药。'},
+  {room:'3',action:'sale',tag:'买药',art:['silhouette','star'],title:'黑衣人果真来了',
+   copy:'城西摊前，黑衣人带走了海报上那瓶画着星星的药水。药瓶上写的是什么？',
+   options:[['spirit','精灵药水'],['hero','一秒变超人药水']],answer:'hero',
+   wrong:'看海报上的星星，想想当初发出的消息。',memory:'黑衣人在城西买走一秒变超人药水，没动用玩家的钱。'},
+  {room:'matou',action:'float',tag:'升空',art:['silhouette'],title:'怎么离地越来越远？',
+   copy:'追到码头时，黑衣人的双脚已经够不着栈桥了。刚喝下药水的他去了哪里？',
+   options:[['water','掉进海里'],['air','飘到空中'],['run','跑去海滩']],answer:'air',
+   wrong:'脚下已经看不到地面了。',memory:'喝了药水的黑衣人在码头飘了起来。'},
+  {room:'matou',action:'offer',tag:'给解药',art:['spinach','heroCure'],title:'菠菜先交出哪一瓶？',
+   copy:'黑衣人还在空中。他想要能解除超人药水作用的解药。请点选要交给他的那一瓶。',
+   options:[['hero','超人解药'],['spirit','精灵解药']],bottles:true,answer:'hero',
+   wrong:'先解除黑衣人的升空状态。',memory:'菠菜先交出超人药水的解药。'},
+  {room:'matou',action:'receive',tag:'换解药',art:['spinach','leafCure'],title:'再换回哪一瓶？',
+   copy:'超人药水的解药已经交出。为了救小绿仙，菠菜还要从黑衣人手里换回什么？',
+   options:[['hero','超人解药'],['spirit','精灵解药']],bottles:true,answer:'spirit',
+   wrong:'星星那瓶已经交了出去。再找找精灵药水的解药。',memory:'拿回精灵药水的解药，交易完成。'},
+  {room:'matou',action:'rescue',tag:'救助',art:['rest','leafCure'],title:'把解药交给谁？',
+   copy:'找到了精灵药水的解药。还记得上次在绿洲倒下的伙伴吗？',
+   options:[['mine','自己的精灵'],['green','剧情小绿仙']],answer:'green',
+   wrong:'只救助手记里的小绿仙，不用自己的精灵。',memory:'本机尾声中，给剧情小绿仙用了解药，故事暂告一段落。'}
+ ]
+};

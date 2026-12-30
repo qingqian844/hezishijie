@@ -56,3 +56,26 @@ header span{font-size:16px;font-weight:800}
 @keyframes rulerIn{from{transform:translateY(-8px);opacity:.3}}
 @keyframes pawUp{from{transform:translateY(9px) rotate(7deg)}}
 @keyframes lowerPaw{from{transform:translateY(-9px) rotate(-7deg)}}
+.poster{position:relative;border-radius:13px;background:url("poster.svg") center/contain no-repeat}
+.poster .advert,.poster .where{position:absolute;border-radius:12px;text-align:center}
+.poster .advert{top:37px;font-size:17px;color:#6a3812}
+.poster .where{bottom:29px;font-size:16px;color:#863315;font-weight:bold}
+.poster button{position:absolute;display:grid;grid-template-columns:20px 1fr;align-items:center;justify-items:center;gap:1px;
+ width:84px;height:50px;padding:0 3px;border-radius:12px}
+.poster .item-pin{width:20px;height:26px;opacity:.4}
+.poster button.recorded .item-pin{opacity:1}
+.poster button span{font-size:15px}
+.poster button:nth-of-type(-n+2){top:5px}
+.poster button:nth-of-type(n+3){bottom:6px}
+.poster button:nth-of-type(odd){left:8px}
+.poster button:nth-of-type(even){right:8px}
+.floating{position:relative}
+.floating:before{content:"";position:absolute;width:120px;height:18px;bottom:10px;border-radius:50%;background:#3d61693b}
+.floating .item-silhouette{height:66%;transform:translateY(-24px)}
+.trade .item{height:128px;width:128px}
+@media(prefers-reduced-motion:no-preference){
+ .floating .item-silhouette{animation:lift 1.1s ease-out}
+ .poster button.recorded .item-pin{animation:stick .26s ease-out}
+}
+@keyframes lift{from{transform:translateY(27px)}}
+@keyframes stick{from{transform:rotate(18deg) scale(.75)}}

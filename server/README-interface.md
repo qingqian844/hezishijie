@@ -2495,3 +2495,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/summer` 返回 `summer.books.tiny`，在 `shadow` 完成前保持锁定。`POST /api/summer/action` 按 `mino`、`inspect`、`carry`、`trial` 和末步判断依次推进。
 - `trial` 在绿洲按 `guard`、`strike` 记两次。中途写入 `marks`，已确认的旧票据不能再发招。不改真实精灵战斗、属性、掉落和货币。
+
+### 暑期剧情「特别的交易」（第 746 批）
+
+- `GET /api/summer` 的 `summer.books.remedy` 仅在 `shadow` 和 `tiny` 完成后解锁。`POST /api/summer/action` 按 `plan`、`poster`、`sale`、`float`、`offer`、`receive`、`rescue` 处理。
+- `poster` 的 `facet` 可按任意顺序点满四角，重复不推进。交换只在码头按指定顺序接受两种解药，回单分开保留。

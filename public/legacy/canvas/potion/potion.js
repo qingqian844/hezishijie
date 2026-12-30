@@ -3,11 +3,13 @@
  const pages=root.BoxPotionPages,chapters=Object.keys(pages),story=location.hash.slice(1);
  if(!Object.hasOwn(pages,story))return;
  const page=pages[story],rows=page.rows;
- const places={'3':'巴拉布城西','4':'巴拉布城东',matou:'码头',oasis:'绿洲'};
+ const places={'3':'巴拉布城西','4':'巴拉布城东',matou:'码头',oasis:'绿洲',square:'盒子广场'};
  const art={
   louis:'../../world-atlas/assets/characters/louis88.png',mino:'../../UI/spirit-learning/mino-v1.svg',
   spinach:'../summer/spinach.svg',flask:'flask.svg',silhouette:'silhouette.svg',pier:'pier.svg',print:'print.svg',
-  egg:'egg.svg',green:'green.svg',measure:'measure.svg',warn:'warn.svg',opening:'opening.svg',rest:'rest.svg'
+  egg:'egg.svg',green:'green.svg',measure:'measure.svg',warn:'warn.svg',opening:'opening.svg',rest:'rest.svg',
+  cream:'../../map/npc/restored/park-snack.svg',yam:'../../world-atlas/assets/characters/yambean-classic.png',
+  poster:'poster.svg',pin:'pin.svg',star:'star-bottle.svg',heroCure:'star-cure.svg',leafCure:'leaf-cure.svg'
  };
  const integer=n=>Number.isSafeInteger(n)&&n>=0;
  const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
@@ -101,16 +103,19 @@
    show('本章完成',[page.cover],page.name,page.finish);
    info('已记下 '+rows.length+' 条线索。');
    if(active&&active!==story)link('继续'+pages[active].name,'continue');
+   else if(!active&&page.end&&scene!=='oasis')link('回绿洲',page.end);
    button(nav,'翻看线索',()=>{review=0;redisplay();},'quiet');
   }else if(scene!==book.place||profile.visitOwner||profile.visitTeamId){
    show('下一站 · '+spot,row.art,step?row.title:page.name,step?'到'+spot+'找发光的药瓶，沿着「'+row.tag+'」这条线索继续。':page.intro);
-   if(book.place==='matou'&&scene!=='4')info('先到巴拉布城东，从码头入口进去。');
+   if(book.place==='square'&&scene!=='4')info('先到巴拉布城东，从广场入口进去。');
+   else if(book.place==='matou'&&scene!=='4')info('先到巴拉布城东，从码头入口进去。');
    else info('到达后，点场景中带叹号的药瓶继续。');
    link('去'+spot,book.place);
   }else{
    show(places[scene]+' · '+(idx+1)+' / '+rows.length,turn?.art||row.art,turn?.title||row.title,turn?.copy||row.copy);
    if(row.facets){
     display.replaceChildren();display.className='targets '+row.action;
+    if(row.action==='poster')display.append(el('b','一秒变超人药水','advert'),el('small','巴拉布城西有售','where'));
     let total=0;
     for(const [i,[img,label]] of row.facets.entries()){
      const picked=!!(marks&(1<<i));
@@ -128,10 +133,21 @@
    }else if(row.options){
     const answer=turn?.answer??row.answer;
     function buttons(){
-     for(const [key,label] of row.options)button(choices,label,()=>{
-      if(key!==answer){note(turn?.wrong||row.wrong,true);return;}
-      record(key,'answer');
-     });
+     if(row.action==='float')display.className='illustration floating';
+     if(row.bottles){
+      display.replaceChildren();display.className='targets trade';
+      info(row.action==='offer'?'第一步 · 交出解药':'第二步 · 换回解药');
+     }
+     for(const [key,label] of row.options){
+      const choose=()=>{
+       if(key!==answer){note(turn?.wrong||row.wrong,true);return;}
+       record(key,'answer');
+      };
+      if(!row.bottles){button(choices,label,choose);continue;}
+      const bottle=button(display,'',choose);
+      bottle.setAttribute('aria-label',label);
+      bottle.append(pic(key==='hero'?'heroCure':'leafCure'),el('span',label));
+     }
     }
     if(row.measure){
      display.className='illustration shell';

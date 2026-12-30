@@ -7,7 +7,12 @@ export const POTION_STORIES={
   // 7k7k 501597. The meeting place and two responses are local.
   // Use journal progress only, never a spirit, egg or combat action.
   tiny:[['mino','4'],['inspect','4','tiny'],['carry','4','green'],
-    ['trial','oasis',['guard','strike']],['aid','oasis','potion']]
+    ['trial','oasis',['guard','strike']],['aid','oasis','potion']],
+  // 7k7k 506914. The square and four poster corners are local.
+  // The two antidotes stay in narrative order, outside private inventories.
+  remedy:[['plan','square','poster'],['poster','matou',null,4],['sale','3','hero'],
+    ['float','matou','air'],['offer','matou','hero'],['receive','matou','spirit'],
+    ['rescue','matou','green']]
 };
 const chapters=Object.keys(POTION_STORIES);
 export function potionPage(one,account,story,step,marks,books){

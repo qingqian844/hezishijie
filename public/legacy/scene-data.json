@@ -1450,6 +1450,11 @@
         "id": "starHatStand",
         "type": 0,
         "label": "盒帽兑换"
+      },
+      {
+        "id": "potionClue",
+        "type": 0,
+        "label": "精灵药水手记"
       }
     ],
     "doors": [
