@@ -1,0 +1,82 @@
+/* 原画室和泡泡机都以 1024 × 630 排版。新春稿纸单独成页，普通稿纸留在原位置。 */
+#yearOpen{
+ position:absolute;padding:0 5px 0 42px;min-height:48px;
+ color:#fff8c8;border:2px solid #853224;border-radius:16px;font-size:16px;letter-spacing:.3px;
+ background:linear-gradient(#ed7042,#b93324 70%,#be341e);
+ box-shadow:inset 0 2px #ffc974,inset 0 -3px #941d1b,0 3px #703a2750;
+ touch-action:manipulation;text-shadow:0 1px #80231e
+}
+#yearOpen::before{content:"";position:absolute;inset:-3px auto -2px -10px;width:56px;background:url(new-year-badge-v1.svg) center / contain no-repeat;pointer-events:none}
+#yearOpen.ny-paint{left:4px;top:-59px;width:134px}
+#yearOpen.ny-story{right:0;top:13px;width:155px}
+#controls:has(#yearOpen.ny-story:not([hidden]))>img{align-self:flex-start;max-width:64px}
+#yearOpen[aria-pressed=true]{outline:3px solid #ffd14b;outline-offset:1px}
+#yearDesk{
+ width:974px;height:596px;max-width:none;max-height:none;margin:auto;padding:0 15px 5px;
+ color:#62321f;font:inherit;overflow:hidden;border:5px solid #842d20;border-radius:27px;
+ background:linear-gradient(#cf4330 0 78px,#ffc34e 78px 83px,#ffdf94 83px,#fff3cb 70%,#ffe49b);
+ box-shadow:inset 0 0 0 3px #ffb654,0 8px #682318,0 18px 38px #35180873
+}
+#yearDesk::backdrop{background:#38231cac}
+#yearDesk[open]{display:grid;grid-template-rows:81px 441px 37px;row-gap:11px}
+#yearDesk :is(p,h2,h3){margin:0}
+#yearDesk button{min-height:42px;touch-action:manipulation;padding:4px 12px}
+#yearDesk button:focus-visible,#yearCanvas:focus-visible{outline:3px solid #126a89;outline-offset:2px}
+#yearDesk header{
+ display:flex;align-items:center;gap:10px;padding:0 10px 1px 108px;color:#fff1be;
+ background:url(new-year-badge-v1.svg) no-repeat 0 center / 99px auto
+}
+#yearDesk header div{flex:auto}
+#yearDesk header h2{font-size:30px;letter-spacing:2px;line-height:1.29;color:#fff8d1;text-shadow:0 2px #94312a}
+#yearDesk header h2 span{font-size:18px;margin-left:11px;letter-spacing:1px}
+#yearDesk header p{font-size:14px;line-height:21px;letter-spacing:.6px}
+#yearDesk header button{min-width:104px}
+#yearDesk #yearExit{color:#fff8d6;background:#a42922;border-color:#ffd46a;box-shadow:inset 0 -3px #791719}
+#yearDesk .ny-page{display:grid;grid-template-columns:588px 330px;gap:16px}
+#yearPaper{
+ position:relative;background:#fff;box-shadow:0 0 0 3px #c58435,0 4px 8px #965d2c4f;
+ border-radius:5px;width:588px;height:441px
+}
+#yearCanvas{display:block;width:588px;height:441px;border-radius:5px;touch-action:none;cursor:crosshair}
+#yearCursor{pointer-events:none;position:absolute;translate:-50% -50%;width:17px;height:17px;border:2px solid #1476a1;border-radius:50%;box-shadow:0 0 0 2px white}
+#yearSide{display:grid;grid-template-rows:211px 220px;gap:10px}
+#yearSide :is(.ny-pane,.ny-bottom),#yearAsk{
+ display:grid;align-content:space-between;padding:11px 13px 12px;border-radius:18px;
+ background:#fffcdf;border:2px solid #d89441;box-shadow:0 2px 0 #b66e2d45
+}
+#yearDesk .ny-line{display:flex;gap:8px;align-items:center}
+#yearDesk .ny-line>*{flex:1}
+#yearDesk .ny-line button{min-width:0;padding-inline:4px}
+#yearDesk .ny-colors{display:flex;gap:4px;justify-content:space-between}
+#yearDesk .ny-colors button{
+ width:29px;min-height:30px;height:30px;border-radius:50%;padding:0;
+ background-image:none;box-shadow:inset 0 3px #fff5,0 1px #6c3929;border:1px solid #6e361977
+}
+#yearDesk .ny-colors button[aria-pressed=true]{outline:2px solid #68351e;outline-offset:1px}
+#yearDesk .ny-colors button[aria-pressed=true]::after{content:"✓";color:white;text-shadow:0 1px 3px #391f10}
+#yearDesk .ny-art{padding-block:9px 6px}
+#yearDesk .ny-art label{display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
+#yearSize{width:94px;margin:0;height:36px;accent-color:#b4392b;cursor:pointer}
+#yearCount{font-size:14px;font-weight:600;color:#705133;text-align:right}
+#yearDesk .ny-bottom{background:#ffefc2}
+#yearTag{color:#8c3022;font-size:19px}
+#yearPrivacy,#yearDesk .ny-talk small{font-size:15px;line-height:1.55;color:#714227;font-weight:500}
+#yearDesk #yearSave,#yearDesk button.primary{background:linear-gradient(#53af92,#168374);color:white;border-color:#126654;box-shadow:inset 0 -3px #10604c}
+#yearDesk #yearSend,#yearDesk #yearYes{background:linear-gradient(#ec7545,#ce3d2f);border-color:#99291a;box-shadow:inset 0 -3px #922318}
+#yearDesk #yearAsk{padding:24px 23px;align-content:center;gap:17px;background:#fff9dd}
+#yearAsk h3,#yearSide h3{font-size:22px;color:#942f20;line-height:1.4}
+#yearExplain{font-weight:500;line-height:1.8}
+#yearNotice{
+ justify-self:stretch;align-self:center;padding:2px 12px;
+ font-size:16px;line-height:1.35;color:#57401d;text-align:center;text-wrap:balance
+}
+#yearDesk .ny-error{color:#a52b20}
+#yearDesk.ny-story #yearPaper{padding:16px 21px;background:#fffdf4}
+#yearDesk.ny-story #yearPaper label{display:block;text-align:left;margin:0;color:#684322}
+#yearDesk.ny-story #yearPaper input{margin:5px 0 11px;height:44px}
+#yearDesk.ny-story #yearPaper textarea{height:268px;margin:5px 0 8px}
+#yearDesk.ny-story #yearCount{display:block}
+#yearDesk .ny-talk{background:#f8fff1;border-color:#8db276}
+#yearIdea{color:#295948;line-height:1.55;font-size:17px}
+#yearDesk .ny-talk h3{font-size:20px}
+#grid:has(button[aria-label*="新年“新”气象"]) small{letter-spacing:.5px}

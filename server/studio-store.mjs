@@ -8,6 +8,7 @@ import {checkStory,STORY_EXAMPLES,STORY_TOPICS} from './studio-stories.mjs';
 import {checkDrawing,checkHatName,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 
 import {createHeroContest,heroRound} from './studio-hero.mjs';
+import {createYearDesk,validateYear,yearSubmit,yearDeskAction} from './studio-new-year.mjs';
 import {createPrincessContest} from './studio-princess.mjs';
 import {princessRound,princessMark} from './princess-round.mjs';
 
@@ -30,8 +31,9 @@ const allowed={
   claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
+  if(validateYear(channel,body))return true;
   const hero=channel==='story'&&body?.action==='submit'&&body.content?.topic==='hero';
-  const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks','mother'].includes(body.topic);
+  const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks','mother','snake'].includes(body.topic);
   const mother=paintTopic&&body.action==='submit'&&body.topic==='mother';
   const thanks=paintTopic&&body.action==='submit'&&body.topic==='thanks';
   const honors=paintTopic&&body.action==='list'&&body.topic==='thanks'&&body.mine===false&&body.honors===true;
@@ -92,6 +94,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   `);
   const exhibits=createExhibitAwards({db,persist,isDeploymentDraining});
   const hero=createHeroContest({db,one,run,persist,reserved,isDeploymentDraining});
+  const newYear=createYearDesk({db,one,run,isDeploymentDraining});
   const thanks=createThanksContest({db,one,run,isDeploymentDraining,persist});
   const princess=createPrincessContest({db,run,persist,isDeploymentDraining});
   function location(account,context,channel){
@@ -119,6 +122,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       ...exhibits.details(row,mine),
       ...princess.details(row,mine,now()),
       ...thanks.details(row,p.account,now()),
+      ...newYear.details(row,mine),
       ...(prize?{olympicPrize:prize}:{}),
       ...(eligible?{springHat:hasArtistHat(p)?'owned':'available'}:{}),
       title:row.channel==='story'?(row.account===p.account?'我':row.author||'小盒子'):
@@ -130,9 +134,10 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   }
   // 画稿保持纯笔迹；单独登记专题，不改旧稿、审阅、配图与查重的原始内容。
   const springEntry='EXISTS(SELECT 1 FROM studio_spring s WHERE s.work_id=w.id)';
+  const yearEntry='(SELECT y.station FROM studio_year_entries y WHERE y.work_id=w.id)';
   const hatEntry='(SELECT h.hat_name FROM studio_olympic_hats h WHERE h.work_id=w.id)';
   const source="SELECT w.*,"+springEntry+" AS spring,"+hatEntry+" AS hat_name,json_extract(u.profile,'$.name') author,"+
-    " gratitude.period AS thanks_period,gratitude.hat_name AS thanks_name,"+
+    yearEntry+" AS year_station,gratitude.period AS thanks_period,gratitude.hat_name AS thanks_name,"+
     " entry.period AS entry_period,award.selected_at,award.receipt AS princess_receipt,"+
     " prize.kind AS award_kind,prize.claimed_at,prize.coins_before FROM studio_works w JOIN users u ON u.account=w.account"+
     " LEFT JOIN studio_olympic_prizes prize ON prize.work_id=w.id AND prize.account=w.account"+
@@ -146,6 +151,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     let where=" WHERE "+(mine&&!topic?desk(channel):"w.channel=?")+" AND "+(mine?'':"w.state='approved' AND ")+filter;
     if(channel==='story')where+=hero.filter(topic,mine);
     if(channel==='paint'&&topic==='spring')where+=' AND '+springEntry;
+    else if(channel==='paint'&&topic==='snake')where+=' AND '+yearEntry+' IS NOT NULL';
     else if(channel==='paint'&&topic==='princess')where+=' AND EXISTS(SELECT 1 FROM studio_princess e WHERE e.work_id=w.id)';
     else if(channel==='paint'&&topic==='thanks')where+=' AND EXISTS(SELECT 1 FROM studio_thanks h WHERE h.work_id=w.id)';
     else if(channel==='paint'&&topic==='olympic')where+=' AND '+hatEntry+' IS NOT NULL';
@@ -171,10 +177,14 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return transaction(()=>list(location(account,context,channel),channel));
   }
   function studioAction(account,channel,body,context){
-    validate(body,channel);
+    const year=validate(body,channel);
     return transaction(()=>{
       const p=location(account,context,channel),rule=channels[channel],time=now();
       const response={account,scene:p.scene,server:p.server,channel};
+      if(year){
+        newYear.owner(p,body);
+        if(yearDeskAction(body.action))return {...response,...newYear.act(p,channel,body,time)};
+      }
       const scope=desk(channel);
       const advance=(key,id)=>{
         if(recordSceneStep(p,key,id)){
@@ -208,6 +218,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic,body.honors);
       if(body.action==='submit'){
         const draft=rule.validate(body.content),content=JSON.stringify(draft);
+        const yearly=yearSubmit(channel,body);
         const destination=channel==='paint'&&body.topic==='mother'?'mother':channel;
         const contest=channel==='story'&&draft.topic==='hero';
         const hatName=channel==='paint'&&body.topic==='olympic'?checkHatName(body.hatName):null;
@@ -217,12 +228,13 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         const sha=createHash('sha256').update(base).digest('hex');
         const previous=one(source+' WHERE '+scope+' AND w.account=? AND w.request_id=?',channel,account,body.requestId);
         if(previous){
-          if(previous.channel!==destination||contest&&hero.record(previous.id,account)?.period!==body.period||
+          if(!!previous.year_station!==yearly||previous.channel!==destination||contest&&hero.record(previous.id,account)?.period!==body.period||
              previous.thanks_period!==(grateful?body.period:null)||previous.thanks_name!==thanksName||
              previous.entry_period!==(body.topic==='princess'?body.period:null)||
              !!previous.spring!==(body.topic==='spring')||previous.hat_name!==hatName||previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
           return {...response,work:show(previous,p),replayed:true};
         }
+        newYear.match(p,channel,body,content);
         assertCanSpeak(account,context.ip);
         const today=Math.floor((time+28800000)/86400000)*86400000-28800000;
         if(one('SELECT COUNT(*) n FROM studio_works w WHERE '+scope+' AND account=? AND submitted_at>=?',channel,account,today).n>=8)
@@ -236,6 +248,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         if(channel==='paint'&&!Object.hasOwn(body,'topic'))exhibits.register(id,account,sha);
         if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         if(channel==='paint'&&body.topic==='princess')princess.enter(id,body,time);
+        if(yearly)newYear.enter(id,p);
         if(contest)hero.enter(id,account,body.period,time);
         if(grateful)thanks.enter(id,account,body.period,thanksName,time);
         if(hatName)run('INSERT INTO studio_olympic_hats(work_id,hat_name) VALUES(?,?)',id,hatName);
@@ -285,6 +298,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='withdraw'){
         const row=one('SELECT state,channel FROM studio_works w WHERE id=? AND account=? AND '+scope,body.id,account,channel);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
+        newYear.withdraw(channel,body);
         if(row.channel==='paint'){
           if(row.state!=='withdrawn')thanks.beforeWithdrawal(body.id,time);
           if(row.state==='approved'&&retireThanksPrint(db,body.id,p))response.profile=persist(p);
@@ -297,7 +311,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         run('DELETE FROM studio_princess WHERE work_id=?',body.id);
         run('DELETE FROM studio_thanks WHERE work_id=?',body.id);
         run('DELETE FROM studio_olympic_hats WHERE work_id=?',body.id);
-        return {...response,withdrawn:true,replayed:row.state==='withdrawn'};
+        return {...response,...(year?{topic:body.topic,id:body.id}:{}),withdrawn:true,replayed:row.state==='withdrawn'};
       }
       let work=rule.examples.find(item=>item.id===body.id);
       if(!work){

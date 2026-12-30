@@ -2637,3 +2637,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/tuitui/templates/action` 区分 `read`、`submit`、`wear`、`reset` 与 `withdraw`。底色和边框取自预设，拼花十六格至少有一个图案。
 - 读展架时按本人和作品当前状态核对可用范围。使用和投稿分别记录，重查不新增作品。
+
+### 蛇舞新春涂鸦与新年征文（第 774 批）
+
+- 画室 `snake` 与书屋 `newYear` 私稿分开存放。`yearRead`、`yearSave`、`yearErase` 处理私稿，`yearCheck` 按请求号核对结果。
+- 私稿版本用于拒绝陈旧写入。正式送审仍走画室和书屋各自的投稿记录。

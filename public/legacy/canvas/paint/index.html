@@ -9,19 +9,23 @@
   <link rel="stylesheet" href="paint.css?v=video-769">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
+  <link rel="stylesheet" href="new-year.css?v=video-774">
+  <script defer src="new-year.js?v=video-774"></script>
+  <script defer src="new-year-brush.js?v=video-774"></script>
   <script defer src="thanks.js?v=video-616"></script>
   <link rel="stylesheet" href="summer.css?v=video-679">
   <script defer src="summer.js?v=video-679"></script>
   <link rel="stylesheet" href="mother.css?v=video-730">
   <script defer src="mother.js?v=video-730"></script>
   <script defer src="exhibit.js?v=video-769"></script>
-  <script defer src="studio.js?v=video-769"></script>
+  <script defer src="studio.js?v=video-774"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-730"></script>
+  <script defer src="doodle.js?v=video-774"></script>
 </head>
 <body>
   <div id="controls">
+    <button id="yearOpen" class="ny-paint" aria-haspopup="dialog" aria-controls="yearDesk" hidden>蛇舞新春</button>
     <nav><button id="all">涂鸦展示</button><button id="own">我的作品</button></nav>
     <section id="tools">
       <button id="summerEvent" aria-label="清凉夏天 · 交通工具设计赛" aria-controls="summer" aria-pressed="false" hidden>清凉夏天</button>
@@ -288,5 +292,41 @@
       </div>
       <button id="no">取消</button><button id="yes" class="primary"></button></div>
   </div>
+  <dialog id="yearDesk" class="ny-paint" aria-labelledby="yearHeading">
+    <header>
+      <div><h2 id="yearHeading">蛇舞新春<span>涂鸦大赛</span></h2>
+        <p>盒报 132 · 2013 年 1 月 24 日　 本机重温</p></div>
+      <button id="yearMine">我的参稿</button><button id="yearWall">本期展厅</button>
+      <button id="yearExit">回涂鸦板</button>
+    </header>
+    <div class="ny-page">
+      <div id="yearPaper">
+          <canvas id="yearCanvas" width="720" height="540" tabindex="0" aria-label="蛇舞新春新画纸，方向键移动，回车落笔"></canvas>
+          <span id="yearCursor" hidden></span>
+        </div>
+      <section id="yearSide">
+        <div class="ny-pane ny-art">
+          <div class="ny-colors" id="yearColors" role="group" aria-label="选颜色"></div>
+          <div class="ny-line"><button id="yearPen">画笔</button><button id="yearRub">橡皮</button>
+            <label>粗细<input type="range" min="1" max="36" value="8" id="yearSize"></label>
+          </div>
+          <div class="ny-line"><button id="yearSnake">小蛇</button><button id="yearLamp">灯笼</button><button id="yearPetal">梅花</button></div>
+          <div class="ny-line"><button id="yearUndo">撤销</button><button id="yearRedo">重做</button><button id="yearClear">重画</button></div>
+          <output id="yearCount"></output>
+        </div>
+        <div class="ny-bottom">
+          <p id="yearTag"></p>
+          <p id="yearPrivacy">本机各留一份私稿。两项可单独参加，保存不会送审。请勿填写个人信息。</p>
+          <div class="ny-line"><button id="yearLoad">重读私稿</button><button id="yearErase">删私稿</button></div>
+          <div class="ny-line"><button id="yearSave">保存私稿</button><button id="yearSend" class="primary">预览送审</button></div>
+        </div>
+      </section>
+      <section id="yearAsk" hidden>
+        <h3 id="yearQuestion" tabindex="-1"></h3><p id="yearExplain"></p>
+        <button id="yearNo">取消</button><button id="yearYes" class="primary"></button>
+      </section>
+    </div>
+    <p id="yearNotice" role="status"></p>
+  </dialog>
 </body>
 </html>

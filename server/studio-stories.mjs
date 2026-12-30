@@ -5,6 +5,7 @@ import {ApiError} from './auth.mjs';
 // 专题见第 45、46 期、2010 年 9 月 1 日和 2012 年 11 月 7 日盒报。旧自由稿省略 topic。
 export const STORY_TOPICS=Object.freeze({
   free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事',hero:'我的英雄梦',
+  newYear:'新年“新”气象', // 2013 年 1 月 24 日盒报 132
   relayBell:'接龙 · 第十三声',
   relayLetter:'接龙 · 倒着的信',
   relayBubble:'接龙 · 泡泡渡船',

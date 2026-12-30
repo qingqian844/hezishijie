@@ -12,8 +12,10 @@
   <link rel="stylesheet" href="junior-meeting.css?v=video-634">
   <link rel="stylesheet" href="junior-june.css?v=video-733">
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-769"></script>
-  <script defer src="story.js?v=video-748"></script>
+  <link rel="stylesheet" href="new-year.css?v=video-774">
+  <script defer src="new-year.js?v=video-774"></script>
+  <script defer src="studio.js?v=video-774"></script>
+  <script defer src="story.js?v=video-774"></script>
   <script defer src="hero-story.js?v=video-705"></script>
   <script defer src="junior-meeting.js?v=video-634"></script>
   <script defer src="junior-june.js?v=video-733"></script>
@@ -22,6 +24,7 @@
 <body>
   <h1>故事泡泡机</h1>
   <div id="controls">
+    <button id="yearOpen" class="ny-story" aria-haspopup="dialog" aria-controls="yearDesk" hidden>新年“新”气象</button>
     <img src="../../world-atlas/assets/characters/jiujiu.png" alt="啾啾主编">
     <button type="button" id="heroOpen" aria-haspopup="dialog">我的英雄梦 · 征文</button>
     <button id="juniorOpen">小记者选拔</button>
@@ -85,6 +88,40 @@
   </dialog>
   <dialog id="juniorDialog" aria-label="小记者选拔">
     <div id="juniorPage"></div><p id="juniorNotice" role="status"></p>
+  </dialog>
+  <dialog id="yearDesk" class="ny-story" aria-labelledby="yearHeading">
+    <header>
+      <div><h2 id="yearHeading">新年“新”气象<span>征文大赛</span></h2>
+        <p>盒报 132 · 2013 年 1 月 24 日　 本机重温</p></div>
+      <button id="yearMine">我的参稿</button><button id="yearWall">本期展厅</button>
+      <button id="yearExit">回泡泡机</button>
+    </header>
+    <div class="ny-page">
+      <div id="yearPaper">
+          <label>题目<input id="yearTitle" maxlength="48" placeholder="给你的故事起个名字" autocomplete="off"></label>
+          <label>正文<textarea id="yearText" maxlength="1600" placeholder="窗边多了一盆绿芽。原来……"></textarea></label>
+          <output id="yearCount"></output>
+        </div>
+      <section id="yearSide">
+        <div class="ny-pane ny-talk">
+          <h3>写点身边的新鲜事</h3>
+          <div class="ny-line"><button id="yearGoal">新目标</button><button id="yearChange">新变化</button></div>
+          <p id="yearIdea"></p>
+          <small>灵感提示为本机新写。选题不会改动正文。送审时题目 1～24 字，正文 10～800 字。</small>
+        </div>
+        <div class="ny-bottom">
+          <p id="yearTag"></p>
+          <p id="yearPrivacy">本机各留一份私稿。两项可单独参加，保存不会送审。请勿填写个人信息。</p>
+          <div class="ny-line"><button id="yearLoad">重读私稿</button><button id="yearErase">删私稿</button></div>
+          <div class="ny-line"><button id="yearSave">保存私稿</button><button id="yearSend" class="primary">预览送审</button></div>
+        </div>
+      </section>
+      <section id="yearAsk" hidden>
+        <h3 id="yearQuestion" tabindex="-1"></h3><p id="yearExplain"></p>
+        <button id="yearNo">取消</button><button id="yearYes" class="primary"></button>
+      </section>
+    </div>
+    <p id="yearNotice" role="status"></p>
   </dialog>
 </body>
 </html>

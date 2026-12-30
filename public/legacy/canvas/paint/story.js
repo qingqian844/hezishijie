@@ -38,7 +38,7 @@
     school:['新学期','9 月 1 日盒报 · 开学第一天，有没有认识一位新朋友？'],
     gratitude:['我做的感恩事','11 月 7 日盒报 · 谁帮过你？你又为对方做过哪件小事？']
   };
-  const name=key=>key==='relay'?'故事接龙':isRelay(key)?'接龙 · '+starts[key][0]:prompts[key]?.[0]||'自由创作';
+  const name=key=>key==='newYear'?'新年“新”气象':key==='relay'?'故事接龙':isRelay(key)?'接龙 · '+starts[key][0]:prompts[key]?.[0]||'自由创作';
   const seed=location.hash.slice(1);
   const reading=seed==='read-gratitude';
   let chosen=reading?'gratitude':Object.hasOwn(prompts,seed)?seed:'free';
@@ -82,7 +82,7 @@
   function matches(r,body,filter){
     const valid=w=>w&&typeof w.id==='string'&&!!w.id&&typeof w.mine==='boolean'&&
       typeof w.title==='string'&&typeof w.content?.title==='string'&&typeof w.content.text==='string'&&
-      (!Object.hasOwn(w.content,'topic')||typeof w.content.topic==='string'&&(Object.hasOwn(prompts,w.content.topic)||isRelay(w.content.topic)))&&
+      (!Object.hasOwn(w.content,'topic')||typeof w.content.topic==='string'&&(w.content.topic==='newYear'||Object.hasOwn(prompts,w.content.topic)||isRelay(w.content.topic)))&&
       (w.state==='lesson'?!w.mine:w.state==='approved'||w.mine&&['pending','rejected'].includes(w.state));
     const filed=(w,key)=>!key||(w.content.topic||'free')===key;
     const w=r.work;

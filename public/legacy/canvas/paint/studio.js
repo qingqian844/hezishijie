@@ -12,7 +12,7 @@
       const kind=work.olympicPrize?.kind;
       return kind==='grand'?'特等奖':kind==='merit'?'优胜奖':'';
     };
-    const section=work=>!painting?'':work.topic==='thanks'?'感恩 · 《'+work.hatName+'》\n':work.topic==='princess'?'【参赛】':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
+    const section=work=>!painting?'':work.topic==='snake'?'蛇舞新春 · ':work.topic==='thanks'?'感恩 · 《'+work.hatName+'》\n':work.topic==='princess'?'【参赛】':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
     const storyRequests=new Map();
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
@@ -50,6 +50,16 @@
         honorWall=false;mine=true;page=1;filter='mother';view(work);
       }
     }):null;
+    const year=root.BoxYearDesk?.({
+      owner,channel,active,signal:lifetime.signal,show,confirmAction,perform,
+      ready:()=>!pending&&!closed&&!onConfirm&&['edit','view','wall'].includes(screen),
+      list:(personal,topic)=>list(personal,1,topic),
+      submitted:(work,topic)=>{
+        mine=true;honorWall=false;page=1;filter=topic;view(work);
+        show('新春稿件已送审。私稿仍保留，可在专题里继续编辑。');
+      },
+      removed:()=>{entry=null;go('edit');show('新春作品已撤回，已存私稿不受影响。');}
+    });
     function active(result){
       if(closed)return false;
       if(!owner)return host===root;
@@ -84,6 +94,7 @@
         mother?.screen(where);
         $('submit').textContent=mother?.selected()?'预览母亲节投稿':summer?.selected()?'预览夏日投稿':gratitude?'投稿感恩盒帽':designing?'投稿奥运盒帽':drawingFor?'投稿十月画赛':'投稿到展示墙';
       }
+      year?.screen(where);
       $('all').setAttribute('aria-pressed',String(where==='wall'&&!mine));
       $('own').setAttribute('aria-pressed',String(where==='wall'&&mine));
       show('');
@@ -204,6 +215,9 @@
            Array.isArray(r.works)&&r.works.some(w=>w?.topic==='mother'))&&!mother?.reply(r,body,source)){
           show('母亲节画稿未核对，请到「我的作品」重新查看。',true);return;
         }
+        if(year&&!year.verify(r,body,source)){
+          show('新春作品回单不符，请回到本期展厅核对。',true);return;
+        }
         if(painting&&!princessReply(r,body)){
           show('十月画赛记录不符，请在我的作品中核对。',true);return;
         }
@@ -295,6 +309,7 @@
             $('thanksHint').hidden=filter!=='thanks';
           }
         }
+        year?.filter(category);
         $('prev').disabled=page===1;$('next').disabled=page===r.pages;
         $('pages').textContent=(painting&&filter==='mother'?(mine?'我的祝福':'匿名画展'):honors?'获奖榜':mine?'我的作品':channel==='story'?'故事泡泡机':'作品展示')+'　'+page+' / '+r.pages;
         const grid=$('grid');grid.replaceChildren();
@@ -338,6 +353,7 @@
           };
           grid.append(button);
         }
+        if(!r.works.length&&year?.empty(filter,mine))return;
         if(!r.works.length&&painting&&filter==='mother'){
           show(mine?'还没有投稿，回母亲节专题点「画给妈妈」吧！':'匿名画展还没有通过审核的作品。');return;
         }
@@ -511,6 +527,7 @@
     }
     $('withdraw').onclick=()=>{
       if(!entry?.mine)return;
+      if(year?.is(entry)){year.withdraw(entry);return;}
       if(painting&&entry.topic==='mother'){mother?.withdraw(entry);return;}
       const id=entry.id;
       const warning=painting&&entry.exhibit&&!entry.exhibit.claimed&&!entry.exhibit.paidElsewhere?

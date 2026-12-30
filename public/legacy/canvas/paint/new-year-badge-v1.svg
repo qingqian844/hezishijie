@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 112">
+  <title>小金蛇提红灯</title>
+  <defs>
+    <linearGradient id="jade" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fbf88c"/><stop offset=".45" stop-color="#bbdb53"/><stop offset="1" stop-color="#42ad76"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#ff904b"/><stop offset=".48" stop-color="#fc4b2f"/><stop offset="1" stop-color="#ba2e2a"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#ffda66" d="m10 30 2-7 2 7 6 2-6 2-2 7-2-7-6-2ZM89 17l2-9 3 9 8 2-8 2-3 8-2-8-7-2ZM11 61l2-6 2 6 5 2-5 2-2 6-2-6-5-2Z"/>
+    <ellipse cx="65" cy="101" rx="51" ry="7" fill="#6c2416" opacity=".26"/>
+    <g stroke="#63322d" stroke-width="3">
+      <path fill="url(#jade)" d="M94 99C70 107 11 107 10 90c-1-10 12-14 29-14l13-23 18 3-4 16c24-3 29 8 38-2 11 8 4 24-10 29Z"/>
+      <path fill="#fff0ad" d="M39 84c-3-13 11-23 17-30l12 4-9 23q4 8-20 3Z"/>
+      <path d="m43 74 17 4M46 68l16 4" fill="none" stroke="#d9a44b" stroke-width="2"/>
+      <path fill="url(#red)" d="M51 60q25 5 34 28l-8-1 2 9C71 91 62 77 46 69Z"/>
+      <path fill="url(#jade)" d="M22 42C22 20 75 18 78 43c15 16-6 28-29 28S9 59 22 42Z"/>
+      <path fill="#fff6bb" d="M26 54c8-5 16-4 23-3 9-1 18-2 25 3 0 5-7 12-25 12-16 0-24-7-23-12Z" stroke="none"/>
+      <path fill="#5e322a" d="M32 42c0-7 8-7 8 0 0 9-8 9-8 0m29 0c0-7 8-7 8 0 0 9-8 9-8 0"/>
+      <path d="M44 55q7 9 13 0" fill="none"/>
+      <path d="M26 51h5m38 0h5" stroke="#ee9272" stroke-width="4"/>
+      <path d="m30 26 2-9 10-6 21 1 8 11-4 6-34 2Z" fill="url(#red)"/>
+      <path d="M26 32q18-9 46-5l-1 5q-23-3-43 5Z" fill="#ffcc37"/>
+      <circle cx="49" cy="21" r="6" fill="#ffdb50"/>
+      <path d="M18 92c10-10 55 10 73-2" fill="none"/>
+      <path d="M27 82h6m32 2h7m12-2h4" stroke="#ffef8c" stroke-width="5"/>
+      <g transform="rotate(9 112 49)">
+        <path d="M111 6v67" stroke="#ffd47b" stroke-width="3"/>
+        <path d="M111 56v21m-4-17v15m8-15v15" stroke="#ed6429" stroke-width="3"/>
+        <ellipse cx="111" cy="41" rx="21" ry="18" fill="url(#red)"/>
+        <path d="M111 26q-20 15 0 30m0-30q20 15 0 30m0-30v30" stroke="#ffc552" stroke-width="2" fill="none"/>
+        <rect x="102" y="20" width="18" height="6" rx="2" fill="#ffda52"/>
+        <rect x="102" y="55" width="18" height="6" rx="2" fill="#ffda52"/>
+        <path d="M96 41q0-6 6-9" fill="none" stroke="#fff8cc"/>
+      </g>
+    </g>
+    <path d="M35 40h1m28 0h1" stroke="#fff" stroke-width="3"/>
+  </g>
+</svg>
