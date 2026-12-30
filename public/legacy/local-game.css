@@ -384,6 +384,19 @@ body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-o
 .profession-wait{position:absolute;z-index:900;left:401px;top:273px;width:222px;line-height:44px;border:3px solid #a56025;border-radius:16px;background:#fff7c6;box-shadow:0 3px 5px #56321066;text-align:center;color:#683e1e;pointer-events:none;animation:profession-delay .18s steps(1)}
 @keyframes profession-delay{from{opacity:0}to{opacity:1}}
 
+/* Local-only companion feedback stays clear of the input and the chat record. */
+#menu #spiritCallTip{position:absolute;left:139px;bottom:48px;z-index:20;max-width:690px;min-height:46px;display:flex;align-items:center;
+ gap:8px;padding:8px 12px;border:3px solid #673678;border-radius:19px;box-shadow:inset 0 2px #fffcdf,0 3px #3e1949,0 6px 9px #26193e60;
+ background:linear-gradient(#fffaeb,#fce8b6);color:#62376f;text-align:left;font:700 16px/1.35 "Microsoft YaHei",sans-serif}
+#menu #spiritCallTip::after{content:"";position:absolute;bottom:-11px;left:132px;height:14px;width:14px;background:#fce8b6;transform:rotate(45deg);
+ border-right:3px solid #673678;border-bottom:3px solid #673678}
+#menu #spiritCallTip b{white-space:nowrap;color:#fff5ba;background:#743e84;border-radius:12px;padding:7px 10px}
+#menu #spiritCallTip span{max-width:357px}
+#menu #spiritCallTip button{position:relative;display:block;width:auto;height:39px;white-space:nowrap;transform:none;padding:6px 9px;font:inherit;
+ color:#653b17;background:linear-gradient(#fffdd1,#ffba48);border:2px solid #ae6828;border-radius:11px;cursor:pointer}
+#menu #spiritCallTip button:focus-visible{outline:3px solid #26727a;outline-offset:1px}
+#menu #spiritCallTip button:disabled{opacity:.6;cursor:default}
+#menu #saySomething[data-spirit-call]{border-radius:7px;font-weight:bold;background:#fff5cd;color:#562261;outline:2px solid #ab59c0}
 /* SafeChat: 28px rows grow up from the Hi bubble at (160,518). */
 #quickChat{
  position:absolute;left:118px;top:-236px;z-index:23;text-align:left;

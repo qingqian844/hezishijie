@@ -1,6 +1,7 @@
 import {ApiError} from './auth.mjs';
 import {propUnits} from './magic-catalog.mjs';
 import {createTemplePictures} from './temple-pictures.mjs';
+import {createSpiritCalls} from './spirit-calls.mjs';
 
 // The old crystal ball chose one follower by month, never a fighting species.
 // Store only a cosmetic key, not a birthday, date of birth or client file path.
@@ -49,12 +50,14 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
     return {p,live};
   }
   const mural=createTemplePictures({db,one,run,transaction,current,view,fail,persist,hasRing,placeRing,atPyramid});
+  const calls=createSpiritCalls({db,one,run,transaction,current,view,fail,persist,hasRing,companions,choice,personalFollower,mural});
   function view(p,extra={}){
     return {profile:p,ball:{account:p.account,scene:p.scene,server:p.server,companions,
-      selected:choice(p),following:personalFollower(p),ring:hasRing(p),sky:sky(p)},...mural.progress(p),...extra};
+      selected:choice(p),following:personalFollower(p),ring:hasRing(p),sky:sky(p)},...mural.progress(p),spiritCall:calls.panel(p),...extra};
   }
   function getCrystalBall(account,ctx){return view(current(account,ctx).p);}
   function crystalBallAction(account,body,ctx){
+    if(body?.action==='setSpiritCall'||body?.action==='callSpirit')return calls.action(account,body,ctx);
     if(body?.action==='restorePicture')return mural.submit(account,body,ctx);
     const {action,requestId,expectedRevision,companion,presses}=body||{};
     const idol=action==='ring'&&body.temple==='pyramid',lookup=idol&&body.check===true;

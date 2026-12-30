@@ -456,9 +456,26 @@
   const citizenButton=document.createElement('button');citizenButton.id='citizenProfile';citizenButton.type='button';citizenButton.setAttribute('aria-label','公民任务书');citizenButton.title='公民任务书';citizenButton.innerHTML='<span id="citizenLevel">Lv 1</span>';citizenButton.onclick=()=>{closeAll();window.BoxMissions?.open();};$('#menu').append(citizenButton);
   panels.forEach(id=>$$('#'+id+' .close').forEach(c=>{c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label','关闭');c.onclick=e=>{e.stopPropagation();hide(id)};c.onkeydown=e=>{if(e.key==='Enter')c.click();};}));
   const transcript=[],chatRecords=[],chatIds=new Set();
-  function send(text){text=String(text||'').trim().slice(0,27);if(!text)return false;if(!window.BoxOnline?.sendChat(text))return false;$('#saySomething').value='';return true;}
+  const privateCall=window.BoxPersonalCall?.composer?.(window,$('#saySomething'));
+  function privateSpiritLine(value){
+    if(typeof value!=='string')return false;
+    const line=value.normalize('NFKC').replace(/[\s\p{Cc}\p{Cf}\uFE00-\uFE0F]/gu,'');
+    return /精[灵靈][:∶꞉;]/u.test(line)||/^(?:精[灵靈])?(?:晚风|萤火|星砂|月光|雨滴|清泉)(?:带路|闪闪|敲门|出发|开花|转圈)$/u.test(line);
+  }
+  function send(text,typed=false){
+    text=String(text||'');
+    // Check the complete line, before normal chat trims or truncates it.
+    if(privateSpiritLine(text)||typed&&privateCall?.active){
+      if(!typed)return false;
+      $('#saySomething').value='';
+      return privateCall?.handle(text)===true;
+    }
+    text=text.trim().slice(0,27);if(!text)return false;
+    if(!window.BoxOnline?.sendChat(text))return false;
+    $('#saySomething').value='';return true;
+  }
   function receiveChat(packet){
-    if(!packet||typeof packet.text!=='string'||packet.id&&chatIds.has(packet.id))return;
+    if(!packet||typeof packet.text!=='string'||privateSpiritLine(packet.text)||packet.id&&chatIds.has(packet.id))return;
     if(packet.id){chatIds.add(packet.id);if(chatIds.size>300)chatIds.delete(chatIds.values().next().value);}
     const text=packet.text.slice(0,120),li=document.createElement('li'),b=document.createElement('b'),list=$('#chatRecord ul');
     const room=window.BoxOnline?.room||{},record={id:packet.id??null,account:String(packet.account||''),server:packet.server??room.server??Number(profile.server),scene:packet.scene??room.scene??scene,owner:String(packet.owner??room.owner??''),node:li};
@@ -484,10 +501,10 @@
     let removed=false;for(let index=chatRecords.length-1;index>=0;index--){const record=chatRecords[index];if(record.id!==packet.id||record.account!==packet.account||record.server!==packet.server||record.scene!==packet.scene||record.owner!==packet.owner)continue;record.node.remove();chatRecords.splice(index,1);transcript.splice(index,1);removed=true;}
     const msg=$('#move .msg');if(removed&&packet.account===String(profile.account)&&msg.dataset.messageId===packet.id){clearTimeout(bubbleTimer);msg.style.display='none';msg.dataset.messageId='';}
   });
-  $('#submitMsg').onclick=()=>send($('#saySomething').value);
+  $('#submitMsg').onclick=()=>send($('#saySomething').value,true);
   $('#saySomething').onkeydown=e=>{
     if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.repeat)return;
-    e.preventDefault();send(e.target.value);
+    e.preventDefault();send(e.target.value,true);
   };
 
   // config.xml <chat>. SafeChatPopModule stacks the first group at the
@@ -583,7 +600,8 @@
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
         framePath()!=='canvas/moodnote/index.html?v=video-776#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
-    return $('#saySomething').value.trim();
+    const value=$('#saySomething').value;
+    return privateCall?.active||privateSpiritLine(value)?'':value.trim();
   }
   function outsideQuick(e){
     if(quick&&e.target!==quickButton&&!quick.contains(e.target))closeQuick();
@@ -2820,12 +2838,15 @@
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
     if(rule==='crystal'){
-      const idol=framePath()==='canvas/crystal/index.html?v=video-781#pyramid';
+      const idol=framePath()==='canvas/crystal/index.html?v=video-785#pyramid';
       if(idol?(scene!=='pyramid'||!journeyActor(target)):framePath()!=='canvas/crystal/index.html')return;
       if(idol&&v==='ringPack'){
         if(window.BoxAPI.getProfile()?.inventory?.items?.some(row=>String(row?.[1])==='12044'&&
           (row[3]===undefined||Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1000000)))return locateMagicItem('12044');
         return;
+      }
+      if(!idol&&v==='spiritCall'&&journeyActor(target,true)){
+        closeFrame();stop();return privateCall?.start();
       }
       if(!idol&&v==='6'&&journeyActor(target,true)){
         closeFrame();stop();return topTrip('6');
@@ -4538,7 +4559,7 @@
     }
     if(id==='ringIdol'){
       if(scene!=='pyramid')return;
-      stop();return openYinweiFrame('canvas/crystal/index.html?v=video-781#pyramid','蛇冠人像 · 寻找魔戒',scene);
+      stop();return openYinweiFrame('canvas/crystal/index.html?v=video-785#pyramid','蛇冠人像 · 寻找魔戒',scene);
     }
     if(id==='auctionHall'){
       if(scene!=='pyramid')return;

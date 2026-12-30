@@ -10,6 +10,7 @@
   const owner=root.parent?.BoxAPI?.getProfile?.()?.account;
   const slot='pyramid-ring-v1/'+owner;
   const pictures=root.BoxTemplePictures?.(root,owner);
+  const callBook=root.BoxPersonalCall&&root.BoxSpellPage?.(root,owner);
   function atIdol(b){
     return b?.action==='ring'&&b.temple==='pyramid'&&Number.isInteger(b.station)&&b.station>=1&&b.station<=120&&
       typeof b.requestId==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(b.requestId)&&
@@ -27,15 +28,18 @@
     return null;
   }
   function remember(b){
+    if(b?.action==='setSpiritCall')return callBook?.remember(b);
     if(b?.action==='restorePicture')return pictures?.remember(b);
     if(!owner||!atIdol(b)||b.check)return;
     try{root.sessionStorage?.setItem(slot,JSON.stringify({account:owner,body:fields(b)}));}catch{}
   }
   function clear(b){
+    if(b?.action==='setSpiritCall')return callBook?.clear(b);
     if(b?.action==='restorePicture')return pictures?.clear(b);
     if(atIdol(b)&&saved()?.requestId===b.requestId)try{root.sessionStorage?.removeItem(slot);}catch{}
   }
   function checkOrder(b){
+    if(b?.action==='setSpiritCall')return callBook?.checkOrder(b);
     if(b?.action==='restorePicture')return pictures?.checkOrder(b);
     if(atIdol(b))return {note:'取戒结果待核对。只查原单，不再领取。',body:{...fields(b),check:true}};
   }
@@ -50,6 +54,7 @@
        b.sky?.all!==511||!Number.isInteger(b.sky.start)||b.sky.start<0||b.sky.start>=511||
        !Array.isArray(b.sky.masks)||b.sky.masks.length!==9||b.sky.masks.some(x=>!Number.isInteger(x)||x<1||x>511))return false;
     if((location.hash==='#pyramid'||atIdol(body))&&JSON.stringify(b.sky.masks)!=='[11,23,38,89,186,308,200,464,416]')return false;
+    if(body?.action==='setSpiritCall')return !!callBook&&root.BoxPersonalCall.verify(data,body);
     if(body?.action==='restorePicture')return !!pictures?.verify(data,body);
     if(!body)return true;
     if(!Number.isSafeInteger(r?.revision)||r.revision!==body.expectedRevision+1||r.revision>p.revision||
@@ -80,6 +85,7 @@
       if(atIdol(body))clear(body);
       const act=(action,extra)=>send({action,expectedRevision:p.revision,...extra});
       const number=id=>art.indexOf(id)+1,caption=id=>number(id)+' 月伙伴';
+      const spell=!idol&&callBook?.open(panel,reset,()=>main(),picture);
       function picture(id){
         const img=el('img');img.src='../../map/spirit/'+id+'.png';img.alt=caption(id);return img;
       }
@@ -93,7 +99,7 @@
         if(ring){img.src='../../UI/item/12044.svg';img.alt='魔戒';}
         glass.append(img);
         const label=el('strong',ring?'魔戒':id?caption(id):'寻找伙伴');
-        column.append(glass,label);list.append(column);return {glass,label};
+        column.append(glass,label);list.append(column);return {glass,label,column};
       }
       function visit(){button(nav,'去魔法树屋',()=>go('treeHouse','crystal',idol),'accept');}
       function atStatue(message,pending){
@@ -125,7 +131,9 @@
       function main(message){
         if(idol)return atStatue(message);
         reset('魔法水晶球');
-        const {glass,label}=orb(key);
+        $('rules').textContent='个性精灵只陪你旅行，不占精灵背包的位置，也不参加战斗。';
+        const {glass,label,column}=orb(key);
+        const bindTo=spell&&spell.entry(column,label);
         const panel=el('div',null,'book');
         panel.append(el('h2',tree?'选一个喜欢的月份':'我的个性精灵'));
         list.append(panel);
@@ -134,6 +142,7 @@
           let pick=key;
           const choose=id=>{
             pick=id;glass.replaceChildren(picture(id));label.textContent=caption(id);
+            if(bindTo)bindTo(id);
             for(const [i,node] of controls.entries())node.setAttribute('aria-pressed',String(art[i]===pick));
             summon.disabled=pick===b.following;
             summon.textContent=summon.disabled?'正在跟随':pick===key?'召唤回来':'召唤精灵';
@@ -195,6 +204,7 @@
         },'quiet');
         button(nav,'返回',()=>main(),'quiet');paint();
       }
+      if(spell&&spell.resume())return;
       if(album&&album.resume())return;
       const result=body?(source.replayed&&p.revision!==source.receipt.revision?'这次操作已完成，显示当前的伙伴。':
         body.action==='ring'?'获得魔戒！在「背包 → 道具 → 普通」里可以找到它。':

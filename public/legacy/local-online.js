@@ -184,7 +184,12 @@
       Number.isSafeInteger(packet.total)&&packet.total>=0&&Number.isSafeInteger(packet.online)&&packet.online>=0&&packet.online<=packet.total&&
       Number.isSafeInteger(packet.room)&&packet.room>=0&&packet.room<=packet.online;
   }
-  function send(packet){if(!ready())return false;socket.send(JSON.stringify(packet));return true;}
+  function privateSpiritLine(value){
+    if(typeof value!=='string')return false;
+    const line=value.normalize('NFKC').replace(/[\s\p{Cc}\p{Cf}\uFE00-\uFE0F]/gu,'');
+    return /精[灵靈][:∶꞉;]/u.test(line)||/^(?:精[灵靈])?(?:晚风|萤火|星砂|月光|雨滴|清泉)(?:带路|闪闪|敲门|出发|开花|转圈)$/u.test(line);
+  }
+  function send(packet){if(!ready()||packet.type==='chat'&&privateSpiritLine(packet.text))return false;socket.send(JSON.stringify(packet));return true;}
   function depth(el,y){const k=Math.max(0,Math.min(1,(y-90)/485));el.style.setProperty('--ds',(.86+.28*k).toFixed(3));el.style.zIndex=String(Math.round(100+79*k));}
   function stopPeer(p){clearLater(p.stepTimer);p.el.classList.remove('moving','walkani');}
   function removePeer(account){const p=peers.get(String(account));if(!p)return;root.BoxMagic?.clearAvatar(p.el);clearLater(p.stepTimer);clearLater(p.chatTimer);clearLater(p.actionTimer);clearLater(p.emojiTimer);root.BoxAvatarActions?.stop(p.el);root.BoxSocial?.forgetPeer?.(p.el,true);p.el.remove();p.spirit?.remove();peers.delete(String(account));}
@@ -573,7 +578,7 @@
       if(String(packet.player.account)===String(profile.account))redName($('#move'),packet.player.redName);
       else ensurePeer(packet.player,packet.serverTime);
     }else if(packet.type==='chat'){
-      if(typeof packet.text!=='string'||retractedChats.has(JSON.stringify([packet.id,packet.account,packet.server,packet.scene,packet.owner])))return;
+      if(typeof packet.text!=='string'||privateSpiritLine(packet.text)||retractedChats.has(JSON.stringify([packet.id,packet.account,packet.server,packet.scene,packet.owner])))return;
       if(String(packet.account)===String(profile?.account))selfChatId=packet.id??null;
       bubble(packet);root.BoxGame?.receiveChat?.(packet);
     }

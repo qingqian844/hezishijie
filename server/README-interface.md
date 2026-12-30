@@ -2692,3 +2692,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/garage/action` 新增 `gunOpen`、`gunBuy`、`gunUse`。购买核对单价与余额，使用核对枪号、车辆实例、空闲状态、原色与涂装版本。
 - `gunCheck` 可在新站查看旧单。没有到账的请求可用 `gunClose` 关闭，迟来的原请求不会再扣款或用枪。已经办结时仍返回原单。
+
+### 个性精灵取名、设咒和对话栏召唤（第 785 批）
+
+- `GET /api/crystal-ball` 的 `spiritCall` 只给本人返回当前伙伴约定。`POST /api/crystal-ball/action` 以 `setSpiritCall` 保存昵称和短句各两个词表序号。
+- `callSpirit` 校验当前伙伴、盒龄、12044 魔戒和短句。用 `check: true` 核对原单时不携带词表序号，也不重复召唤。

@@ -5,6 +5,7 @@ import {wornMedal} from './medals-store.mjs';
 import {visibleDragon} from './dragon-hats.mjs';
 import {SPIRIT_BY_ID,followedInstance} from './spirit-catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
+import {privateSpiritLine} from './spirit-call-text.mjs';
 import {effectiveHat,movementSpeed,publicOutfit,wornPhantom} from './transport-rules.mjs';
 import {clientIp} from './client-ip.mjs';
 import {createDadaFleet} from './dada-fleet.mjs';
@@ -744,6 +745,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
       return;
     }
     if(m.type==='chat'){
+      if(privateSpiritLine(m.text)){error(c,'private-spirit-call','请用下方对话栏召唤个性精灵。这句没有发送。');return;}
       try{store.assertCanSpeak?.(c.account,c.ip);}catch(value){error(c,value.code,value.message);return;}
       if(!allowed(c,'chat',1,4)){error(c,'chat-rate','消息太快，请稍后重试');return;}
       if(typeof m.text!=='string'){error(c,'chat','消息格式错误');return;}
