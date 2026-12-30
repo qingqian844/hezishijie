@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" role="img">
+ <title>隐卫战甲盒帽 · 背面 · 本机示意</title>
+ <defs>
+  <linearGradient id="armor" x1=".3" y1=".05" x2=".55" y2=".98">
+   <stop stop-color="#7fdfed"/><stop offset=".22" stop-color="#277d9f"/><stop offset=".56" stop-color="#265387"/><stop offset=".95" stop-color="#192b58"/>
+  </linearGradient>
+  <linearGradient id="teal" x2=".22" y2="1">
+   <stop stop-color="#62efdb"/><stop offset=".55" stop-color="#0a9d98"/><stop offset="1" stop-color="#176175"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".12" y2="1">
+   <stop stop-color="#fffbcc"/><stop offset=".45" stop-color="#ffdb77"/><stop offset="1" stop-color="#d97a29"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#182442" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#gold)" d="M54 21 57 10 62 6 67 10 70 21Z"/>
+  <path fill="url(#armor)" d="M20 62Q20 23 53 18Q93 11 102 56L100 68Q64 84 24 69Z"/>
+  <path fill="none" stroke="#9cf1fa" stroke-width="4" d="M33 39Q38 29 51 26"/>
+  <path fill="none" stroke="#162f55" d="M48 20Q26 31 35 60M76 20Q98 31 89 60"/>
+  <path fill="url(#teal)" d="M22 45Q60 57 102 45L113 76Q62 91 11 76Z"/>
+  <path fill="none" d="M17 58Q62 71 107 58M14 68Q62 81 110 68"/>
+  <path fill="none" stroke="#94fcf6" stroke-width="2.5" d="M45 68 76 68M50 78 69 78"/>
+  <path fill="url(#gold)" d="M14 43Q66 55 110 43L109 54Q64 64 15 54Z"/>
+  <g transform="translate(21 65) scale(-0.75 0.92)"><path fill="url(#armor)" d="M-13-18 10-14 15 12 10 18-12 13-16-8Z"/>
+  <path fill="url(#teal)" d="M-13-17 10-15 13-5-16-8Z"/>
+  <path fill="none" stroke="#6de1df" stroke-width="2" d="M-10-3 8 0M-8 5 9 9"/>
+  <circle cx="5" cy="-10" r="2.6" fill="#ffd56b" stroke-width="1.4"/></g>
+  <g transform="translate(103 65) scale(0.75 0.92)"><path fill="url(#armor)" d="M-13-18 10-14 15 12 10 18-12 13-16-8Z"/>
+  <path fill="url(#teal)" d="M-13-17 10-15 13-5-16-8Z"/>
+  <path fill="none" stroke="#6de1df" stroke-width="2" d="M-10-3 8 0M-8 5 9 9"/>
+  <circle cx="5" cy="-10" r="2.6" fill="#ffd56b" stroke-width="1.4"/></g>
+  <path fill="url(#gold)" d="M32 49Q18 41 16 17Q6 43 21 55ZM92 49Q106 41 108 17Q118 43 103 55Z"/>
+  <path fill="url(#armor)" d="M56 17 68 17 71 53 62 63 53 53Z"/>
+  <path fill="url(#gold)" d="M62 42 71 51 62 61 53 51Z"/>
+  <path fill="none" stroke="#82deec" d="M61 22 61 35"/>
+ </g>
+</svg>

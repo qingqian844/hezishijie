@@ -52,7 +52,8 @@ export const challengeBase=required=>Math.floor((required-1)/challengeSize)*chal
 export const friendMedals=[
  '牛刀小试','磨刀擦枪','越战越勇','坚甲利兵',
  '百战不跆','身经百战','无往不利','好战之徒',
- '渐露锋芒','十战十胜','兵强马壮','精锐之师'
+ '渐露锋芒','十战十胜','兵强马壮','精锐之师',
+ '百战百胜','骁勇善战','武艺超群','战无不胜'
 ].map((name,i)=>({
  id:'challenge-friend-'+(i+1),source:'challenge',name:name+'勋章',required:i+1,
  rule:'本机 · 主动与好友完成 '+(i+1)+' 次道场切磋，胜负均可。'

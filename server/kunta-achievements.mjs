@@ -32,7 +32,8 @@ const recipes=[
 const challenges=[
  ['friends',pack('relic:61020038','60040006',150,5)],
  ['friends2',pack('relic:61020037','60040011',150,5)],
- ['friends3',pack(palm.itemId,'60040010',150,5)]
+ ['friends3',pack(palm.itemId,'60040010',150,5)],
+ ['friends4',{hat:'10373',name:'隐卫战甲',amount:1}]
 ].map(([id,reward],index)=>{
  const cap=(index+1)*challengeSize,rows=friendMedals.slice(cap-challengeSize,cap);
  if(rows.length!==challengeSize)throw Error('Incomplete challenge medal group');

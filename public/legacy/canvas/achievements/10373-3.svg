@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" role="img">
+ <title>隐卫战甲盒帽 · 左后 · 本机示意</title>
+ <defs>
+  <linearGradient id="armor" x1=".3" y1=".05" x2=".55" y2=".98">
+   <stop stop-color="#7fdfed"/><stop offset=".22" stop-color="#277d9f"/><stop offset=".56" stop-color="#265387"/><stop offset=".95" stop-color="#192b58"/>
+  </linearGradient>
+  <linearGradient id="teal" x2=".22" y2="1">
+   <stop stop-color="#62efdb"/><stop offset=".55" stop-color="#0a9d98"/><stop offset="1" stop-color="#176175"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".12" y2="1">
+   <stop stop-color="#fffbcc"/><stop offset=".45" stop-color="#ffdb77"/><stop offset="1" stop-color="#d97a29"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#182442" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(3 0)"><path fill="url(#gold)" d="M54 21 57 10 62 6 67 10 70 21Z"/></g>
+  <path fill="url(#gold)" d="M18 48Q50 39 61 9Q67 48 26 61L11 59Z"/>
+  <path fill="url(#armor)" d="M20 62Q20 23 53 18Q93 11 102 56L100 68Q64 84 24 69Z"/>
+  <path fill="none" stroke="#9cf1fa" stroke-width="4" d="M33 39Q38 29 51 26"/>
+  <path fill="none" d="M56 19Q44 32 44 58M74 19Q86 36 79 57"/>
+  <path fill="#132644" d="M20 60Q64 65 102 55L113 71Q93 80 35 80L18 73Z"/>
+  <path fill="url(#teal)" d="M29 51Q71 59 104 48L115 76Q98 86 38 82Z"/>
+  <path fill="none" stroke="#213454" d="M33 62Q81 70 108 59M37 72Q79 80 111 69"/>
+  <path fill="none" stroke="#9cffee" stroke-width="2.4" d="M65 68Q84 69 95 66M69 78 87 77"/>
+  <path fill="url(#gold)" d="M16 49Q54 60 104 48L106 56Q73 66 19 58Z"/>
+  <g transform="translate(39 67) scale(1.29 1)"><path fill="url(#armor)" d="M-13-18 10-14 15 12 10 18-12 13-16-8Z"/>
+  <path fill="url(#teal)" d="M-13-17 10-15 13-5-16-8Z"/>
+  <path fill="none" stroke="#6de1df" stroke-width="2" d="M-10-3 8 0M-8 5 9 9"/>
+  <circle cx="5" cy="-10" r="2.6" fill="#ffd56b" stroke-width="1.4"/></g>
+  <circle fill="url(#gold)" cx="82" cy="57" r="6"/>
+  <path fill="url(#gold)" d="M14 57Q27 44 24 16Q42 33 32 55L18 62Z"/>
+ </g>
+</svg>

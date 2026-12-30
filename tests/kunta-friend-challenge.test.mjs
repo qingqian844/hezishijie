@@ -247,9 +247,9 @@ test('挑战好友第二组 · 首组四局直接接续，周五挑战与重放�
   const expected={itemId:'relic:61020037',name:'狼头喇叭',amount:10,orders:150,
     tonicId:'60040011',tonic:'枸杞',quantity:5};
   const score=()=>a.sports().wings.now.matches.find(m=>m.id==='rush').me;
-  assert.equal(a.page().challengeMore.length,2);assert.equal(combo().id,'friends2');
+  assert.equal(a.page().challengeMore.length,3);assert.equal(combo().id,'friends2');
   assert.deepEqual(combo().reward,expected);
-  assert.deepEqual(claims().map(r=>r.id),Array.from({length:12},(_,n)=>id(n+1)));
+  assert.deepEqual(claims().map(r=>r.id),Array.from({length:16},(_,n)=>id(n+1)));
   assert.deepEqual(a.rows(2).map(r=>[r.name,r.required]),names.map((name,i)=>[name+'勋章',i+5]));
   let oldCmd,oldReceipt;
   for(let n=1;n<=8;n++){
@@ -388,6 +388,85 @@ test('挑战好友第三组 · 六位好友两天十二场，单独领四章，�
   assert.equal(replay.profile.inventory.items.filter(r=>r[1]===itemId).length,10);
   assert.equal(replay.profile.inventory.items.filter(r=>r[1]===tonicId).length,4);
   assert.deepEqual(wings(),score);a.take(a.medal(10,'remove'));assert.equal(a.wall().worn,'');
+});
+
+test('挑战好友第四组 · 四友四天十六局，战甲只给一顶，可穿脱，周五周六以外不多算第五季',async t=>{
+  const {a,b,store,player,friends,tick,post}=dojo(t,{wings:true});
+  const peers=[b,...['切磋甲','切磋乙','切磋丙'].map(name=>player(name))];
+  for(const p of peers)friends(p);
+  const four=()=>a.page().challengeMore[2],names=['百战百胜','骁勇善战','武艺超群','战无不胜'];
+  const wings=()=>a.sports().wings.now.matches.find(r=>r.id==='rush').me;
+  const wear=hat=>store.updateProfile(a.account,{outfit:{hat}});
+  const trial=a.page().groups,hat='10373',reward={hat,name:'隐卫战甲',amount:1};
+  assert.deepEqual(four().reward,reward);
+  assert.equal(four().id,'friends4');
+  assert.deepEqual(a.rows(4).map(r=>[r.id,r.name,r.required]),names.map((name,i)=>[id(i+13),name+'勋章',i+13]));
+  assert.throws(()=>wear(hat),{code:'ITEM_NOT_OWNED'});
+  let xp=0;
+  for(let n=1;n<=16;n++){
+    if(n>1&&n%4===1){tick(day);a.login(n);}
+    const p=peers[(n-1)%4],cmd=a.prepare(p),report=a.act(cmd);
+    assert.equal(report.replayed,false);assert.equal(a.act(cmd).replayed,true);
+    if(n>=5&&n<=12)xp+=report.growth.xpAdded;
+    assert.equal(wings().points,xp/10);
+    assert.ok(a.rows(4).every(row=>row.count===n&&row.eligible===(n>=row.required)&&!row.owned));
+    assert.equal(p.rows(4)[0].count,0);
+    assert.deepEqual([a.group(),...a.page().challengeMore].map(g=>g.needs[0].count),[4,8,12,16].map(v=>Math.min(n,v)));
+    if(n===12)assert.throws(()=>a.take(a.medal(13)),{code:'MEDAL_CLAIM'});
+  }
+  const score=wings();assert.equal(score.plays,8);
+  for(const n of [16,14,13,15]){
+    assert.equal(four().ready,false);
+    const cmd=a.medal(n);a.take(cmd);assert.equal(a.take(cmd).replayed,true);
+  }
+  a.take(a.medal(16,'wear'));
+  assert.equal(a.wall().worn,id(16));
+  assert.equal(four().ready,true);
+  assert.equal(a.page().groups.length,5);
+  assert.deepEqual(a.page().groups,trial);
+  assert.ok([a.group(),...a.page().challengeMore.slice(0,2)].every(g=>!g.ready&&!g.receipt));
+  const state=a.state(),profile=a.profile(),cmd={...a.collect(),id:'friends4',ticket:four().ticket};
+  const results=await Promise.all([post(a,cmd),post(a,cmd),post(a,{...cmd,requestId:randomUUID()})]);
+  const paid=results.find(r=>r.replayed===false);
+  assert.equal(results.filter(r=>r.replayed===false).length,1);
+  assert.deepEqual(paid.receipt,{...cmd,at:paid.receipt.at,reward,hat});
+  assert.deepEqual(results.find(r=>r.replayed===true).receipt,paid.receipt);
+  assert.equal(results.find(r=>r.status===409).code,'ACHIEVEMENT_TAKEN');
+  assert.equal(b.page().challengeMore[2].receipt,undefined);
+  assert.deepEqual(a.profile().inventory,{...profile.inventory,caps:[...profile.inventory.caps,[hat,reward.name,0,'Infinity','achievement-v1']]});
+  assert.equal(a.profile().revision,profile.revision+1);
+  assert.deepEqual(a.profile().outfit,profile.outfit);assert.equal(a.profile().coins,profile.coins);
+  assert.deepEqual(a.state(),state);assert.deepEqual(wings(),score);assert.deepEqual(a.page().groups,trial);
+  assert.ok(four().owned&&!four().listed&&!four().ready&&!four().ticket);
+  wear(hat);assert.equal(a.profile().outfit.hat,hat);assert.equal(a.wall().worn,id(16));
+  wear('default');assert.equal(a.profile().outfit.hat,'default');
+  a.visit(room,19);assert.deepEqual(four().receipt,paid.receipt);
+  assert.throws(()=>a.send(cmd),{code:'ACHIEVEMENT_PLACE'});
+  a.login(cmd.server);
+  const replay=a.send(cmd);assert.equal(replay.replayed,true);
+  assert.deepEqual(replay.receipt,paid.receipt);
+  assert.equal(replay.profile.inventory.caps.filter(r=>r[0]===hat).length,1);
+  assert.deepEqual(wings(),score);
+  // 多窗口按同一旧余额确认不同包，首单之外需重读并重新确认。
+  for(let n=1;n<=12;n++)a.take(a.medal(n));
+  const available=()=>[a.group(),...a.page().challengeMore.slice(0,2)];
+  const pending=available().map(g=>({...a.collect(),id:g.id,ticket:g.ticket}));
+  const started=await Promise.all(pending.map(body=>post(a,body)));
+  assert.equal(started.filter(r=>r.replayed===false).length,1);
+  assert.equal(started.filter(r=>r.code==='ACHIEVEMENT_STALE').length,2);
+  assert.equal(a.state().secretOrders,state.secretOrders+150);
+  for(const body of pending){
+    const g=available().find(row=>row.id===body.id);
+    if(g.receipt){assert.equal(a.send(body).replayed,true);continue;}
+    const current={...body,ticket:g.ticket,requestId:randomUUID()};
+    assert.equal(a.send(current).replayed,false);assert.equal(a.send(current).replayed,true);
+  }
+  assert.equal(a.state().secretOrders,state.secretOrders+450);
+  assert.equal(a.profile().inventory.items.length,profile.inventory.items.length+25);
+  assert.deepEqual(a.profile().inventory.caps,replay.profile.inventory.caps);
+  assert.deepEqual(four().receipt,paid.receipt);
+  assert.deepEqual(a.page().groups,trial);
+  assert.deepEqual(wings(),score);
 });
 
 test('挑战好友 · 老战报、收徒和反抗均不计。普通切磋发起方胜负都计进度',t=>{

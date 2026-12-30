@@ -167,6 +167,18 @@ test('成就达人 · 只有两个空位、已持有同款帽、密令溢出、�
  assert.equal(send(cmd).receipt.after,k.secretOrders+100);
  assert.throws(()=>send({...hat,requestId:cmd.requestId}),{code:'ACHIEVEMENT_REUSED'});
 });
+test('成就达人 · 旧数字战甲帽可穿脱，背包、载具错档不算帽',t=>{
+ const {store,db,a,account}=setup(t),p=a.profile(),wear=hat=>store.updateProfile(account,{outfit:{hat}});
+ const patch=inventory=>db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify({...p,inventory:{...p.inventory,...inventory}}),account);
+ for(const id of ['10373',10373]){
+  const row=[id,'旧战甲',0,'Infinity'];
+  patch({transports:[row],items:[['旧战甲',id,3]]});
+  assert.throws(()=>wear('10373'),{code:'ITEM_NOT_OWNED'});
+  patch({caps:[row]});wear('10373');assert.equal(a.profile().outfit.hat,'10373');
+  assert.deepEqual(a.profile().inventory.caps,[row]);wear('default');
+ }
+});
+
 test('成就达人 · 接口重复确认、隔日重开只认本人同一单，另一人看不到试炼和领奖记录',async t=>{
  const g=setup(t),{a,b,db,filename,actors,account,context,now,body,tick,enroll,historical}=g;
  const api=await activityApi(t,g),path='achievements';

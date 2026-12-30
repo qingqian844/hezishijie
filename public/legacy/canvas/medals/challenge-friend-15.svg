@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+ <title>武艺超群勋章 · 本机图样</title>
+ <defs>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fffbc4"/><stop offset=".5" stop-color="#ffbf38"/><stop offset="1" stop-color="#fffbc4"/></linearGradient>
+  <linearGradient id="face" x2="0" y2="1"><stop stop-color="#ffd299"/><stop offset=".68" stop-color="#a44b20"/></linearGradient>
+ </defs>
+ <g stroke="#673214" stroke-width="3" stroke-linejoin="round">
+  <path fill="url(#face)" d="M27 53 12 93 29 86 39 98 50 68 61 98 71 86 88 93 73 53Z"/>
+  <path fill="url(#rim)" d="M15 9 36 15 50 3 64 15 85 9 82 37Q95 64 50 90 5 64 18 37Z"/>
+  <path fill="url(#face)" stroke="#a44b20" stroke-width="2" d="M23 18 39 22 50 12 61 22 77 18 75 40Q83 59 50 81 17 59 25 40Z"/>
+  <path fill="url(#rim)" stroke-width="2" d="M4 21 17 30 19 44 7 38ZM96 21 83 30 81 44 93 38ZM4 45 19 49 23 61 10 56ZM96 45 81 49 77 61 90 56Z"/>
+  <path fill="url(#rim)" stroke-width="2" d="M25 5 40 11 50 1 60 11 75 5 66 19 50 23 34 19Z"/>
+  <path fill="#5ffdef" stroke-width="1.7" d="M50 5 57 12 50 20 43 12Z"/>
+ </g>
+ <text x="50" y="57" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="38" font-weight="900" text-anchor="middle" stroke="#a44b20" stroke-width=".6" fill="#fffce0">武</text>
+ <g fill="#ffe493"><path d="M40 61l3.4 4-3.4 4-3.4-4Z"/><path d="M50 61l3.4 4-3.4 4-3.4-4Z"/><path d="M60 61l3.4 4-3.4 4-3.4-4Z"/></g>
+</svg>

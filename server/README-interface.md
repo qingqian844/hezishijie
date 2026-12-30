@@ -2400,3 +2400,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 续接 `challenge-friend-9` 到 `challenge-friend-12`。`GET /api/achievements` 的 `challengeMore[1]` 为 `friends3`。旧组计数仍按各组上限显示。
 - `POST /api/achievements/action` 用 `collect` 和 `friends3`。核对收藏、背包容量和密令余额后，同一笔事务写入十个 `local:big-palm`、150 枚密令、五份 `60040010` 和组合回单。
+
+### 好友挑战第四组和隐卫战甲（第 727 批）
+
+- `GET /api/medals` 续接 `challenge-friend-13` 至 `challenge-friend-16`。`GET /api/achievements` 的 `challengeMore[2]` 为 `friends4`，只发 `hat:10373` 一顶。
+- `POST /api/achievements/action` 以 `collect` 和 `friends4` 核对身份、收藏、寄售、当前帽栏及确认单。首次写入随背包同事务提交，重复请求只读原单，保留旧数字帽号。

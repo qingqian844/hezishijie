@@ -62,7 +62,7 @@ test('荣誉墙 · 从试炼切换到挑战，跨日四战，按任意顺序领�
 
 test('组合 · 保留原五组，从未解锁勋章去切磋，从达标勋章去领。旧版也能看原组合',async t=>{
  const x=world(t),a=album(x,'');await a.reply();
- assert.equal(a.el('groups').children.length,5);a.press('隐卫挑战');assert.equal(a.el('groups').children.length,4);a.press('查看挑战好友组合');
+ assert.equal(a.el('groups').children.length,5);a.press('隐卫挑战');assert.equal(a.el('groups').children.length,5);a.press('查看挑战好友组合');
  assert.ok(!a.find('组合领奖'));assert.match(a.el('guide').textContent,/本机/);
  a.press('牛刀小试 · 去切磋 · 0/1');assert.equal(a.messages[0].destination,'friend-spar');
  x.play();const b=album(x);await b.reply();
@@ -100,7 +100,7 @@ test('新四章要同进度、同编号，组合奖不认错量或伪装回执�
  const x=world(t);x.ready();
  for(const alter of [
   row=>row.required=1,row=>row.count=3,row=>row.eligible=false,row=>row.owned=false,
-  row=>row.name='伪章',row=>row.id='challenge-friend-13',row=>row.source='trial'
+  row=>row.name='伪章',row=>row.id='challenge-friend-17',row=>row.source='trial'
  ]){
   const d=x.read(),u=counter('medals',scene,'#challenge',{},x.profile());
   alter(d.wall.rows.find(m=>m.id===medal(3)));await u.reply(d);
@@ -130,7 +130,7 @@ test('首次领取核对本组五份苦石莲与密令增量，回看不要求�
  assert.match(a.el('prize').textContent,new RegExp(result.receipt.before+' → '+result.receipt.after));
  const d=x.get();d.profile.inventory.items.splice(-5);
  const b=album(x);await b.reply(d);assert.ok(b.find('去道场'));assert.ok(!b.find('组合领奖'));
- for(const f of ['local-game.js','local-social.js','local-online.js'])assert.ok(source(f).includes('challenge-friend-(?:[1-9]|1[0-2])'));
+ for(const f of ['local-game.js','local-social.js','local-online.js'])assert.ok(source(f).includes('challenge-friend-(?:[1-9]|1[0-6])'));
  const css=source('local-backpack.css');
  for(let i=1;i<=4;i++){
   const id=medal(i),icon='canvas/medals/'+id+'.svg';

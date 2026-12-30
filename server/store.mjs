@@ -298,7 +298,11 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
         // original rows intact and only recognise them in the hat compartment.
         const legacyChefHat=(outfit.hat==='10318'||outfit.hat==='10319')&&
           p.inventory.caps.some(row=>Array.isArray(row)&&row[0]===Number(outfit.hat));
-        if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat)&&
+        // 10373 是成就达人盒帽，旧数字帽号也认。交通工具和普通道具同号不算。
+        const ownsWearable=outfit.hat==='default'||(outfit.hat==='10373'
+          ?p.inventory.caps.some(row=>Array.isArray(row)&&(row[0]==='10373'||row[0]===10373))
+          :[...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat));
+        if(!ownsWearable&&
            !legacyChefHat&&!legacyClubScarf(p.inventory.caps,outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
         if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
         if(isMiddleCar(outfit.hat)&&(!hasMiddleLicense(p)||!vehicleRow(p,outfit.hat)))throw new ApiError(403,'ROAD_LICENSE','请先在赛车场舞台考取中级驾照，再驾驶这辆车。');

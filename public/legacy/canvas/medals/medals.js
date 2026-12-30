@@ -10,7 +10,8 @@
   const friendSets=[
     [['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'],'沙葫芦 × 10、密令 × 150、苦石莲 × 5'],
     [['百战不跆','身经百战','无往不利','好战之徒'],'狼头喇叭 × 10、密令 × 150、枸杞 × 5'],
-    [['渐露锋芒','十战十胜','兵强马壮','精锐之师'],'大手巴掌 × 10（本机纪念物）、密令 × 150、金银花 × 5']
+    [['渐露锋芒','十战十胜','兵强马壮','精锐之师'],'大手巴掌 × 10（本机纪念物）、密令 × 150、金银花 × 5'],
+    [['百战百胜','骁勇善战','武艺超群','战无不胜'],'隐卫战甲盒帽 × 1（外观为本机示意）']
   ];
   const friendNames=friendSets.flatMap(set=>set[0]),friendStart=ids.length;
   const friendIds=friendNames.map((_,i)=>'challenge-friend-'+(i+1));
@@ -26,7 +27,7 @@
     m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
   const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章',minigame:'小游戏勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
-  let friendPage=location.hash==='#challenge3'?2:location.hash==='#challenge2'?1:null;
+  let friendPage=location.hash==='#challenge4'?3:location.hash==='#challenge3'?2:location.hash==='#challenge2'?1:null;
   if(location.hash==='#challenge'||friendPage!==null)page='challenge';
   const recipes={diet:'不偏食',wash:'洗碗',cut:'切菜',grain:'五谷杂粮'};
   ids.push(...Object.keys(recipes).map(key=>'chef-'+key));
@@ -270,7 +271,7 @@
       while(n>(friendPage+1)*4&&rows.slice(friendPage*4,friendPage*4+4).every(m=>m.owned))friendPage++;
     }
     if(friendPage>=sets){
-      friendPage=0;feedback=sets===1?'当前版本仅有第一组。':'当前版本仅有前两组。';
+      friendPage=0;feedback=['','当前版本仅有第一组。','当前版本仅有前两组。','当前版本仅有前三组。'][sets];
     }
     const at=friendPage*4,current=rows.slice(at,at+4),held=current.filter(m=>m.owned).length;
     if(sets>1){
@@ -306,7 +307,7 @@
     const profile=ctx.source.profile;
     button(summary,profile.visitOwner||profile.visitTeamId?'去密道组合':'成就达人',()=>go(friendPage?'friend-collect'+(friendPage+1):'friend-collect','medals',true),held===4?'accept':'quiet');
     list.append(summary);
-    const caveat=friendPage===2?'“十战十胜”是勋章名，无需连胜。':friendPage===1?'“百战不跆”沿用攻略写法，原名待核。':'收徒、反抗、应战和联机 PK 不计。';
+    const caveat=friendPage===3?'“百战百胜”是勋章名，无需连胜。':friendPage===2?'“十战十胜”是勋章名，无需连胜。':friendPage===1?'“百战不跆”沿用攻略写法，原名待核。':'收徒、反抗、应战和联机 PK 不计。';
     note(feedback+(selected?'佩戴中 · '+selected.name+'。':'')+'仅计结算时仍是好友的主动普通切磋，胜负均计。'+
       '\n本机图样与门槛 · 累计 '+(at+1)+' 至 '+(at+4)+' 场逐枚解锁。'+caveat+'领章后可自行佩戴。');
     button(nav,'关闭荣誉墙',()=>go(),'quiet');

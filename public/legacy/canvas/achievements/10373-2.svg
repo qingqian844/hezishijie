@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="96" viewBox="0 0 124 96" role="img">
+ <title>隐卫战甲盒帽 · 左侧 · 本机示意</title>
+ <defs>
+  <linearGradient id="armor" x1=".3" y1=".05" x2=".55" y2=".98">
+   <stop stop-color="#7fdfed"/><stop offset=".22" stop-color="#277d9f"/><stop offset=".56" stop-color="#265387"/><stop offset=".95" stop-color="#192b58"/>
+  </linearGradient>
+  <linearGradient id="teal" x2=".22" y2="1">
+   <stop stop-color="#62efdb"/><stop offset=".55" stop-color="#0a9d98"/><stop offset="1" stop-color="#176175"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".12" y2="1">
+   <stop stop-color="#fffbcc"/><stop offset=".45" stop-color="#ffdb77"/><stop offset="1" stop-color="#d97a29"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#182442" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(-8 1)"><path fill="url(#gold)" d="M54 21 57 10 62 6 67 10 70 21Z"/></g>
+  <path fill="url(#armor)" d="M15 62Q21 13 62 18Q103 19 108 64L99 73Q67 83 29 77L12 72Z"/>
+  <path stroke="#172944" fill="none" d="M34 27Q60 27 82 52M54 18Q80 27 91 53"/>
+  <path stroke="#a0e9fa" stroke-width="4" fill="none" d="M43 24Q57 24 68 34"/>
+  <path fill="url(#teal)" d="M59 52 104 49 116 72 106 83 69 76Z"/>
+  <path fill="#152648" d="M11 62Q49 68 99 56L105 70 68 80 36 75 11 70Z"/>
+  <path fill="url(#gold)" d="M6 65 21 53 60 52 105 52 105 61 66 64 30 62 10 71Z"/>
+  <g transform="translate(78 68) scale(1.58 1)"><path fill="url(#armor)" d="M-13-18 10-14 15 12 10 18-12 13-16-8Z"/>
+  <path fill="url(#teal)" d="M-13-17 10-15 13-5-16-8Z"/>
+  <path fill="none" stroke="#6de1df" stroke-width="2" d="M-10-3 8 0M-8 5 9 9"/>
+  <circle cx="5" cy="-10" r="2.6" fill="#ffd56b" stroke-width="1.4"/></g>
+  <circle cx="62" cy="56" r="6" fill="url(#gold)"/>
+  <path fill="url(#gold)" d="M16 44Q44 48 73 10Q72 42 32 57L19 56Z"/>
+  <path fill="none" stroke="#fffbe2" stroke-width="3" d="M29 48Q43 44 53 35"/>
+  <g transform="translate(16 16) scale(0.42 0.87)"><path fill="url(#gold)" d="M0 7 18 26 15 43 0 61-15 43-18 26Z"/>
+  <path fill="#135173" stroke-width="2.6" d="M0 19 10 30 0 47-10 30Z"/>
+  <path fill="#71ffee" stroke="none" d="M0 22 7 30 0 41-7 30Z"/>
+  <path d="M-3 30 0 26" stroke="white" stroke-width="3"/></g>
+ </g>
+</svg>

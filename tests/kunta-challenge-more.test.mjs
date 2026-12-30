@@ -14,7 +14,7 @@ const first=[1,2,3,4].map(medal),second=[5,6,7,8].map(medal);
 const itemId='relic:61020037',tonicId='60040011';
 const reward={itemId,name:'狼头喇叭',amount:10,orders:150,tonicId,tonic:'枸杞',quantity:5};
 
-function oldSchool(t,medals=second){
+function oldSchool(t,medals=second,reservedHat){
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   db.exec('PRAGMA foreign_keys=ON; CREATE TABLE users(account TEXT PRIMARY KEY,profile TEXT)');
   const now=()=>Date.UTC(2026,11,10),one=(q,...args)=>db.prepare(q).get(...args),run=(q,...args)=>db.prepare(q).run(...args);
@@ -24,7 +24,7 @@ function oldSchool(t,medals=second){
   run('INSERT INTO users VALUES(?,?)',actor,JSON.stringify(p));
   let module,interrupted=false;
   function open(){
-    module=createKuntaStore({db,one,run,now,requireProfile:get,getLiveActor:()=>({scene:p.scene,server:p.server}),
+    module=createKuntaStore({db,one,run,now,reservedHat,requireProfile:get,getLiveActor:()=>({scene:p.scene,server:p.server}),
       persist:q=>{save(q);if(interrupted)throw Error('中途写入失败');},transaction:fn=>{
         db.exec('BEGIN IMMEDIATE');
         try{const r=fn();db.exec('COMMIT');return r;}catch(error){db.exec('ROLLBACK');throw error;}
@@ -77,7 +77,7 @@ test('挑战好友第三组 · 找回原有十二局，旧单、战斗重复和�
   assert.throws(()=>x.send({...c3,reward:{amount:11}}),{code:'ACHIEVEMENT_FORM'});
   const r3=x.send(c3).receipt;
   assert.deepEqual([r3.before,r3.after],[303,453]);
-  x.credit();x.open();assert.equal(x.count(),12);
+  x.credit();x.open();assert.equal(x.count(),13);assert.ok(combo().needs.every(r=>r.count===12));
   const before=x.snapshot();
   for(const [cmd,receipt] of [[c1,r1],[c2,r2],[c3,r3]]){
     const reply=x.send(cmd);
@@ -111,6 +111,92 @@ test('挑战好友第三组 · 十五个空位恰满，核单不占格，纪念�
   x.open();
   const before=x.snapshot();assert.deepEqual(combo().receipt,order.receipt);
   assert.equal(x.send(cmd).replayed,true);assert.ok(x.snapshot()===before);
+});
+
+const fourth=[13,14,15,16].map(medal),armor=['10373','隐卫战甲',0,'Infinity','achievement-v1'];
+test('挑战好友第四组 · 旧帽、寄售、满帽仓和回滚，旧战绩与存量勋章需逐项核实',t=>{
+  let listed=false;
+  const x=oldSchool(t,fourth,(a,id)=>listed&&a===actor&&id===armor[0]),group=()=>x.view().challengeMore[2];
+  const p=x.get(),save=caps=>x.save({...p,inventory:{...p.inventory,caps}});
+  for(let i=0;i<15;i++)x.credit();
+  x.credit({friendChallenge:undefined});x.open();
+  assert.equal(group().ready,false);assert.equal(group().needs[3].eligible,false);
+  assert.throws(()=>x.send({...x.command(group()),ticket:'1'.repeat(32)}),{code:'ACHIEVEMENT_MEDALS'});
+  x.credit();x.credit();x.open();
+  assert.equal(x.count(),16);assert.equal(group().ready,true);
+  const cmd=x.command(group());
+  function rejected(error){
+    const before=x.snapshot();
+    assert.throws(()=>x.send(cmd),error);assert.ok(x.snapshot()===before);
+  }
+  for(const id of [10373,'10373']){
+    save([[id,'旧战甲',0,'Infinity']]);
+    assert.ok(group().owned&&!group().ready&&!group().ticket);
+    rejected({code:'ACHIEVEMENT_TAKEN'});
+  }
+  save([]);listed=true;
+  assert.ok(group().listed&&!group().owned&&!group().ready&&!group().ticket);
+  rejected({code:'ACHIEVEMENT_TAKEN'});listed=false;
+  save(Array(10000).fill(['10000','旧帽']));rejected({code:'ACHIEVEMENT_HATS'});
+  const almostFull=Array(9999).fill(['10000','旧帽']);
+  save(almostFull);
+  x.interrupt(true);rejected(/中途写入失败/);x.interrupt(false);
+  const hit=x.send(cmd);
+  assert.equal(hit.profile.inventory.caps.length,10000);
+  assert.deepEqual(hit.profile.inventory.caps.at(-1),armor);
+  assert.equal(fleaItemDescriptor('caps',armor),null);
+  assert.equal(hit.achievements.orders,3);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_items').n,0);
+  save([]);x.open();
+  assert.ok(!group().ready&&!group().owned&&!group().ticket);
+  assert.deepEqual(group().receipt,hit.receipt);
+  const replay=x.send(cmd);assert.equal(replay.replayed,true);assert.equal(replay.profile.inventory.caps.length,0);
+  assert.throws(()=>x.send({...cmd,requestId:randomUUID()}),{code:'ACHIEVEMENT_TAKEN'});
+});
+
+test('挑战好友四组 · 同时备齐，先换战甲再逆序领取，四张原单重开可查，互换或冒填不发',t=>{
+  const all=[...first,...second,...third,...fourth];
+  const x=oldSchool(t,all),groups=()=>[x.view().challenge,...x.view().challengeMore];
+  for(let i=0;i<16;i++)x.credit();
+  const original=groups().map(g=>x.command(g)),trial=x.view().groups;
+  assert.deepEqual(original.map(c=>c.id),['friends','friends2','friends3','friends4']);
+  assert.equal(new Set(original.map(c=>c.ticket)).size,4);
+  assert.deepEqual(groups().map(g=>g.needs[0].count),[4,8,12,16]);
+  const snapshot=x.snapshot();
+  for(const a of original)for(const b of original)if(a!==b){
+    assert.throws(()=>x.send({...a,ticket:b.ticket}),{code:'ACHIEVEMENT_STALE'});
+  }
+  for(const extra of [{hat:'10373'},{id:'friends5'},{orders:150},{confirmed:false}]){
+    assert.throws(()=>x.send({...original[3],...extra}),{code:'ACHIEVEMENT_FORM'});
+  }
+  assert.equal(x.snapshot(),snapshot);
+  const hat=x.send(original[3]);
+  assert.deepEqual(hat.profile.inventory.caps,[armor]);
+  assert.ok(groups().slice(0,3).every(g=>g.ready&&!g.receipt));
+  assert.equal(hat.achievements.orders,3);assert.equal(hat.achievements.revision,hat.profile.revision);
+  assert.throws(()=>x.send({...original[0],requestId:original[3].requestId}),{code:'ACHIEVEMENT_REUSED'});
+  const receipts=[hat.receipt,x.send(original[2]).receipt];
+  for(const index of [1,0]){
+    assert.throws(()=>x.send(original[index]),{code:'ACHIEVEMENT_STALE'});
+    receipts.push(x.send(x.command(groups()[index])).receipt);
+  }
+  x.open();
+  assert.equal(x.view().orders,453);
+  assert.deepEqual(x.view().groups,trial);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_achievements').n,4);
+  assert.equal(x.one('SELECT count(*) n FROM kunta_items').n,20);
+  assert.deepEqual(x.get().inventory.medals,all);
+  assert.deepEqual(x.get().inventory.caps,[armor]);
+  assert.equal(x.get().inventory.items.length,25);
+  const before=x.snapshot();
+  for(const {action,id,ticket,requestId,confirmed,server,scene} of receipts){
+    const cmd={action,id,ticket,requestId,confirmed,server,scene};
+    const replay=x.send(cmd),group=groups().find(g=>g.id===cmd.id);
+    assert.equal(replay.replayed,true);assert.deepEqual(replay.receipt,group.receipt);
+    assert.equal(replay.achievements.orders,453);
+    assert.throws(()=>x.send({...cmd,requestId:randomUUID()}),{code:'ACHIEVEMENT_TAKEN'});
+  }
+  assert.equal(x.snapshot(),before);
 });
 
 test('挑战好友第二组 · 720 标记局跨四局上限继续累计，旧章不能代替战绩，不要求领取首组',t=>{
@@ -154,7 +240,7 @@ test('挑战好友第二组 · 两组同可领不互串，先兑第二组后须�
   }
   rejected({...fresh,ticket:old.ticket},'ACHIEVEMENT_STALE');
   rejected({...old,ticket:fresh.ticket},'ACHIEVEMENT_STALE');
-  for(const id of ['friends4','friends5','armor'])rejected({...fresh,id},'ACHIEVEMENT_FORM');
+  for(const id of ['friends5','armor'])rejected({...fresh,id},'ACHIEVEMENT_FORM');
   x.save({...p,inventory:{...p.inventory,items:Array(9996).fill(['旧道具','12102',3])}});
   rejected(fresh,'ACHIEVEMENT_BAG');x.save(p);
   const orders=n=>x.run("UPDATE kunta_state SET data=json_set(data,'$.secretOrders',?)",n);

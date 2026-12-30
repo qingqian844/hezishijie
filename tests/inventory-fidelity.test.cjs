@@ -996,8 +996,31 @@ test('柠檬娃娃 · 菠菜的盒帽在八个方向贴合头部，保留五幅�
  }
 });
 
-test('成就达人、暑期活跃星与欢乐圣诞帽 · 三款活动装扮在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
+test('隐卫战甲 · 与英雄套装各用各图，旧数字帽行仍可手选字符串穿戴、卸下',async()=>{
+ for(const id of [10373,'10373']){
+  const caps=[['10372','英雄套装',0,'Infinity','achievement-v1'],[id,'隐卫战甲',0,'Infinity']];
+  const e=setup({caps}),before=JSON.stringify(caps);await settle();
+  assert.equal(e.api.locateHat(['10373']),true);assert.equal(e.requests.length,0);
+  const found=e.nodes.get('#bpList').children.find(v=>v.dataset.inventoryFound==='10373');
+  assert.ok(found.focused);assert.equal(found.children[0].src,'canvas/achievements/10373-0.svg');
+  found.click();await settle();
+  assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/本机示意.*不增加战力/);assert.equal(e.requests.length,0);
+  e.responses.push(true);found.click();await settle();
+  assert.equal(e.requests[0].id,'10373');e.state.outfit.hat='10373';e.requests[0].resolve(true);await settle();
+  const worn=e.nodes.get('#bpList').children.find(v=>v.title?.includes('隐卫战甲'));
+  e.responses.push(true);worn.click();await settle();assert.equal(e.requests[1].id,'default');
+  e.requests[1].resolve(true);await settle();assert.equal(JSON.stringify(caps),before);
+  for(let dir=0;dir<8;dir++){
+   const hat=e.api.describeHat('10373',dir),hero=e.api.describeHat('10372',dir);
+   assert.notEqual(hat.src,hero.src);assert.deepEqual([...hat.headAnchor.source],[62,76]);
+   assert.deepEqual([...hat.headAnchor.target],[...hero.headAnchor.target]);assert.equal(hat.width,60);
+   const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');assert.match(svg,/隐卫战甲盒帽.*本机示意/);
+  }
+ }
+});
+test('成就达人、暑期活跃星与欢乐圣诞帽 · 四款活动装扮在八个方向贴合头部，保留五幅本地视图和原始编号',async()=>{
  for(const [id,name,folder,source] of [['10372','英雄套装','achievements','achievement-v1'],
+  ['10373','隐卫战甲','achievements','achievement-v1'],
   ['10371','活跃星套装','summer-stars','summer-stars-v1'],
   ['10357','欢乐圣诞帽','station-tree','station-tree-v1']]){
   const e=setup({caps:[[id,name,0,'Infinity',source]]},{hat:'default'},true);

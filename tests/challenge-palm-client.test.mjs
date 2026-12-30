@@ -70,7 +70,7 @@ test('不要求先领前两组，依次达标、乱序手动领，第二位数�
   assert.equal(x.read().wall.worn,action==='佩戴'?medal(10):'');
  }
  const v=x.get().achievements;
- assert.deepEqual([v.challenge,...v.challengeMore].map(r=>[r.ready,r.needs[0].count]),[[false,4],[false,8],[true,12]]);
+ assert.deepEqual([v.challenge,...v.challengeMore].map(r=>[r.ready,r.needs[0].count]),[[false,4],[false,8],[true,12],[false,12]]);
  w.btn('成就达人').click();assert.equal(w.messages[0].destination,'friend-collect3');
 });
 
@@ -136,7 +136,7 @@ test('背包不足不误报领取，旧版两组可正常切换。四枚徽章�
  d.profile.inventory.medals=[];await w.reply(d);
  assert.match(w.byId('hint').textContent,/仅有前两组/);assert.ok(!w.btn('第 3 组'));w.btn('第 2 组').click();
  assert.ok(w.btn('领取百战不跆勋章'));
- const old=third(x),v=x.get();v.achievements.challengeMore.pop();v.profile.inventory.medals=[];await old.reply(v);
+ const old=third(x),v=x.get();v.achievements.challengeMore.splice(1);v.profile.inventory.medals=[];await old.reply(v);
  assert.match(old.el('status').textContent,/仅有前两组/);old.press('查看挑战好友第二组组合');
  assert.ok(old.find('好战之徒 · 去领章'));assert.ok(!old.find('查看挑战好友第三组组合'));
  names.forEach((name,i)=>{
