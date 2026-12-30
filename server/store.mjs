@@ -292,7 +292,12 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if('sound' in patch){if(typeof patch.sound!=='boolean')throw new ApiError(400,'INVALID_SOUND','声音设置必须是布尔值');p.sound=patch.sound;}
       if('spirit' in patch){if(patch.spirit!==null&&(typeof patch.spirit!=='string'||!SPIRIT_BY_ID.has(patch.spirit)))throw new ApiError(400,'INVALID_SPIRIT','请选择支持的精灵');const owned=patch.spirit===null?null:p.inventory.spirits.find(item=>item.id===patch.spirit&&item.instanceId===p.spiritInstance&&item.location!=='storage'&&item.location!=='expedition')||p.inventory.spirits.find(item=>item.id===patch.spirit&&item.location!=='storage'&&item.location!=='expedition');if(patch.spirit!==null&&!owned)throw new ApiError(403,'SPIRIT_NOT_OWNED','请先将这只精灵放入随身背包');p.spirit=patch.spirit;p.spiritInstance=owned?.instanceId||null;}
       if('outfit' in patch){const outfit=patch.outfit;if(!outfit||typeof outfit!=='object'||Array.isArray(outfit)||Object.keys(outfit).some(k=>k!=='hat')||typeof outfit.hat!=='string')throw new ApiError(400,'INVALID_OUTFIT','装扮格式无效');
-        if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat)&&!legacyClubScarf(p.inventory.caps,outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
+        // Some old inventories stored the two chef hats as numbers. Keep the
+        // original rows intact and only recognise them in the hat compartment.
+        const legacyChefHat=(outfit.hat==='10318'||outfit.hat==='10319')&&
+          p.inventory.caps.some(row=>Array.isArray(row)&&row[0]===Number(outfit.hat));
+        if(outfit.hat!=='default' && ![...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat)&&
+           !legacyChefHat&&!legacyClubScarf(p.inventory.caps,outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');
         if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
         if(isMiddleCar(outfit.hat)&&(!hasMiddleLicense(p)||!vehicleRow(p,outfit.hat)))throw new ApiError(403,'ROAD_LICENSE','请先在赛车场舞台考取中级驾照，再驾驶这辆车。');
         if(transportRule(outfit.hat,p)&&!remainingPower(vehicleRow(p,outfit.hat)))throw new ApiError(409,'CAR_BATTERY_EMPTY','你的小车没电了！请到火焰山的电霸充电机充电。');

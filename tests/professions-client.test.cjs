@@ -448,6 +448,138 @@ test('第九步可滚动到；重温全部四十道选材练习有图有字，�
   assert.equal(e.requests.length,2);assert.equal(e.profile.coins,3000);
 });
 
+test('厨师帽 · 从勋章回到有进行中课程的账号，优先恢复学习，不自动交卷或领帽',async()=>{
+  const catalog=(await import('../server/profession-catalog.mjs')).professionCatalog(),e=setup(catalog);
+  const opening=e.api.open('chef-hats');await settle();e.requests[0].resolve(catalog);await settle();
+  e.ack(e.requests[1],{...e.state,hats:[{id:'10318',status:'locked'}],
+    active:{id:'active-class',courseId:'chef-food',lesson:0,startedAt:100000,readyAt:108000,ready:false}});
+  await opening;assert.equal(e.get('.prof-title-ribbon').textContent,'为何要吃饭');
+  assert.equal(e.get('.prof-rack'),null);assert.equal(e.requests.length,2);
+});
+function kitchenShelf(e){
+  label(e,'妙手小厨师').click();label(e,'查看妙手小厨师职业帽').click();
+}
+function stitch(e,names=['面团']){
+  for(const name of names)label(e,'选'+name).click();
+  label(e,'核对选材').click();
+  for(const side of ['左','中','右'])label(e,'拼入'+side+'片').click();
+}
+async function chefModel(status='ready',name='小帮工'){
+  const catalog=(await import('../server/profession-catalog.mjs')).professionCatalog(),e=setup(catalog);
+  const hat=catalog.hats.find(h=>h.name===name);
+  const state={...changed(e.state,hat.courseId,{completed:status==='locked'?0:catalog.courses.find(c=>c.id===hat.courseId).total}),
+    hats:[{id:hat.id,status}]};
+  if(status==='owned')e.profile.inventory.caps.push([Number(hat.id),name]);
+  await e.load(state);kitchenShelf(e);label(e,(status==='ready'?'手工打造':'试拼帽样 · ')+name).click();
+  return {e,hat,state};
+}
+test('厨师帽 · 从真实课程到职业勋章，再从工坊领同一顶帽。选错、拼错和取消不耗物，去背包只定位',async t=>{
+  const {createStore}=await import('../server/store.mjs');
+  const catalog=(await import('../server/profession-catalog.mjs')).professionCatalog();
+  let now=Date.parse('2013-01-01T09:00:00+08:00');
+  const store=createStore({filename:':memory:',now:()=>now,accountNumber:()=> '7123499'});t.after(()=>store.close());
+  const {account}=store.createUser({name:'奶糖',passwordHash:'scrypt$test-only-sewing'});
+  const act=b=>store.professionAction(account,b);
+  for(let i=0;i<10;i++){
+    const {session}=act({action:'start',courseId:'chef-food'});now+=180000;
+    act({action:'finish',sessionId:session.id});
+  }
+  const initial=store.getProfessions(account),e=setup(catalog),seen=[];
+  e.switchUser(initial.profile);
+  e.context.BoxGame={openMedals:id=>seen.push(id)};
+  const bag=e.document.createElement('button');bag.id='backpack';bag.addEventListener('click',()=>seen.push('bag'));e.document.body.append(bag);
+  e.context.BoxInventory={locateHat:ids=>seen.push(...ids),materialPicture:(id,name)=>{
+    const tile=e.document.createElement('span');tile.className='ingredient-'+id;return tile;
+  }};
+  await e.load(initial.professions);label(e,'妙手小厨师').click();label(e,'查看厨师职业勋章').click();
+  assert.deepEqual(seen,['career']);assert.equal(e.api.visible,false);
+  const arrival=e.api.open('chef-hats');await settle();e.ack(e.requests.at(-1),initial.professions);await arrival;
+  assert.ok(e.get('.prof-rack'));assert.ok(label(e,'领取小帮工'));
+  const open=label(e,'手工打造小帮工');open.click();open.click();
+  assert.ok(e.get('.ingredient-71000030'));assert.ok(label(e,'核对选材').disabled);
+  label(e,'选夸奖').click();assert.match(e.get('.prof-atelier-tip').textContent,/伙伴学厨/);
+  label(e,'选盐').click();label(e,'核对选材').click();assert.match(e.get('.prof-atelier-tip').textContent,/面团/);
+  label(e,'选盐').click();label(e,'选面团').click();label(e,'核对选材').click();
+  assert.equal(e.get('.prof-fabric').style.backgroundSize,'300% 100%');
+  label(e,'拼入右片').click();assert.match(e.get('.prof-atelier-tip').textContent,/先找左片/);
+  label(e,'拼入左片').click();assert.ok(label(e,'拼入左片').disabled);
+  label(e,'拼入中片').click();label(e,'拼入右片').click();
+  label(e,'再想想').click();assert.ok(e.requests.every(r=>!r.options.method));
+  label(e,'手工打造小帮工').click();stitch(e);
+  const yes=label(e,'确认免费领取');yes.click();yes.click();
+  const cmd=e.requests.at(-1),body=structuredClone(cmd.options.body);
+  assert.equal(e.requests.filter(r=>r.options.method==='POST').length,1);
+  assert.deepEqual(body,{action:'craftChefHat',owner:account,hatId:'10318',materials:['71000030'],parts:['left','center','right'],confirmed:true});
+  const data=act(body);cmd.resolve(data);await settle();
+  assert.equal(label(e,'确认免费领取'),undefined);assert.equal(e.profile.inventory.caps.at(-1)[0],'10318');
+  assert.deepEqual(e.profile.inventory.items,initial.profile.inventory.items);assert.equal(e.profile.coins,initial.profile.coins);
+  label(e,'去背包找帽子').click();await settle();
+  assert.deepEqual(seen,['career','bag','10318']);assert.deepEqual(e.profile.outfit,initial.profile.outfit);
+});
+test('厨师帽 · 小小厨师帽先做也行，四料任意顺序，掉线后只核原单，旧回复不覆盖当前余额',async()=>{
+  const {e,hat,state}=await chefModel('ready','小小厨师帽');
+  label(e,'选香油').click();label(e,'核对选材').click();assert.match(e.get('.prof-atelier-tip').textContent,/还少 3 种/);
+  stitch(e,['盐','面团','鲫鱼']);
+  assert.equal(e.get('.prof-fabric').style.backgroundSize,'1500% 100%');
+  label(e,'确认免费领取').click();const write=e.requests.at(-1);
+  assert.deepEqual([...write.options.body.materials],['71000032','71000031','71000030','71000033']);
+  write.reject(Error('掉线'));await settle();assert.ok(label(e,'核对原单'));
+  label(e,'返回帽架').click();assert.equal(label(e,'领取小小厨师帽'),undefined);
+  label(e,'核对小小厨师帽原单').click();const check=e.requests.at(-1);
+  assert.deepEqual({...check.options.body},{action:'checkChefHat',owner:'REAL-1',hatId:'10319'});
+  const owned={...state,hats:[{id:hat.id,status:'owned'}]};
+  const profile={...e.profile,inventory:{items:[],caps:[[hat.id,hat.name,0,'Infinity','career-v1']]},revision:1};
+  e.switchUser({...profile,coins:9000,revision:2});
+  e.ack(check,owned,{hat,profile,replayed:true,receiptId:require('node:crypto').randomUUID()});await settle();
+  assert.equal(e.profile.coins,9000);assert.match(e.get('.prof-atelier-tip').textContent,/核对原领取记录/);
+  assert.equal(e.requests.filter(r=>r.options.body?.action==='craftChefHat').length,1);
+});
+test('厨师帽 · 旧帽、旧赠礼、寄售和未毕业可以试拼，无法补发，满包也拦截',async()=>{
+  for(const state of ['owned','claimed','reserved','locked']){
+    const {e}=await chefModel(state);stitch(e);
+    assert.equal(label(e,'确认免费领取'),undefined);
+    assert.equal(!!label(e,'去背包找帽子'),state==='owned');
+    if(state==='locked'){label(e,'继续学习').click();assert.equal(e.get('.prof-title-ribbon').textContent,'为何要吃饭');}
+    assert.equal(e.requests.length,2);
+  }
+  const {e}=await chefModel();e.profile.inventory.caps=Array(10000).fill(['other','旧帽']);stitch(e);
+  assert.ok(label(e,'确认免费领取').disabled);assert.match(e.get('.prof-atelier-tip').textContent,/背包已满/);
+});
+test('厨师帽 · 错帽、冒用他号或没有实物的首单只能核对，查无不代发',async()=>{
+  for(const problem of ['id','owner','bag','received']){
+    const {e,hat,state}=await chefModel();stitch(e);label(e,'确认免费领取').click();
+    const p={...e.profile,revision:1,inventory:{caps:[[hat.id,hat.name,0,'Infinity','career-v1']],items:[]}};
+    if(problem==='bag')p.inventory.caps=[];
+    if(problem==='owner')p.account='another';
+    const issued={...state,hats:[{id:hat.id,status:'owned'}]};
+    e.ack(e.requests.at(-1),issued,{hat:problem==='id'?{...hat,id:'10319'}:hat,profile:p,replayed:false,
+       receiptId:problem==='received'?'bad':require('node:crypto').randomUUID()});await settle();
+    assert.equal(e.profile.revision,0);label(e,'核对原单').click();
+    e.requests.at(-1).reject(Object.assign(Error('尚未领帽'),{status:409,code:'CHEF_HAT_MISSING'}));await settle();
+    assert.match(e.get('.prof-atelier-tip').textContent,/没有查到/);assert.equal(e.requests.length,4);
+    label(e,'重读帽架').click();await settle();const refresh=e.requests.at(-1);
+    assert.equal(refresh.url,'/api/professions');e.ack(refresh,state);await settle();
+    assert.ok(label(e,'领取小帮工'));assert.equal(e.requests.length,5);
+  }
+});
+test('厨师帽 · 关窗或切场后的迟到回复不重开、换站可查原单，换号不见他人请求',async()=>{
+  for(const switched of [false,true]){
+    const {e,hat,state}=await chefModel();stitch(e);label(e,'确认免费领取').click();const first=e.requests.at(-1);
+    e.scene();assert.equal(e.api.visible,false);
+    const p={...e.profile,server:2,scene:'town',account:switched?'REAL-2':'REAL-1'};
+    e.switchUser(p);
+    const again=e.api.open('chef-hats');await settle();
+    const next={...state,owner:{...state.owner,account:p.account}};
+    e.ack(e.requests.at(-1),next);await again;
+    e.ack(first,state,{hat,replayed:true,alreadyOwned:true});await settle();
+    assert.ok(e.get('.prof-rack'));assert.equal(!!label(e,'核对小帮工原单'),!switched);
+    if(switched)continue;
+    label(e,'核对小帮工原单').click();assert.equal(e.requests.at(-1).options.body.action,'checkChefHat');
+    e.ack(e.requests.at(-1),{...next,hats:[{id:hat.id,status:'claimed'}]},{hat,profile:p,replayed:true,alreadyOwned:true});await settle();
+    assert.match(e.get('.prof-atelier-tip').textContent,/旧帽或赠礼/);assert.equal(label(e,'去背包找帽子'),undefined);
+  }
+});
+
 test('职业帽衣架：主动查看与领取、服务器确认、重复点击与换号保护，未完成提示具体课程',async()=>{
   const {professionCatalog}=await import('../server/profession-catalog.mjs'),cat=professionCatalog(),e=setup(cat);
   const state={...changed(e.state,'chef-food',{completed:10}),hats:[

@@ -323,3 +323,54 @@
 #professionsLayer .prof-book-tools .prof-book-save{background:linear-gradient(#daf175,#99cf46);color:#37561c;border-color:#79a138;box-shadow:inset 0 2px #feffc3,0 3px #5f872d}
 .prof-book-stamp{display:block;text-align:center;min-width:151px;border:3px double #b74432;border-radius:14px;color:#b74432;font:bold 21px/38px "Microsoft YaHei",sans-serif;transform:rotate(-3deg)}
 .prof-book-nav{height:65px;justify-content:space-around;font-size:16px}
+/* Local chef hat workshop. Both paths lead to the same profession hat. */
+#professionsLayer .prof-cook-medals{position:absolute;bottom:7px;left:22px;height:42px}
+.prof-cook-rack .prof-hat{width:310px;height:248px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;
+ grid-template-rows:101px 34px 32px 45px;align-items:center}
+.prof-cook-rack .prof-hat-picture,.prof-cook-rack .prof-hat-name,.prof-cook-rack .prof-hat-requirement{grid-column:1/-1}
+.prof-cook-rack .prof-hat-status{font-size:15px;margin:0;line-height:22px}
+#professionsLayer .prof-cook-rack .prof-hat button{min-width:0;width:100%;margin:0;height:43px;padding:0 3px;font-size:16px!important;touch-action:manipulation}
+#professionsLayer .prof-atelier-launch,#professionsLayer .prof-atelier-nav button{
+ background:linear-gradient(#82dcec,#28a9c7);border:2px solid #177696;color:#15435c;
+ box-shadow:inset 0 2px #c6f9ff,0 3px #166482;border-radius:14px;font:bold 17px "Microsoft YaHei",sans-serif}
+.prof-atelier-panel{width:818px;height:510px;padding:42px 20px 10px;text-align:center;background:linear-gradient(#ffe5a4,#ffdb88)}
+#professionsLayer .prof-atelier-panel .prof-close{width:42px;height:42px}
+.prof-atelier{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;height:312px}
+.prof-pattern,.prof-cuttable{padding:10px 15px;border:3px solid #bb8348;border-radius:18px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px #b67a39}
+.prof-pattern{color:#fff8d2;background:repeating-linear-gradient(135deg,#ffffff10 0 2px,transparent 2px 7px),#237a7c;
+ border-color:#15575a;box-shadow:inset 0 0 0 4px #5bafaa,0 3px #15575a}
+.prof-atelier h3,.prof-atelier p,.prof-atelier-foot,.prof-atelier-tip{margin:0}
+.prof-atelier h3{font-size:22px;line-height:29px}
+.prof-pattern strong{font-size:16px}
+.prof-pattern p{margin-top:7px;font-size:14px}
+.prof-atelier-model{height:164px;width:195px;margin:16px 0;display:flex;filter:drop-shadow(0 5px 3px #162b3e6b)}
+.prof-fabric{display:block;background-repeat:no-repeat;height:100%;flex:1}
+.prof-fabric[data-guide]{opacity:.26}
+.prof-fabric[data-guide=next]{opacity:.52;outline:3px dashed #ffdf60;outline-offset:-2px}
+.prof-cuttable{background:#fff7db;color:#643811}
+.prof-cuttable h3{color:#a74621}
+.prof-cuttable p{white-space:pre-line;font-size:16px;line-height:22px;margin:5px auto 8px}
+.prof-basket,.prof-pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 10px;width:100%}
+#professionsLayer .prof-basket button,#professionsLayer .prof-pieces button{position:relative;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:95px;
+ background:linear-gradient(#fff,#ffedb0);border:2px solid #dd9e59;border-radius:14px;box-shadow:0 2px #ac6c37;padding:2px 4px;touch-action:manipulation}
+.prof-basket .inventory-icon,.prof-basket .inventory-atlas-window{display:block;width:50px;height:50px}
+.prof-basket b{font-size:16px;line-height:20px}
+.prof-basket small,.prof-pieces small{font:14px/17px "Microsoft YaHei",sans-serif}
+#professionsLayer .prof-basket .prof-atelier-sample[aria-pressed=true]{background:#e7ffae;border-color:#558127;box-shadow:0 2px #598338}
+.prof-atelier-sample[aria-pressed=true]:after{position:absolute;right:5px;top:5px;content:"✓";width:24px;
+ font:bold 17px/24px Arial;color:white;background:#377c39;border-radius:50%}
+#professionsLayer .prof-basket .prof-atelier-compare,#professionsLayer .prof-atelier-nav .prof-atelier-confirm{
+ background:linear-gradient(#d6ff83,#89c735);color:#2a5216;font-size:18px;font-weight:bold;
+ border:2px solid #679426;box-shadow:inset 0 2px #f9ffd3,0 3px #40681e}
+#professionsLayer .prof-pieces button{height:192px;background:linear-gradient(#fff3b3,#ecc178);gap:7px}
+.prof-atelier-piece .prof-fabric{width:56px;height:141px;flex:none;filter:drop-shadow(0 3px 1px #814e2640)}
+#professionsLayer .prof-pieces button:disabled{opacity:.55;background:#c1df8a}
+.prof-atelier-final{margin-top:20px;padding:10px 25px;background:#e8f6c3;border:2px dashed #9bb341;
+ color:#426423;font-size:20px;border-radius:12px}
+.prof-atelier-tip{display:flex;align-items:center;justify-content:center;height:46px;line-height:21px;
+ color:#703b18;font-size:16px;font-weight:700}
+.prof-atelier-nav{height:55px;display:flex;align-items:center;justify-content:center;gap:18px}
+#professionsLayer .prof-atelier-nav button{height:45px;min-width:145px;touch-action:manipulation;padding:0 20px}
+.prof-atelier-foot{color:#754624;font-size:14px;line-height:28px}

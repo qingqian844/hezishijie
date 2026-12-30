@@ -218,7 +218,7 @@
   function notify(text,error=false){notice=String(text||'');noticeError=error;signature='';render();}
   async function loadCatalog(){if(catalog)return catalog;if(!catalogTask)catalogTask=root.BoxAPI.request('/api/professions/catalog',{adoptProfile:false}).then(data=>{if(!Array.isArray(data.professions)||!Array.isArray(data.courses))throw Error('职业资料暂时无法读取');catalog=data;return data;}).catch(error=>{catalogTask=null;throw error;});return catalogTask;}
   async function refresh(){
-    if(busy||mode==='chefBook'&&chefDesk?.pending||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
+    if(busy||mode==='chefBook'&&chefDesk?.pending||mode==='chefHat'&&hatDesk?.pending||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
     const task={token,promise:null};task.promise=(async()=>{try{await loadCatalog();const data=await root.BoxAPI.request('/api/professions',{adoptProfile:false});if(token===version&&account===ownIdentity())accept(data);return data;}catch(error){if(token===version)notify(error.message||'职业读取失败',true);return null;}finally{if(readTask===task)readTask=null;}})();readTask=task;return task.promise;
   }
   async function action(action,body={}){
@@ -321,7 +321,7 @@
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
   function hide(){
-    chefDesk=null;resetStatus();statusFrom='';readReset=0;
+    chefDesk=hatDesk=null;resetStatus();statusFrom='';readReset=0;
     loading?.cancel();loading=null;if(!state)initTask=null;
     closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){
@@ -387,6 +387,10 @@
     if(active&&course(active.courseId)){
       selectedCourse=active.courseId;selectedCareer=course(selectedCourse).professionId;practicePage=practiceLast=null;
       mode='course';signature='';render();tick();
+    }else if(careerId==='chef-hats'&&mode==='overview'&&career('chef')&&careerState('chef')){
+      const row=career('chef'),card=panel.querySelectorAll('.prof-card')[catalog.professions.indexOf(row)];
+      if(card&&!card.disabled)await openCareer(row,card);
+      if(open&&panel===opening&&mode==='career'&&selectedCareer==='chef'&&state.hats&&careerHats(row).length)backToRack();
     }else if(careerId&&mode==='overview'&&career(careerId)?.courses?.length){
       const row=career(careerId),card=panel.querySelectorAll('.prof-card')[catalog.professions.indexOf(row)];
       if(card&&!card.disabled)await openCareer(row,card);
@@ -591,9 +595,11 @@
   }
   function render(){
     if(open&&mode==='chefBook'&&chefDesk?.context!==chefContext()){hide();return;}
+    if(open&&mode==='chefHat'&&hatDesk?.context!==hatContext()){hide();return;}
     if(!open||!panel)return;const next=JSON.stringify([mode,statusPage,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
     const oldFocus=document.activeElement?.getAttribute?.('aria-label');closeFilm();panel.replaceChildren();panel.className='prof-panel'+(mode==='course'?' prof-course-panel':'');
     if(mode==='chefBook'){renderChefBook(oldFocus);return;}
+    if(mode==='chefHat'){renderChefHat(oldFocus);return;}
     if(mode==='status'&&state&&catalog){
       if(state.vitality&&state.citizen)renderStatus();
       else panel.append(make('p','prof-loading','请更新职业资料。'),footer('关闭','关闭公民状态',closeStatus));
@@ -666,9 +672,215 @@
   function careerHats(row){
     return (catalog.hats||[]).filter(hat=>row.courses.includes(hat.courseId));
   }
+  // Box News 98 identifies these hats. The matching and three-piece
+  // puzzles use samples, without reserving any items in the player's bag.
+  const chefHatIds=['10318','10319'],pendingHats=new Set();
+  const swatches=[
+    ['71000033','鲫鱼','第 8、9 步'],['71000030','面团','第 1、2 步'],['71000034','夸奖','伙伴学厨'],
+    ['71000031','盐','第 3、4 步'],['71000032','香油','第 6、7 步']
+  ];
+  const pieces=['left','center','right'],edges=['左','中','右'];
+  const hatContext=()=>{
+    const p=root.BoxAPI?.getProfile?.()||profile;
+    return JSON.stringify([chefContext(),p.visitOwner||'',p.visitTeamId??null]);
+  };
+  const hatState=(id,view=state)=>view?.hats?.find(row=>row.id===id)?.status;
+  const hasChefHat=(p,id)=>p?.inventory?.caps?.some(row=>Array.isArray(row)&&String(row[0])===id);
+  const chefHatKey=id=>'box:chef-hat:'+ownIdentity()+':'+id;
+  let hatDesk=null;
+  function awaitingHat(id){
+    const key=chefHatKey(id);
+    if(pendingHats.has(key))return true;
+    try{return root.sessionStorage?.getItem(key)==='pending';}catch{return false;}
+  }
+  function markHat(id,pending){
+    const key=chefHatKey(id);
+    if(pending)pendingHats.add(key);else pendingHats.delete(key);
+    try{root.sessionStorage?.setItem(key,pending?'pending':'');}catch{}
+  }
+  function locateChefHat(id){
+    const context=hatContext(),find=()=>chefHatIds.includes(id)&&hatContext()===context&&hasChefHat(root.BoxAPI?.getProfile?.(),id);
+    if(!find())return;
+    hide();document.querySelector('#backpack')?.click();
+    Promise.resolve().then(()=>{if(find()&&!open)root.BoxInventory?.locateHat?.([id]);});
+  }
+  function backToRack(){
+    hatDesk=null;selectedCareer='chef';selectedCourse='';clearReceipt();notice='';mode='rack';chefRedraw();
+    panel?.querySelector('.prof-atelier-launch')?.focus();
+  }
+  function launchWorkshop(card,hat,checking){
+    const context=hatContext(),play=hatState(hat.id)==='ready';
+    const launch=button('prof-atelier-launch',checking?'核对'+hat.name+'原单':(play?'手工打造':'试拼帽样 · ')+hat.name,()=>{
+      if(!open||busy||mode!=='rack'||selectedCareer!=='chef'||!panel?.contains(launch)||
+         context!==hatContext()||state.owner?.account!==ownIdentity()||state.active)return;
+      clearReceipt();notice='';mode='chefHat';
+      hatDesk={hat,context,phase:awaitingHat(hat.id)?'check':'pick',chosen:[],sewn:[],message:'',pending:false};
+      chefRedraw();
+      if(checking&&hatDesk?.phase==='check')saveChefHat(hatDesk,true);
+    });
+    launch.textContent=checking?'核对原单':play?'手工打造':'试拼帽样';
+    launch.disabled=busy||!!state.active;card.append(launch);
+  }
+  function materialsFor(id){
+    return id==='10318'?['71000030']:['71000030','71000031','71000032','71000033'];
+  }
+  const matched=(expected,got)=>got.length===expected.length&&expected.every(id=>got.includes(id));
+  function hatReply(data,desk,check,before){
+    const {hat:h,profile:p,professions:v,receiptId,alreadyOwned,replayed}=data||{},hat=desk.hat;
+    const current=root.BoxAPI.getProfile(),status=hatState(hat.id,v);
+    if(h?.id!==hat.id||h.name!==hat.name||h.courseId!==hat.courseId||v?.owner?.account!==ownIdentity()||
+       p?.account!==ownIdentity()||p.server!==current.server||p.scene!==current.scene||!Array.isArray(v.careers)||!Number.isSafeInteger(data.serverTime)||
+       !Array.isArray(p.inventory?.caps)||!Number.isSafeInteger(p.revision)||typeof replayed!=='boolean'||
+       !['owned','claimed','reserved'].includes(status)||(status==='owned')!==hasChefHat(p,hat.id))return false;
+    const receipt=typeof receiptId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(receiptId);
+    if(replayed)return alreadyOwned===true?receiptId===undefined:receipt&&alreadyOwned===undefined;
+    return !check&&receipt&&alreadyOwned===undefined&&status==='owned'&&p.revision>before&&
+      String(p.outfit?.hat)!==hat.id&&
+      JSON.stringify(p.inventory.caps.at(-1))===JSON.stringify([hat.id,hat.name,0,'Infinity','career-v1']);
+  }
+  async function saveChefHat(desk,check){
+    if(!open||busy||mode!=='chefHat'||hatDesk!==desk||desk.pending||hatContext()!==desk.context)return;
+    const {hat,chosen,sewn}=desk,id=hat.id,owner=ownIdentity(),before=profile.revision;
+    if(check?desk.phase!=='check'||!awaitingHat(id):
+       desk.phase!=='confirm'||hatState(id)!=='ready'||awaitingHat(id)||!matched(materialsFor(id),chosen)||
+       sewn.length!==3||pieces.some((part,i)=>sewn[i]!==part))return;
+    const body=check?{action:'checkChefHat',owner,hatId:id}:
+      {action:'craftChefHat',owner,hatId:id,materials:chosen.slice(),parts:sewn.slice(),confirmed:true};
+    const token=++version,live=()=>open&&mode==='chefHat'&&desk===hatDesk&&token===version&&hatContext()===desk.context;
+    if(!check)markHat(id,true);
+    desk.pending=true;desk.message=check?'正在查原领取记录…':'正在核对课程和帽样…';chefRedraw();
+    try{
+      const data=await root.BoxAPI.request('/api/professions/action',{method:'POST',body,adoptProfile:false});
+      if(!live())return;
+      if(!hatReply(data,desk,check,before))throw Error('领取记录未能核实。');
+      desk.phase='result';desk.replayed=data.replayed;
+      desk.message=data.replayed?(data.alreadyOwned?'已有旧帽或赠礼记录，本次未再发放。':'已核对原领取记录，本次未再发放。'):
+        hat.name+'已放入盒帽背包，尚未佩戴。';
+      markHat(id,false);accept(data);
+    }catch(e){
+      if(!live())return;
+      const missing=check&&e.code==='CHEF_HAT_MISSING';
+      if(missing||e.code==='UNKNOWN_FIELD'||!check&&e.status>=400&&e.status<500){
+        markHat(id,false);desk.phase='failed';
+        desk.message=missing?'没有查到领取记录。请重读帽架，再自行决定是否领取。':
+          e.code==='BAG_FULL'?'盒帽背包已满，请整理后再来。':e.code==='UNKNOWN_FIELD'?'工坊暂不可用。帽架仍有原领取入口。':
+          e.message||'请重读课程和职业帽状态。';
+      }else{
+        desk.phase='check';desk.message='尚未核实，核对原单只查询，不会再次领取。';
+      }
+    }finally{if(live()){desk.pending=false;chefRedraw();}}
+  }
+
+  function renderChefHat(oldFocus){
+    const desk=hatDesk,{hat,chosen,sewn,phase,pending}=desk,id=hat.id,helper=id==='10318',status=hatState(id);
+    const target=materialsFor(id),required=course(hat.courseId),mastered=progress(hat.courseId)?.completed||0;
+    const owned=hasChefHat(profile,id);
+    function control(cls,label,fn,disabled=false){
+      const btn=button('prof-atelier-'+cls,label,()=>{
+        if(btn.disabled||busy||!open||mode!=='chefHat'||hatDesk!==desk||desk.pending||
+           desk.context!==hatContext()||!panel?.contains(btn))return;
+        desk.message='';fn();if(hatDesk===desk&&open&&mode==='chefHat')chefRedraw();
+      });
+      btn.disabled=pending||disabled;btn.textContent=label;return btn;
+    }
+    // Front still for 10318, first of the five frames for 10319.
+    function patch(index){
+      const cell=make('span','prof-fabric'),columns=helper?3:15;
+      cell.setAttribute('aria-hidden','true');
+      Object.assign(cell.style,{backgroundImage:helper?'url("canvas/mall/assets/wear/custom/10318/s.png")':'url("assets/wear/video/10319.svg")',
+        backgroundSize:(columns*100)+'% 100%',backgroundPosition:(index*100/(columns-1))+'% 50%'});
+      return cell;
+    }
+    const board=make('div','prof-atelier'),sample=make('section','prof-pattern'),form=make('section','prof-cuttable');
+    const tip=make('p','prof-atelier-tip'),nav=make('div','prof-atelier-nav'),art=make('div','prof-atelier-model');
+    panel.className+=' prof-atelier-panel';panel.setAttribute('aria-label','厨师帽工坊');
+    const close=button('prof-close','关闭厨师帽工坊',()=>{if(desk===hatDesk&&panel?.contains(close))hide();});
+    for(let i=0;i<3;i++){
+      const part=patch(i);
+      if(phase==='sew'&&i>=sewn.length)part.dataset.guide=i===sewn.length?'next':'later';
+      art.append(part);
+    }
+    sample.append(make('h3','',hat.name),art,make('strong','','《'+required.title+'》 '+mastered+' / '+totalFor(required)),
+      make('p','',owned?'已有这顶帽子，可试拼。':status==='claimed'?'已有领取或赠礼记录。':
+        status==='reserved'?'同款帽子正在市场托管。':status==='ready'?'课程已完成，可以领帽。':'尚未学完，可先试拼。'));
+    const heading=(title,help)=>form.append(make('h3','',title),make('p','',help));
+    let hint='',primary=null;
+    if(phase==='pick'){
+      heading('1　辨认材料　'+chosen.length+' / '+target.length,helper?
+        '找出第 1、2 步都能得到的那一种材料。':'选齐课程里的四种材料，伙伴互动送的那样要留在篮子里。');
+      const basket=make('div','prof-basket');
+      for(const [key,name,source] of swatches){
+        const selected=chosen.includes(key);
+        const tile=control('sample','选'+name,()=>{
+          if(key==='71000034'){desk.message='夸奖来自伙伴学厨，不能用来拼帽样。';return;}
+          if(selected)chosen.splice(chosen.indexOf(key),1);else chosen.push(key);
+          desk.message=name+(selected?'已放回。':'已选中。再点一次可放回。');
+        });
+        tile.setAttribute('aria-pressed',String(selected));
+        const image=root.BoxInventory?.materialPicture?.(key,name);
+        tile.replaceChildren();if(image)tile.append(image);
+        tile.append(make('b','',name),make('small','',source));basket.append(tile);
+      }
+      basket.append(control('compare','核对选材',()=>{
+        if(!matched(target,chosen)){
+          desk.message=helper?'只选一种。面团来自第 1、2 步，其他材料先放回。':'还少 '+(target.length-chosen.length)+' 种课堂材料，再看看。';return;
+        }
+        desk.phase='sew';
+      },!chosen.length));
+      form.append(basket);hint='这是本机选材练习，使用图样，不消耗背包实物。';
+    }else if(phase==='sew'){
+      heading('2　拼帽样　'+sewn.length+' / 3','按左、中、右依次拼，观察虚线框里的轮廓。');
+      const tray=make('div','prof-pieces');
+      const order=helper?[2,0,1]:[1,2,0];
+      for(const i of order){
+        const used=i<sewn.length;
+        const piece=control('piece','拼入'+edges[i]+'片',()=>{
+          if(i!==sewn.length){desk.message='先找'+edges[sewn.length]+'片。试试第 '+(order.indexOf(sewn.length)+1)+' 块帽样。';return;}
+          sewn.push(pieces[i]);if(sewn.length===3)desk.phase='confirm';
+        },used);
+        piece.replaceChildren(patch(i),make('small','',used?'已拼好':'第 '+(order.indexOf(i)+1)+' 块'));
+        tray.append(piece);
+      }
+      form.append(tray);hint='下一片是'+edges[sewn.length]+'片。选错可继续，不扣材料或活力。';
+    }else if(phase==='check'){
+      heading('核对领帽记录','这顶帽子有一笔领取尚未核实。换站后也能用本人账号核对。');
+      primary=control('confirm','核对原单',()=>saveChefHat(desk,true));
+    }else if(phase==='failed'){
+      heading('暂未确认领取','重读课程与帽架后，再按最新状态操作。');
+      primary=control('confirm','重读帽架',()=>{backToRack();refresh();});
+    }else{
+      heading(phase==='result'?(desk.replayed?'已核对记录':'领帽成功'):'3　帽样拼好了',phase==='result'?
+        (owned?'去背包点这顶帽子。戴好后，伙伴可以点你学厨。':'该帽当前不在盒帽背包里。查看原记录不会补发。'):
+        '选材　'+chosen.map(k=>swatches.find(row=>row[0]===k)[1]).join('、')+'\n帽片　左、中、右');
+      const canClaim=phase==='confirm'&&status==='ready'&&!owned;
+      if(canClaim){
+        form.append(make('strong','prof-atelier-final','领取'+hat.name+'？'));
+        const full=profile.inventory?.caps?.length>=10000;
+        primary=control('confirm','确认免费领取',()=>saveChefHat(desk,false),full);
+        hint=full?'盒帽背包已满，请先整理。':'与原免费领取共用一次机会。不扣材料或钱，不自动戴，不可转卖。';
+      }else if(owned)primary=control('confirm','去背包找帽子',()=>locateChefHat(id));
+      else if(status==='locked'){
+        const next=career('chef').courses.find(k=>progress(k)?.unlocked&&progress(k).completed<totalFor(course(k)));
+        if(next)primary=control('confirm','继续学习',()=>{hatDesk=null;showCourse(next);});
+        hint='试拼完成。要领帽先学完指定课程，无需先拿勋章。';
+      }else hint='试拼帽样不会重复发放职业帽。';
+    }
+    nav.append(control('back',phase==='confirm'?'再想想':'返回帽架',backToRack));
+    if(phase==='sew'||phase==='confirm')nav.append(control('reset','重选材料',()=>{desk.phase='pick';desk.chosen=[];desk.sewn=[];}));
+    if(primary)nav.append(primary);
+    if(phase==='result')nav.append(control('back','返回厨师页',()=>{hatDesk=null;showCareer('chef');}));
+    tip.setAttribute('role','status');tip.textContent=desk.message||hint||'关闭后可在原帽架重开核对。';
+    board.append(sample,form);
+    panel.append(make('h2','prof-title-ribbon','厨师帽工坊'),close,board,tip,nav,
+      make('p','prof-atelier-foot','本机工坊 · 选材、拼装和领帽条件为本机安排。试拼不扣库存，学完指定课程才能领帽。'));
+    const buttons=[...panel.querySelectorAll('button:not(:disabled)')];
+    const focus=buttons.find(b=>b.getAttribute('aria-label')===oldFocus)||buttons.find(b=>b!==close);
+    (focus||panel).focus({preventScroll:true});
+  }
+
   function renderRack(){
     const row=career(selectedCareer),rack=make('div','prof-rack');
-    panel.className+=' prof-rack-panel';
+    panel.className+=' prof-rack-panel'+(row.id==='chef'?' prof-cook-rack':'');
     panel.append(make('p','prof-rack-tip',row.name+' · 学完指定课程就能领取职业帽'));
     for(const hat of careerHats(row)){
       const status=state.hats?.find(entry=>entry.id===hat.id)?.status;
@@ -688,21 +900,32 @@
       art.setAttribute('aria-hidden','true');picture.append(art);
       card.append(picture,make('b','prof-hat-name',hat.name),
         make('span','prof-hat-requirement','学完《'+course(hat.courseId).title+'》'));
-      if(status==='ready'){
+      const kitchen=row.id==='chef'&&chefHatIds.includes(hat.id),checking=kitchen&&awaitingHat(hat.id);
+      if(status==='ready'&&!checking){
         const claim=footer('领取','领取'+hat.name,()=>{
           if(!busy&&open&&mode==='rack'&&selectedCareer===row.id&&panel?.contains(claim))action('claimHat',{hatId:hat.id});
         });
         claim.disabled=busy;card.append(claim);
+      }else if(kitchen&&checking){
+        card.append(make('span','prof-hat-status','结果待核对'));
+      }else if(kitchen&&status==='owned'&&hasChefHat(profile,hat.id)){
+        const found=footer(String(profile.outfit?.hat)===hat.id?'已佩戴 · 定位':'已拥有 · 去戴','在背包找'+hat.name,()=>{
+          if(!busy&&open&&mode==='rack'&&panel?.contains(found))locateChefHat(hat.id);
+        });
+        found.disabled=busy;card.append(found);
       }else{
         const info=make('span','prof-hat-status',
           {owned:'已拥有',claimed:'已领取',reserved:'市场托管中'}[status]||'尚未学完');
         info.dataset.status=status||'locked';card.append(info);
       }
+      if(kitchen)launchWorkshop(card,hat,checking);
       rack.append(card);
     }
     const back=footer('返回课程','返回'+row.name+'课程',()=>{if(!busy&&open&&panel?.contains(back))showCareer(row.id);});
     back.disabled=busy;
-    panel.append(rack,make('p','prof-rack-note','本地练习赠礼 · 免费领一次，不可转卖 · 背包戴上后，伙伴点你就能'+(row.id==='chef'?'学厨':'学球')),back);
+    panel.append(rack,make('p','prof-rack-note',row.id==='chef'?
+      '本机练习 · 直接领取和手工打造共用一次免费领取机会，不扣材料。戴上后，伙伴点你就能学厨。':
+      '本地练习赠礼 · 免费领一次，不可转卖 · 背包戴上后，伙伴点你就能学球'),back);
   }
   // 盒报 98 记载了本领和勋章。四种练法是本机安排，与旧课、活力和材料分开。
   const chefLessons={
@@ -876,7 +1099,16 @@
       if(ready){rack.dataset.ready='true';rack.title='有职业帽可以领取';}
       panel.append(rack);
     }
-    if(row.id==='chef')chefLauncher();
+    if(row.id==='chef'){
+      chefLauncher();
+      if(root.BoxGame?.openMedals){
+        const wall=footer('职业勋章','查看厨师职业勋章',()=>{
+          if(!open||busy||mode!=='career'||!panel?.contains(wall)||state.active)return;
+          hide();root.BoxGame.openMedals('career');
+        });
+        wall.className+=' prof-cook-medals';wall.disabled=busy||!!state.active;panel.append(wall);
+      }
+    }
     const list=make('div','prof-skill-list');
     const learned=data.courses.filter(c=>course(c.id)&&c.completed===totalFor(course(c.id))).length;
     const visible=row.id==='chef'?Math.min(learned+3,row.courses.length):row.courses.length;

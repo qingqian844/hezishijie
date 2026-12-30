@@ -165,13 +165,31 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   }
   function response(profile,time,extra={}){return {profile,professions:view(profile,time),serverTime:time,...extra};}
   function getProfessions(account){const profile=requireProfile(account);return response(profile,now());}
-  function claimHat(profile,hatId,time){
+  // 盒报 98 只列了职业帽和取材。辨识与拼装是本机练习，用课程成果当样本，
+  // 不检查玩家还剩多少材料，也不消耗库存。实际发帽与原按钮共用同一笔领取记录。
+  function chefHat(profile,body,time){
+    const {owner,hatId,materials,parts}=body,check=body.action==='checkChefHat';
+    if(!['10318','10319'].includes(hatId)||typeof owner!=='string'||(!check&&body.confirmed!==true))
+      fail(400,'CHEF_HAT_FIELDS','请选择小厨师职业帽，打造后确认领取');
+    if(owner!==profile.account)fail(409,'CHEF_HAT_OWNER','盒号已变化，请重新打开职业帽工坊');
+    if(!check){
+      const samples=hatId==='10318'?['71000030']:['71000030','71000031','71000032','71000033'];
+      if(!Array.isArray(materials)||materials.length!==samples.length||!samples.every(id=>materials.includes(id)))
+        fail(400,'CHEF_HAT_MATERIALS','请选出这顶帽子对应的课程材料');
+      if(!Array.isArray(parts)||parts.length!==3||!['left','center','right'].every((part,i)=>parts[i]===part))
+        fail(400,'CHEF_HAT_PARTS','请依次拼好帽样的左、中、右三片');
+    }
+    const result=claimHat(profile,hatId,time,check);
+    return {...result,replayed:!!(result.replayed||result.alreadyOwned)};
+  }
+  function claimHat(profile,hatId,time,check=false){
     const hat=PROFESSION_HATS.find(row=>row.id===hatId),{account}=profile;
     if(!hat)fail(404,'PROFESSION_HAT_UNKNOWN','没有这顶职业帽');
     const prior=one('SELECT receipt_id FROM profession_hat_receipts WHERE account=? AND hat_id=?',account,hat.id);
     if(prior)return response(profile,time,{hat,receiptId:prior.receipt_id,replayed:true,message:'这顶职业帽已领取过了'});
     const status=hatStatus(profile,hat,progressFor(account,hat.courseId)?.completed);
     if(status==='owned'||status==='claimed')return response(profile,time,{hat,alreadyOwned:true,message:'你已经获得过这顶职业帽了'});
+    if(check)fail(409,'CHEF_HAT_MISSING','还没有这顶职业帽的领取记录');
     if(status==='locked')fail(409,'PROFESSION_HAT_LOCKED','请先学完《'+courseFor(hat.courseId).title+'》');
     if(status==='reserved')fail(409,'FLEA_ITEM_RESERVED','这顶帽子仍在跳蚤市场托管');
     if(profile.inventory.caps.length>=10000)fail(409,'BAG_FULL','背包已满，先整理盒帽吧。');
@@ -182,10 +200,14 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
   function professionAction(account,body){
-    const fields={chefPractice:['action','skill','steps'],refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','skill','steps','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    const fields={
+      craftChefHat:['action','owner','hatId','materials','parts','confirmed'],
+      checkChefHat:['action','owner','hatId'],
+      chefPractice:['action','skill','steps'],refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
+    only(body,['action','owner','materials','parts','confirmed','skill','steps','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
+      if(body.action==='craftChefHat'||body.action==='checkChefHat')return chefHat(profile,body,time);
       if(body.action==='chefPractice')return response(profile,time,chefPractice(db,account,body,time));
       if(body.action==='refill')return refill(profile,time,body);
       if(body.action==='claimHat')return claimHat(profile,body.hatId,time);

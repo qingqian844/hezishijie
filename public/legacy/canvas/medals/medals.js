@@ -405,6 +405,7 @@
         link.setAttribute('aria-pressed',String(cookbook===book));
       };
       group(false,'职业起步');group(true,'宝典本领');
+      button(tabs,'厨师帽工坊',()=>go('chef-hats','medals',true),'quiet');
       list.append(tabs);
       if(cookbook)list.className+=' cookbook';
     }

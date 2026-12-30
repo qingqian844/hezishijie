@@ -2360,3 +2360,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta-club` 增加 `club.scarves`，以当次入堂、累计贡献、背包余位、已有头饰、寄售及历史发放记录计算各色状态。白头巾原有入会流程保留。
 - `POST /api/kunta-club/action` 的 `claimScarf` 用堂、物品、本人凭据及请求号确认。原单带 `check:true` 只查历史回执，不能借查询领取。换站重读时以当前背包和佩戴状态为准。
+
+### 食神奶奶的厨师帽工坊（第 719 批）
+
+- `POST /api/professions/action` 增加 `craftChefHat`，按本人和帽号核验课程、现存头饰、材料、拼装顺序和明确确认。沿用原职业帽的唯一领取记录。
+- `checkChefHat` 只按本人和帽号核对历史领取或已有物品。不存在时不发帽，已领、满包和寄售状态均保留。
