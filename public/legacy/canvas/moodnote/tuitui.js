@@ -64,6 +64,7 @@ function book({dialog,request,profile,nonce,valid,minigames}){
     list.setAttribute('aria-pressed',String(where==='book'));
     mail.setAttribute('aria-pressed',String(where==='mail'));
     list.disabled=mail.disabled=!board||busy;
+    root.BoxWeave?.paint(dialog,board?.template);
     mailCount();
     notice.textContent='';
     page.replaceChildren();
@@ -114,7 +115,23 @@ function book({dialog,request,profile,nonce,valid,minigames}){
       entry.setAttribute('aria-label','推推小游戏');
       side.append(entry);
     }
+    if(root.BoxWeave){
+      const entry=button('模板设计赛',openTemplates,'ttWeave');
+      entry.setAttribute('aria-label','模板设计赛');side.append(entry);
+    }
     page.append(side,grid);
+    root.BoxWeave?.paint(dialog,board.template);
+  }
+  function openTemplates(){
+    if(!root.BoxWeave||!board||busy)return;
+    header('templates');title.textContent='推推模板';
+    scope.textContent='本机设计赛 · 入选后按编号公开';
+    const n=++generation;
+    scorePanel=root.BoxWeave.create({page,notice,request,make,button,profile,nonce,
+      valid:()=>current(n),
+      apply:c=>{board.template=c;root.BoxWeave.paint(dialog,c);},
+      back:()=>{if(current(n))shelf();}});
+    scorePanel.open();
   }
   function games(target){
     header('book');
@@ -307,6 +324,7 @@ function book({dialog,request,profile,nonce,valid,minigames}){
     scorePanel?.close();scorePanel=null;
     finishEditor?.();finishEditor=null;chosen='dream';
     generation++;pending=board=null;busy=false;notice.textContent='';page.replaceChildren();
+    root.BoxWeave?.paint(dialog,null);
     if(dialog.open)dialog.close();
   }
   for(const [control,topic] of [[autumn,'happy'],[inventor,'inventor'],[mirror,'mirror'],[yearbook,'year']]){

@@ -2632,3 +2632,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/tuitui/tales` 读取本期和本人的往期索引，`POST /api/tuitui/tales/action` 只提交选项键。过期后首次查看固定结果。
 - 权杖 `16049` 与聚光灯 `16003` 直接按件入包。本人本期只保留一笔领取回单，查单不重复发放。
+
+### 推推模板设计赛（第 773 批）
+
+- `POST /api/tuitui/templates/action` 区分 `read`、`submit`、`wear`、`reset` 与 `withdraw`。底色和边框取自预设，拼花十六格至少有一个图案。
+- 读展架时按本人和作品当前状态核对可用范围。使用和投稿分别记录，重查不新增作品。

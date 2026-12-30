@@ -1,0 +1,64 @@
+/* 五色装帧只使用固定色卡，拼花不接收样式字符串。 */
+#tuitui .ttSide .ttWeave{background:linear-gradient(#ffeaf9,#fdafba);border-color:#ae4361;color:#7b2540;min-width:155px}
+#tuitui .ttWeave::before{content:'✿';margin-right:5px;color:#b1264d}
+#tuitui .ttSide:has(.ttWeave){gap:6px}
+[data-weave-tone="0"]{--wt:#247cb0;--wd:#22477f;--ws:#d5f5ff;--wg:#ffbb48;--wm:#29bcae}
+[data-weave-tone="1"]{--wt:#8c54c0;--wd:#4b3481;--ws:#f2e3ff;--wg:#ee91cd;--wm:#918bf1}
+[data-weave-tone="2"]{--wt:#228b70;--wd:#235859;--ws:#e3f6cc;--wg:#ffc347;--wm:#8db739}
+[data-weave-tone="3"]{--wt:#c9516d;--wd:#863565;--ws:#ffe2e9;--wg:#ffab42;--wm:#ff8282}
+[data-weave-tone="4"]{--wt:#c16829;--wd:#793e36;--ws:#fff0c7;--wg:#f59c41;--wm:#e2684f}
+[data-weave-edge="0"]{--we:radial-gradient(#fff7 1.8px,transparent 2.2px) 0 0/13px 13px}
+[data-weave-edge="1"]{--we:repeating-linear-gradient(-48deg,transparent 0 6px,#fff3 6px 11px)}
+[data-weave-edge="2"]{--we:linear-gradient(#fff3 22%,transparent 22% 78%,#fff3 78%) 0 0/15px 15px,linear-gradient(90deg,#fff3 22%,transparent 22% 78%,#fff3 78%) 0 0/15px 15px}
+#tuitui[data-weave-tone],.weaveSample{background:var(--we),linear-gradient(140deg,var(--wt),var(--wd) 83%);border-color:var(--wd)}
+#tuitui[data-weave-tone] #ttPage{border-color:var(--wg);box-shadow:inset 0 0 0 4px #fff9;
+ background:radial-gradient(ellipse at center,#fffdf8 24%,var(--ws))}
+#tuitui[data-weave-tone] .ttTile{position:relative;border-color:var(--wt);box-shadow:0 4px var(--wd),inset 0 0 0 4px var(--ws)}
+#tuitui[data-weave-tone] .ttLabel{background:var(--wd);color:#fff}
+#tuitui[data-weave-tone] .ttSide h3,#tuitui[data-weave-tone] .ttTile strong{color:var(--wd)}
+#tuitui[data-weave-tone] :is(.ttSide .ttWeave,.ttSide .ttMinis){border-color:var(--wt);background:linear-gradient(#fff,var(--ws));color:var(--wd)}
+.weaveStamp{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);width:73px;height:73px;gap:2px;pointer-events:none}
+.ttTile .weaveStamp{position:absolute;top:7px;right:5px;width:46px;height:46px;transform:rotate(8deg);
+ background:#fffdf1eb;padding:2px;border:1px dashed var(--wt);border-radius:9px;gap:0;filter:drop-shadow(1px 2px 1px #5614512b)}
+.weaveIcon{display:block;width:100%;height:100%;position:relative;pointer-events:none}
+.weaveIcon.mark1{background:var(--wg);clip-path:polygon(50% 0,65% 32%,100% 38%,75% 64%,80% 100%,50% 82%,17% 100%,24% 62%,0 38%,36% 32%)}
+.weaveIcon.mark2{background:radial-gradient(circle,#ffe88c 0 18%,transparent 22%),radial-gradient(ellipse 25% 50%,var(--wt) 95%,transparent 100%),radial-gradient(ellipse 50% 25%,var(--wt) 95%,transparent 100%)}
+.weaveIcon.mark3{background:var(--wm);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.weaveIcon.mark4{border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 8%,var(--wd) 23%);transform:scale(.86)}
+#ttPage:has(.weaveBody){padding:14px 19px;align-items:flex-start}
+.weaveBody{width:100%;min-width:0;display:grid;gap:12px;justify-items:stretch;text-align:left}
+.weaveTop,.weaveActions,.weavePreview,.weaveEmpty{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.weaveTop{justify-content:space-between;border-bottom:2px dashed #dfb26d;padding-bottom:7px}
+.weaveTop h3{font-size:23px;margin:0;color:#743777}
+.weaveHint{margin:0;line-height:1.65;font-size:17px;color:#513a60;text-align:center}
+.weaveEmpty,.weavePreview{gap:30px;min-height:196px}
+.weaveExplain,.weaveEmpty .weaveHint,.weavePreview>.weaveActions{max-width:370px}
+.weaveExplain{display:grid;gap:25px}
+.weaveActions{font-size:18px;line-height:1.5;color:#554072}
+#tuitui .weaveBody button{font-size:17px;padding:5px 14px}
+.weaveSample{width:164px;min-height:158px;border:3px solid var(--wd);padding:11px;border-radius:16px;box-shadow:inset 0 0 0 2px #fff9,0 4px var(--wd);margin:0 auto 6px}
+.weavePaper{display:grid;justify-items:center;gap:3px;border-radius:9px;border:2px solid var(--wg);
+ background:linear-gradient(#fffffa,var(--ws));box-shadow:inset 0 1px 4px #5837364d;padding:6px 4px;color:var(--wd);font-size:16px;line-height:1.25}
+.weavePaper strong{font-size:19px}
+.weavePaper .weaveStamp{margin-bottom:3px}
+.weaveWall{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:8px}
+#tuitui .weaveWall .weaveChoice{background:#fffdf0;padding:5px 2px;border:2px solid #d69b51;box-shadow:0 3px #b5753c}
+#tuitui .weaveWall .weaveChoice:is(:hover,:focus-visible){background:#ffdc83}
+#tuitui .weaveWall .weaveChoice:disabled{opacity:1;filter:none;border-color:#15826e;color:#195f54;background:#d3f7bb;box-shadow:0 3px #15826e}
+.weaveSheet{display:grid;grid-template-columns:192px minmax(0,1fr) 164px;gap:10px;align-items:center}
+.weaveLoom{width:192px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#tuitui .weaveLoom .weaveCell{min-width:0;width:45px;height:45px;line-height:1;border:2px solid var(--wt);border-radius:10px;
+ background:#fffefa;box-shadow:0 2px var(--wd);padding:5px}
+#tuitui .weaveLoom .weaveCell:hover{background:var(--ws)}
+.weaveTools{display:grid;gap:8px;align-content:center}
+.weaveTools .weaveActions{gap:6px;font-size:16px}
+#tuitui .weaveTools button{min-width:46px;border-radius:12px;font-size:16px;padding:4px 9px}
+#tuitui .weaveTools .weavePick{display:grid;align-items:center;justify-items:center}
+#tuitui .weaveTools .weavePick[data-weave-tone]{background:var(--ws);color:var(--wd);border-color:var(--wt);padding-inline:5px}
+#tuitui .weaveTools .weavePick[aria-pressed=true]{background:#ffdf6e;box-shadow:0 2px #653634,inset 0 0 0 2px white;border-color:#903f17}
+#tuitui .weaveTools .weavePick[data-weave-tone][aria-pressed=true]{background:var(--wd);color:white}
+.weavePick .weaveIcon{height:27px;width:27px}
+@media(max-width:848px){.weaveSheet{grid-template-columns:192px auto}.weaveExample{grid-column:1/-1}}
+@media(max-width:655px){.weaveSheet{grid-template-columns:100%;justify-items:center}.weaveTop{justify-content:center}.weaveTop h3{font-size:20px}}
+#tuitui .weaveTools .weavePick[aria-pressed=true]:has(.weaveIcon){background:#fffefa;border-color:var(--wd);box-shadow:0 2px var(--wd),inset 0 0 0 3px var(--ws);outline:2px dashed var(--wd);outline-offset:1px}
+#tuitui .weaveTools .weavePick[aria-pressed=true]:has(.weaveIcon):focus-visible{outline:3px solid #1577a1;outline-offset:2px}

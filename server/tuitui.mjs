@@ -38,7 +38,7 @@ function parse(data){
   return data.action==='post'?dreamText(data.text):data.action==='photo'?portrait(data.pixels):null;
 }
 
-export function createTuitui({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining}){
+export function createTuitui({db,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,inUse}){
   db.exec('CREATE TABLE IF NOT EXISTS tuitui_badges('+
     'account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,badge TEXT NOT NULL,'+
     'version INTEGER NOT NULL CHECK(version>=1),earned_at INTEGER NOT NULL,read_at INTEGER,'+
@@ -67,7 +67,8 @@ export function createTuitui({db,transaction,requireProfile,getLiveActor,now,isD
     }
     // Older clients expect exactly two private badges. The topic medal
     // uses the same notification ledger and never stores the published post.
-    return {account,server,badges:[card('dream'),card('face')],dragonBadge:card('dragon')};
+    const template=inUse?.(account);
+    return {account,server,...(template&&{template}),badges:[card('dream'),card('face')],dragonBadge:card('dragon')};
   }
   function getTuitui(account,ctx){
     return {tuitui:view(current(account,ctx))};
