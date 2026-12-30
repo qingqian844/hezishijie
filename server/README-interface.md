@@ -2465,3 +2465,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/workshop` 返回 `workshop.researchQueue`、`researchLimit`，旧字段 `activeResearch` 保留。未收的订单预留车库容量。
 - `POST /api/garage/workshop/action` 的 `startPair` 和 `startFriendResearch` 追加时校验 `expectedActive`。`finishResearch` 指定 `jobId`。在研数变化、装满六辆或提前领取时不扣新料，不重复入库。
+
+### 老精灵还是新精灵（第 740 批）
+
+- `GET /api/tuitui/spirits` 返回本期和个人往期。`POST /api/tuitui/spirits/action` 支持 `read`、`post`、`withdraw`、`claim` 和 `check`。写入按账号、站台、场景、期次、版本和单号核对。
+- `server/review-spirit-topic.mjs` 供本机主持人预览、通过、退回、取消资格与 `finalize` 封榜。待审稿未清时不能封榜。已领不再结算。

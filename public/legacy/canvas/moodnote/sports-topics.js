@@ -134,6 +134,27 @@ function create({page,notice,profile,nonce,request,make,button,valid,dragon}){
    summer.setAttribute('title','清凉夏天 · 交通工具设计赛');
    head.append(summer);
   }
+  // The August writing topic has no known Tuitui ID. Load it only when its
+  // own stylesheet is available, leaving older copies of the desk intact.
+  const spiritStyle=page.ownerDocument?.getElementById?.('ttSpiritStyle');
+  if(spiritStyle?.sheet&&spiritStyle.getAttribute('href')==='spirit-topic.css?v=video-740'){
+   const spirits=btn('新旧精灵',async()=>{
+    const n=generation;
+    spirits.disabled=true;notice.textContent='正在翻开新旧精灵话题…';
+    try{
+     const module=await import('./spirit-topic.js?v=video-740');
+     if(!here(n)||!spirits.isConnected||child)return;
+     if(module.subject!=='spirit-choice'||typeof module.create!=='function')throw Error();
+     openTopic(module);
+    }catch{
+     if(here(n)&&spirits.isConnected&&!child)notice.textContent='精灵话题暂未载入，请重试。';
+    }finally{
+     if(here(n)&&spirits.isConnected&&!child)spirits.disabled=false;
+    }
+   },'tsSpirits');
+   spirits.title='新旧精灵，谁是你的心头爱？';
+   head.append(spirits);
+  }
   if(root.BoxTuituiThemes)head.append(btn('主题推推',()=>openTopic(root.BoxTuituiThemes),'tsThemes'));
   if(root.BoxArtistTalk){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');
