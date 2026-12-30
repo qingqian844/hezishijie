@@ -1,5 +1,5 @@
-import {createChannel,updatePeerMove} from './channel.mjs?v=video-766';
-import {other,names,moves,beats,reasons,players,lands} from './state.mjs?v=video-766';
+import {createChannel,updatePeerMove} from './channel.mjs?v=video-767';
+import {other,names,moves,beats,reasons,players,lands,beastMoves,beastLine,effectiveHeal} from './state.mjs?v=video-767';
 
 const $=id=>document.getElementById(id),host=window.parent;
 const initial=host!==window&&host.BoxAPI?.getProfile?.();
@@ -41,6 +41,14 @@ function update(){
   if(!here())return;
   const clock=$('time'),t=w?.room?.expiresAt;
   if(clock&&t)clock.textContent=Math.max(0,Math.ceil((t-channel.clock())/1000))+' 秒';
+  const b=w?.room?.beast;
+  if(b?.status==='active'){
+    for(const move of Object.keys(beastMoves)){
+      const btn=$('beast-'+move);
+      if(btn)btn.disabled=locked||channel.clock()<b.nextTurnAt+60||
+        move==='focus'&&(b.focusUsed||b.playerHp===b.playerMaxHp);
+    }
+  }
   if(performance.now()>=until&&hint&&$('notice').textContent!==hint){
     $('notice').textContent=hint;$('notice').classList.remove('warn');
   }
@@ -74,6 +82,9 @@ function rules(){
     el('p',null,'先得 2 分或第三回合后分高的队插旗。同分重战，离场或断线本场作废。'),
     el('h3',null,'六地插旗后，双方再约一地反抢'),
     el('p',null,'反抢后旗多的队胜。若仍是三比三，在原地加赛决胜，旗色不再变。普通玩家每天 18 场，密使 36 场。只扣分出胜负的场次，北京时间零时更新。'),
+    el('h3',null,'胜队回密道迎战年兽'),
+    el('p',null,'本届冠军本人最多打十回合。攻击伤害 11，年兽平时反击 8，每逢第三回合改为咆哮，伤害 19。格挡反击 4，本回合只受 2 点伤害。受伤后可用一次凝神，最多恢复 17 点体力再承受反击。'),
+    el('p',null,'打倒年兽即可守护成功。失败可重试，关窗后能接着打。终战不扣争地场次。'),
     el('p',null,'中途关窗后，可在背包的普通道具里点行动地图接着玩。')
   ],'看当年战报',historyPage);
 }
@@ -83,6 +94,8 @@ function historyPage(){
     el('p',null,'1 月 25 日至 2 月 14 日，每天 14 至 15 时争地。红卫队在吐哈拉沙漠首战险胜。密使的战斗次数是普通玩家的两倍。'),
     el('h3',null,'2 月 9 日 · 地盘可以反抢'),
     el('p',null,'当时红队占领沙漠、城东和妞妞小庄，蓝队占领马里亚纳和恐龙岛海滩。城西参战，归属未载。2 月 8 日起可以反抢。'),
+    el('h3',null,'从共同驱兽到年兽决战'),
+    el('p',null,'除夕大家一起守护梦乡。此后战报另有年兽终战的预告，胜队才有机会登场。原场地、招式、人数和奖励未见确证。这里在密道重温，不发额外物品。'),
     el('p',null,'旧资料记载队帽会收回。这里选队与借帽分开，战果由你们打出来。出招、计分、每日基数、地图顺序与决胜办法尚未考明。')
   ],'看本机规则',rules);
 }
@@ -96,19 +109,34 @@ function track(record){
   }
   return row;
 }
-function record(){
+function record(challenge=false){
   const r=w?.room||w?.last;
   if(!r)return;
   const rows=[el('p','summary','第 '+r.server+' 站　我方 '+names[r.side]+'　红旗 '+r.score.red+' 面　蓝旗 '+r.score.blue+' 面'),
     el('p','totals','实战胜场　红队 '+r.wins.red+' 场　蓝队 '+r.wins.blue+' 场'),
     flags(r)];
   if(r.status==='won')rows.push(el('h3',null,'本届冠军 · '+names[r.winner]));
+  if(r.beast){
+    const b=r.beast;
+    rows.push(el('h3','beast-title','年兽终战 · 第 '+b.attempt+' 次 · '+beastStatus[b.status]));
+    if(!b.moves.length)rows.push(el('p','totals','已确认挑战，尚未出招。'));
+    for(const v of [...b.moves].reverse()){
+      const row=el('div','beast-line');
+      row.append(el('b',null,'第 '+v.round+' 回合　'+beastMoves[v.move]+'　我方 '+v.playerHp+'　年兽 '+v.enemyHp),
+        el('p',null,beastLine(b,v)));
+      rows.push(row);
+    }
+  }else if(r.beastWon)rows.push(el('h3',null,names[r.winner]+'已击退年兽'));
   if(!r.history.length)rows.push(el('p','intro','还没有打完一场。未亮出的招式不会写入战报。'));
   for(const h of [...r.history].reverse()){
     rows.push(el('h3',null,lands[h.scene]+'　'+h.score.red+' 比 '+h.score.blue+'　'+verdict(h)),
       track(h));
   }
   show(w.room?'本局战报':'上局战报',rows);
+  if(challenge===true&&r.beast){
+    const paper=$('paper'),heading=paper.querySelector('.beast-title');
+    paper.scrollTop=Math.max(0,heading.getBoundingClientRect().top-paper.getBoundingClientRect().top-4);
+  }
 }
 function mascot(s){
   const p=el('div','mascot '+s);p.setAttribute('aria-hidden','true');p.append(el('i','cap'));return p;
@@ -285,16 +313,69 @@ function proposal(r){
   if(!mine)button(row,'accept','同意反抢',()=>channel.submit('accept',offer.field),'gold');
   hint=mine?'请留在现场，等待另一队决定。':'拒绝后双方可重新选地，不扣次数。';
 }
+const beastStatus={active:'迎战中',lost:'未能守住',won:'击退年兽'};
+function beginBeast(){
+  ask('回到密道 · 迎战年兽','本机重温，十回合内打倒年兽。每逢第三回合，小心年兽咆哮！失败可以重试，不会扣争地次数。','确认挑战','beastStart');
+}
+function health(name,now,max){
+  const row=el('div','health');
+  const hp=el('progress');hp.max=max;hp.value=now;hp.setAttribute('aria-label',name+'体力');
+  row.append(el('b',null,name+'　'+now+' / '+max),hp);
+  return row;
+}
+function beast(r){
+  const b=r.beast,playing=b.status==='active',won=b.status==='won';
+  area.className='beast '+b.status;area.dataset.site='midao';
+  bar(r,playing?'密道终战 · 第 '+(b.turn+1)+' / '+b.maxTurns+' 回合':beastStatus[b.status],'第 '+b.attempt+' 次挑战');
+  const center=el('div','callout');
+  const turn=b.moves.at(-1);
+  const title=playing?b.danger?'年兽就要咆哮！':'年兽准备反击':won?'守住盒子世界！':b.playerHp?'十回合已到':'体力耗尽';
+  center.append(el('h3',b.danger?'danger':null,title));
+  if(turn)center.append(el('p','latest','第 '+turn.round+' 回合 · '+beastMoves[turn.move]),el('p','detail',beastLine(b,turn)));
+  else center.append(el('p','detail','在十回合内打倒年兽。\n每逢第三回合，留心格挡。'));
+  if(playing)center.append(el('b','forecast','本轮反击 '+(b.danger?19:8)+' 点，格挡只受 2 点'));
+  const field=el('div','field');
+  const hero=el('div','rival '+r.side),enemy=el('div','rival monster');
+  hero.append(mascot(r.side),health(players(r)[0].name,b.playerHp,b.playerMaxHp));
+  const icon=el('img');icon.src='/legacy/UI/expeditions/nian.svg';icon.alt='';
+  enemy.append(icon,health('年兽',b.enemyHp,b.enemyMaxHp));
+  field.append(hero,center,enemy);area.append(field);
+  const row=nav();
+  if(playing){
+    const notes={attack:'造成 11 点伤害',defend:'反击 4，只受 2 点',focus:b.focusUsed?'本场已用过':b.playerHp===b.playerMaxHp?'体力已满':'恢复 '+effectiveHeal(b)+' 点体力'};
+    for(const [move,label] of Object.entries(beastMoves)){
+      const btn=button(row,'beast-'+move,label,()=>channel.submit('beastMove',move),move,true);
+      btn.append(el('small',null,notes[move]));
+    }
+    hint=b.danger?'本轮咆哮伤害更高，格挡能抵挡大部分伤害。':'按一次出一招。先打倒年兽就不会受到反击。';
+  }else{
+    button(row,'recap','回看终战',()=>record(true));
+    if(won)button(row,'again','另约一局',()=>$('leave').click(),'gold');
+    else button(row,'beastStart','再战一次',beginBeast,'gold');
+    hint=won?'本届终战已完成，双方的六面旗和争地次数保持原样。':'失败不扣次数，重试时双方都恢复体力。';
+  }
+}
 function complete(r){
+  const home=w.scene==='midao';
+  if(home&&r.qualified&&r.beast)return beast(r);
   area.className='journey front complete';
   bar(r,'争地结束 · '+names[r.winner]+'夺冠');
   const latest=r.history.at(-1),center=el('div','callout');
   center.append(el('b','tie',lands[latest.scene]+' · '+verdict(latest)),
     el('h3',null,'红旗 '+r.score.red+' 面　蓝旗 '+r.score.blue+' 面'),
-    el('b',null,r.qualified?'你获得了挑战年兽的资格。':'本届挑战资格归'+names[r.winner]+'。'));
+    el('b',null,r.beastWon?names[r.winner]+'已击退年兽。':r.qualified?
+      r.beast?'你可以回密道接着挑战。':'你获得了挑战年兽的资格。':'本届挑战资格归'+names[r.winner]+'。'));
   field(r,center);area.append(flags(r));
-  button(nav(),'recap','回看每一招',record,'gold');
-  hint=r.qualified?'关窗可保留资格。离局后将放弃本届挑战。':'离局后可以再约对手。';
+  const row=nav();
+  button(row,'recap','回看每一招',record);
+  if(r.qualified&&!r.beastWon){
+    if(!home)button(row,'return-base','回密道迎战年兽',()=>go('midao'),'gold');
+    else button(row,'beastStart','挑战年兽',beginBeast,'gold');
+    hint='关窗可保留资格。离局后将放弃本届挑战。';
+  }else{
+    button(row,'again','另约一局',()=>$('leave').click(),'gold');
+    hint=r.beastWon?'守护成功！可以离局，回密道再约一场。':'除夕，两队曾共同守护梦乡。本届终战由冠军迎战年兽。';
+  }
 }
 function wrongStation(r){
   area.className='lobby away';
@@ -346,7 +427,7 @@ $('backMap').onclick=()=>go('map');
 $('leave').onclick=()=>{
   if(locked||!w?.room)return;
   const r=w.room;
-  const text=r.status==='won'?(r.qualified?'离开将放弃本届年兽挑战资格。只想稍后回来，请按右上角关闭。':'上局战报会保留，对手的挑战资格不受影响。'):
+  const text=r.status==='won'?(r.beastWon?'本届争地和终战结果会留在上局战报中，确认离局吗？':r.qualified?'离开将放弃本届年兽挑战资格。只想稍后回来，请按右上角关闭。':'上局战报会保留，对手的挑战资格不受影响。'):
     '双方都会离局，已完成的战报可在“上局战报”查看。只想稍后回来，请按右上角关闭。';
   ask('离开这局约战？',text,'确认离局','leave');
 };

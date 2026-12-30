@@ -1,4 +1,4 @@
-import {validReply,command} from './state.mjs?v=video-766';
+import {validReply,command} from './state.mjs?v=video-767';
 
 // 轮询、下单和查单三个动作串行。遇到回包丢失时只查原单，不自动补招。
 export function createChannel({owner,here,request,paint,note,

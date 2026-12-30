@@ -1160,7 +1160,7 @@
     }
     if(rule==='dreamWar'){
       if(!journeyActor(target))return;
-      const source=framePath(),war='canvas/dream-war/index.html?v=video-766';
+      const source=framePath(),war='canvas/dream-war/index.html?v=video-767';
       const open=()=>openYinweiFrame(war,'盗梦危机',scene);
       if(source==='canvas/whisper/index.html?v=video-765'&&v==='open'){
         closeFrame();stop();return open();

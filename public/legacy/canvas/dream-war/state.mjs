@@ -1,5 +1,5 @@
 // 战局归属、已经同时亮出的回合、玩家自己的订单均以本次服务端答复为准。
-export const edition=766;
+export const edition=767;
 export const lands={'6':'吐哈拉沙漠','8':'马里亚纳','4':'巴拉布城东','5':'妞妞小庄','3':'巴拉布城西',beach:'恐龙岛海滩'};
 export const route=['6','8','4','5','3','beach'];
 export const names={red:'红卫队',blue:'蓝卫队'};
@@ -40,9 +40,41 @@ function validFlags(r){
      r.flags.some((x,i)=>!x||x.scene!==route[i]||!color(x.side)||!natural(x.version)||x.version>2||(x.version===0)!==(x.side===null)))return false;
   return Object.keys(names).every(s=>r.score[s]===r.flags.filter(x=>x.side===s).length);
 }
+export const beastMoves={attack:'攻击',defend:'格挡',focus:'凝神'};
+export function effectiveHeal(b,hp=b.playerHp){
+  return Math.min(17,b.playerMaxHp-hp);
+}
+export function beastLine(b,v){
+  if(v.move!=='focus')return v.line;
+  const previous=b.moves[v.round-2]?.playerHp??b.playerMaxHp;
+  const gain=effectiveHeal(b,previous),loss=previous+gain-v.playerHp;
+  return '凝神恢复 '+gain+' 点体力。'+(v.round%3===0?'年兽咆哮':'年兽反击')+'，损失 '+loss+' 点体力。';
+}
+function validChallenge(r){
+  const b=r.beast;
+  if(!truth(r.beastWon))return false;
+  if(r.status!=='won')return !r.beastWon&&b===null;
+  if(r.side!==r.winner)return b===null;
+  if(!b)return b===null&&!r.beastWon;
+  if(!natural(b.attempt)||!b.attempt||!natural(b.turn)||b.maxTurns!==10||b.turn>b.maxTurns||
+     !natural(b.nextTurnAt)||b.playerMaxHp!==40||b.enemyMaxHp!==52||!Array.isArray(b.moves)||b.moves.length!==b.turn)return false;
+  let me=b.playerMaxHp,enemy=b.enemyMaxHp,focus=false;
+  for(const [i,v] of b.moves.entries()){
+    if(!v||!me||!enemy||v.round!==i+1||!known(beastMoves,v.move)||!title(v.line))return false;
+    if(v.move==='focus'){
+      if(focus||me===b.playerMaxHp)return false;
+      focus=true;me+=effectiveHeal(b,me);
+    }else enemy=Math.max(0,enemy-(v.move==='attack'?11:4));
+    if(enemy)me=Math.max(0,me-(v.move==='defend'?2:v.round%3===0?19:8));
+    if(me!==v.playerHp||enemy!==v.enemyHp)return false;
+  }
+  const outcome=!enemy?'won':!me||b.turn===b.maxTurns?'lost':'active';
+  return me===b.playerHp&&enemy===b.enemyHp&&focus===b.focusUsed&&b.status===outcome&&
+    r.beastWon===(outcome==='won')&&b.danger===(outcome==='active'&&(b.turn+1)%3===0);
+}
 function validFront(r,w,last){
   const won=r.status==='won',o=r.offer;
-  if(!r.wins||!Object.keys(names).every(s=>r.wins[s]===r.history.filter(h=>h.winner===s).length))return false;
+  if(!validChallenge(r)||!r.wins||!Object.keys(names).every(s=>r.wins[s]===r.history.filter(h=>h.winner===s).length))return false;
   if((won||r.status==='proposal')&&r.flags.some(f=>!f.side))return false;
   if(won&&!side(r.winner)||r.qualified!==(!last&&won&&r.winner===r.side))return false;
   if(o!==null&&(!o||r.status!=='proposal'||!known(lands,o.field)||o.expiresAt!==r.expiresAt||
@@ -85,6 +117,13 @@ export function validReply(data,owner,order,check=false){
   if(!validState(data,owner))return false;
   if(!order)return !data.receipt;
   const r=data.receipt;
+  if(order.action==='beastStart'||order.action==='beastMove'){
+    if(!natural(r?.attempt)||!r.attempt||!['active','lost','won'].includes(r.outcome)||
+       order.action==='beastStart'&&r.outcome!=='active')return false;
+    const b=data.war.room?.beast;
+    if(!check&&(!b||b.attempt!==r.attempt||b.status!==r.outcome||
+      b.turn!==(order.round??0)||order.move&&b.moves.at(-1)?.move!==order.move))return false;
+  }
   return !!r&&truth(data.replayed)&&(!check||data.replayed)&&r.account===owner.account&&r.server===owner.server&&
     r.scene===owner.scene&&r.requestId===order.requestId&&r.action===order.action&&natural(r.at)&&natural(r.serial)&&
     side(r.side)&&(!order.side||order.side===r.side)&&hex(r.roomId)&&(order.action==='create'||order.roomId===r.roomId)&&
@@ -104,6 +143,12 @@ export function command(w,action,choice,id){
   if(action==='leave')return base;
   if(!onStation)return null;
   const [me]=players(r);
+  if(r.status==='won'&&r.qualified&&atBase){
+    const b=r.beast;
+    if(action==='beastStart'&&(!b||b.status==='lost'))return base;
+    if(action==='beastMove'&&b?.status==='active'&&known(beastMoves,choice)&&
+       (choice!=='focus'||!b.focusUsed&&b.playerHp<b.playerMaxHp))return {...base,round:b.turn+1,move:choice};
+  }
   if(r.status==='proposal'&&known(lands,choice)){
     if(action==='offer'&&!r.offer)return {...base,field:choice};
     if(r.offer?.field===choice&&(action==='decline'||action==='accept'&&r.offer.by!==w.account))return {...base,field:choice};

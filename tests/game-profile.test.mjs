@@ -640,7 +640,7 @@ test('乐翻翻 · 小蜜蜂和奖杯两条路都只认本人当前任务窗，�
 });
 
 test('盗梦危机 · 海底须持有并戴帽，码头与岛上只指方向，不能越过船程',async()=>{
- const source='canvas/dream-war/index.html?v=video-766';
+ const source='canvas/dream-war/index.html?v=video-767';
  for(const [hat,caps] of [['shark',[]],['default',[['10033']]]]){
   const {e,scope,frame,send}=sagaRoute(source,'6','dreamWar'),w=e.ctx,p=w.BoxAPI.getProfile();
   p.outfit=w.BoxGame.profile.outfit={hat};p.inventory.caps=caps;
@@ -658,7 +658,7 @@ test('盗梦危机 · 海底须持有并戴帽，码头与岛上只指方向，�
 });
 
 test('盗梦危机 · 只从本人的行动地图进入，战局指路先核对来源、场景和站台',async()=>{
- const war='canvas/dream-war/index.html?v=video-766',map='canvas/whisper/index.html?v=video-765';
+ const war='canvas/dream-war/index.html?v=video-767',map='canvas/whisper/index.html?v=video-765';
  for(const [url,from,dest,to,expected] of [[map,'midao','open','midao',war],[war,'6','map','6',map],
   [war,'midao','6','6',war],[war,'6','midao','midao',war]]){
   const {e,scope,frame,send}=sagaRoute(url,from,'dreamWar'),w=e.ctx;

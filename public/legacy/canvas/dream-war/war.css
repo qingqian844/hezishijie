@@ -67,7 +67,7 @@ button.red,button.blue,.badge,.fighter .nametag{color:white;background:linear-gr
 .empty p,.callout p,.intro{white-space:pre-line;font-size:20px;overflow-wrap:anywhere}
 .scroll{width:126px;height:114px;background:url('../../UI/item/16024.svg') center/contain no-repeat;transform:rotate(-9deg)}
 .mascot{
-  position:relative;flex:none;width:160px;height:183px;background:url('courier.svg?v=video-766') no-repeat bottom center/100% auto;
+  position:relative;flex:none;width:160px;height:183px;background:url('courier.svg?v=video-767') no-repeat bottom center/100% auto;
   filter:drop-shadow(0 4px 1px #3a25183a)
 }
 .mascot.blue{transform:scaleX(-1)}
@@ -105,7 +105,7 @@ button.red,button.blue,.badge,.fighter .nametag{color:white;background:linear-gr
 .track{width:100%;display:grid;gap:6px;font-size:19px}
 .moves{gap:19px}
 .move{height:85px;width:226px;padding:2px 16px;display:grid;grid-template-columns:84px 1fr;place-items:center;gap:0}
-.move i{grid-row:1/3;width:71px;height:71px;background:url('moves.svg?v=video-766') left center/300% auto no-repeat}
+.move i{grid-row:1/3;width:71px;height:71px;background:url('moves.svg?v=video-767') left center/300% auto no-repeat}
 .move.guard i{background-position:50% center}.move.charge i{background-position:100% center}
 .move b{font-size:24px;align-self:end}
 .move small{font-size:19px;align-self:start}
@@ -165,6 +165,38 @@ nav button{min-width:142px}
 .maps .place>b{font-size:23px;align-self:end}
 .maps .place small{font-size:20px;align-self:start}
 .proposal .line{color:#ffe69e;border-radius:14px;background:#173745;padding:7px 28px}
+#surface.beast{grid-template-rows:80px 289px 115px}
+.beast .field{width:948px;gap:14px}
+.rival{display:grid;gap:12px;justify-items:center;align-items:end;grid-template-rows:183px 65px;width:228px}
+.rival .mascot{width:148px;height:168px;transform:none}
+.rival.monster img{width:200px;height:182px;filter:drop-shadow(2px 5px 2px #33152499)}
+.beast.won img{filter:grayscale(.65) drop-shadow(2px 5px 2px #33152499)}
+.beast.lost .mascot{filter:grayscale(.65)}
+.health{
+ width:226px;display:grid;gap:5px;color:#fff2cb;text-align:center;background:#183845;
+ padding:6px 10px 9px;border:2px solid #ffd995;border-radius:14px;font-size:19px
+}
+.health b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:202px}
+.health progress{display:block;height:11px;width:202px;appearance:none;background:#071b27;border:none;border-radius:9px;overflow:hidden}
+.health progress::-webkit-progress-bar{background:#071b27}
+.health progress::-webkit-progress-value{background:linear-gradient(#c4ff87,#6cba31)}
+.monster progress::-webkit-progress-value{background:linear-gradient(#ffcb86,#ee531c)}
+.health progress::-moz-progress-bar{background:#83ca40}
+.monster progress::-moz-progress-bar{background:#f66f31}
+.beast .callout{width:458px;padding:18px 14px;gap:8px}
+.beast .latest{font-size:20px;background:#774125;color:#fff2cd;padding:3px 16px;border-radius:12px}
+.beast .detail{text-wrap:balance;line-height:1.46;max-width:406px;font-size:20px;min-height:58px;display:grid;align-items:center}
+.beast .danger{color:#b4361f}
+.beast .forecast{color:#884126;font-size:19px}
+.beast .actions button{min-width:235px;font-size:25px;padding:9px 18px 10px}
+.beast .actions small{display:block;font-size:18px;line-height:1.45;margin-top:2px}
+.beast .actions .attack{background:linear-gradient(#ffe090,#fc9d40)}
+.beast .actions .defend{background:linear-gradient(#c1f8ff,#70caed);color:#123c5c}
+.beast .actions .focus{background:linear-gradient(#e5ffb0,#a1d15d);color:#304a10}
+#paper .beast-line{background:#ffdfa0;border-radius:12px;padding:9px 15px;margin:7px 0;text-align:left}
+#paper .beast-line b{font-size:20px;color:#8c321b}
+#paper .beast-line p{margin-bottom:0}
+
 @media(prefers-reduced-motion:no-preference){
  .flag{animation:raise .38s ease-out}
  @keyframes raise{from{opacity:.2;transform:translateY(14px) rotate(-7deg)}}

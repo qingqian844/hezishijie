@@ -2601,3 +2601,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream-war` 增加 `route`、`quota`、六地旗色与 `room.offer`。计次按北京时间日切，战中跨日不阻止出招。
 - `POST /api/dream-war/action` 支持 `offer`、`accept` 和 `decline`，按同一地点核对双方意愿。反抢后旗数相等进入 `decider`，只有本届胜方取得 `qualified`。
+
+### 盗梦危机的冠军年兽战（第 767 批）
+
+- `GET /api/dream-war` 通过 `room.beast` 返回本届挑战，`status` 区分进行、落败和胜利。按原房间资格和站台校验操作。
+- `POST /api/dream-war/action` 支持 `beastStart` 与 `beastMove`。后者校验回合和出招，胜利后不能再开同一场或重复结算。

@@ -1,12 +1,13 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {beastPage,fightBeast} from './dream-war-beast.mjs';
 import {createDreamFronts,fields as mapKeys} from './dream-war-fronts.mjs';
 
 // 2011 年报道可核的是密道集结、自选红蓝、出征和插旗。两人暗选、三局先得两分、
 // 限时与平局原地重练都是本机约定。队帽与道场战绩不参与判定。
 const lobby='midao',sides=['red','blue'],waitMs=600000,turnMs=120000;
 const beats={strike:'charge',guard:'strike',charge:'guard'};
-const forms={create:['side'],join:['side'],side:['side'],ready:[],move:['move','round'],cancel:[],leave:[],offer:['field'],accept:['field'],decline:['field']};
+const forms={create:['side'],join:['side'],side:['side'],ready:[],move:['move','round'],cancel:[],leave:[],offer:['field'],accept:['field'],decline:['field'],beastStart:[],beastMove:['move','round']};
 const id=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
 const fail=(code,message,status=409)=>{throw new ApiError(status,'DREAM_WAR_'+code,message);};
 const saved=result=>{if(result.changes!==1)fail('WRITE','这一步未能记入战报，请再查看。');};
@@ -23,6 +24,7 @@ function validate(body){
     confirmed!==true||!id(ticket)||(action==='create'?roomId!==null:!id(roomId))||
     fields.includes('field')&&!mapKeys.includes(body.field)||
     fields.includes('side')&&!sides.includes(side)||
+    action==='beastMove'&&(!Number.isInteger(round)||round<1||round>10||!['attack','defend','focus'].includes(move))||
     action==='move'&&(!Number.isInteger(round)||round<1||round>3||typeof move!=='string'||!Object.hasOwn(beats,move)))
     fail('FIELDS','请按本场的步骤操作，比分和归属由战报核算。',400);
 }
@@ -144,7 +146,7 @@ export function createDreamWar({db,transaction,now,activeTrial,getLiveActor,requ
     const own=seat(r,account);
     if(!own)fail('STATE','未找到本人在这场比赛里的记录。');
     return {roomId,server,host,status,kind,scene,serial,createdAt,expiresAt,flags,history,winner,reason,
-      side:own.side,score:tally(r),...fronts.details(r,own,archived),
+      side:own.side,score:tally(r),...fronts.details(r,own,archived),...beastPage(r,own),
       players:r.players.map(p=>({account:p.account,name:p.name,side:p.side,here:!archived&&r.status!=='won'&&here(p,r),ready:!!p.ready,sent:!!p.choice})),
       battle:r.battle?{...r.battle,mine:own.choice}:null};
   }
@@ -154,7 +156,7 @@ export function createDreamWar({db,transaction,now,activeTrial,getLiveActor,requ
   }
   function packet(account,ctx,time){
     const p=requireProfile(account),r=decode(active.get(account));
-    return {war:{account,server:p.server,scene:p.scene,edition:766,...fronts.personal(p,time),ticket:ticket(p,ctx,r),
+    return {war:{account,server:p.server,scene:p.scene,edition:767,...fronts.personal(p,time),ticket:ticket(p,ctx,r),
       waiting:r?[]:waiting(p,time),room:view(r,account),last:view(decode(prior.get(account)),account,true)},serverTime:time};
   }
   function move(r,own,body,time){
@@ -204,7 +206,9 @@ export function createDreamWar({db,transaction,now,activeTrial,getLiveActor,requ
     }
     else{
       if(server!==r.server)fail('STATION','请回到本场原站台。');
-      if(action==='offer'||action==='accept'||action==='decline'){
+      if(action==='beastStart'||action==='beastMove'){
+        fightBeast(r,p,body,time,fail);
+      }else if(action==='offer'||action==='accept'||action==='decline'){
         fronts.negotiate(r,p,body,session,live,time);
       }else if(action==='side'){
         if(scene!==lobby||r.status!=='waiting'||r.host!==account||own.side===side)
@@ -243,6 +247,9 @@ export function createDreamWar({db,transaction,now,activeTrial,getLiveActor,requ
       const p=requireProfile(account),r=apply(p,ctx,body,time);
       const receipt={account,server:p.server,scene:p.scene,roomId:r.roomId,side:seat(r,account).side,action,
         requestId,at:time,serial:r.serial,field:body.field??null,round:body.round??null,move:body.move??null};
+      if(action==='beastStart'||action==='beastMove'){
+        receipt.attempt=r.beast.attempt;receipt.outcome=r.beast.status;
+      }
       saved(record.run(account,requestId,command,JSON.stringify(receipt)));
       return {...packet(account,ctx,time),receipt,replayed:false};
     });
