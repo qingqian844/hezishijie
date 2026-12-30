@@ -2,6 +2,7 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {count,take,give} from './island-inventory.mjs';
 import {islandItem} from './island-catalog.mjs';
+import {createRaftDuel} from './raft-duel.mjs';
 
 // game_503: two crew members alternate steering and throwing. The exercise,
 // lane rules and effects are new; neither mode pays out currency.
@@ -54,7 +55,7 @@ function next(s){
   if(s.phase!=='row'&&s.phase!=='toss')return null;
   return s.solo?0:(s.turn-1+(s.phase==='toss'?1:0))%2;
 }
-export function createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
+export function createRaftStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked,isDeploymentDraining}){
   db.exec(`
     CREATE TABLE IF NOT EXISTS raft_rooms(
       id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, server INTEGER NOT NULL,
@@ -108,6 +109,7 @@ export function createRaftStore({db,one,run,transaction,now,requireProfile,persi
     }
     fail('BUSY','海滩太热闹啦，等一会儿再来吧。');
   }
+  const duel=createRaftDuel({db,transaction,now,requireProfile,getLiveActor,blocked,isDeploymentDraining,legacy:roomOf});
   function play(p,b,time){
     const {account,server}=p,bag=p.inventory.items;
     if(b.action==='buy'){
@@ -118,6 +120,7 @@ export function createRaftStore({db,one,run,transaction,now,requireProfile,persi
     if(p.scene!=='beach')fail('SEA','请到海滩的木筏上玩。');
     const mine=roomOf(account),expires=time+idle;
     if(b.action==='create'||b.action==='join'){
+      if(duel.busy(account))fail('MEMBER','请先回到四人木筏离席。');
       if(mine)fail('MEMBER','你已经在一条木筏上了。');
       if(b.action==='create'){
         const id=randomUUID();
@@ -171,7 +174,8 @@ export function createRaftStore({db,one,run,transaction,now,requireProfile,persi
   }
   function depart(p,saved){
     if(saved?.scene!=='beach'||p.scene===saved.scene&&p.server===saved.server)return;
+    duel.depart(p.account);
     const r=roomOf(p.account);if(r)leave(p.account,r);
   }
-  return {getRafts:(a,ctx)=>view(current(a,ctx)),raftAction,depart};
+  return {getRafts:(a,ctx)=>view(current(a,ctx)),raftAction,depart,getRaftDuel:duel.get,raftDuelAction:duel.act};
 }

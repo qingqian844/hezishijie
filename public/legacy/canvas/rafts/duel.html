@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>你来划我来砸 · 四人木筏</title>
+  <link rel="stylesheet" href="duel.css?v=video-783">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="duel.mjs?v=video-783"></script>
+</head>
+<body>
+<main id="harbor">
+  <header>
+    <img src="../../UI/item/12098.svg" alt="">
+    <h1>你来划<span>我来砸</span></h1>
+    <strong>四人木筏</strong><b id="place">恐龙岛海滩</b>
+    <button id="how" class="foam">玩法</button>
+    <button id="return" class="amber">回双人码头</button>
+    <button id="leave" class="amber" hidden>退出本场</button>
+  </header>
+  <section class="bay" aria-label="海上赛场">
+    <canvas id="water" width="944" height="272" aria-hidden="true"></canvas>
+    <div class="team" id="herd"></div>
+    <div class="team coral" id="isle"></div>
+    <div id="sky"><b id="round">同站组队</b><strong id="clock" role="timer">靠岸中</strong></div>
+    <div id="distance">两名恐龙队员和两名土著队员一起上筏</div>
+  </section>
+  <section class="deck" aria-label="木筏操作">
+    <div id="splash"><img src="raft.svg" alt="">正在等海滩连好…</div>
+    <div id="lobby" hidden>
+      <article class="pass">
+        <h2>我的船票</h2>
+        <p id="check"></p>
+        <p id="next"></p>
+        <button id="create" class="amber">开一间房</button>
+        <button id="tide" class="amber" hidden>去赶海</button>
+        <button id="camp" class="amber" hidden>看入队路线</button>
+      </article>
+      <article class="list"><h2>本站等人 <span id="count"></span></h2><div id="rooms"></div></article>
+    </div>
+    <div id="boarding" hidden>
+      <div class="ticket"><span>本场房号</span><strong id="number"></strong></div>
+      <div class="welcome">
+        <h2 id="aboard"></h2><p id="invite"></p><p id="roleHint"></p>
+      </div>
+      <button id="ready" class="amber">我准备好了</button>
+    </div>
+    <div id="controls" hidden>
+      <div class="position">
+        <small id="mine"></small><h2 id="job"></h2><p id="partner"></p>
+      </div>
+      <div class="move">
+        <div id="rudder" hidden>
+          <div id="paddles">
+            <button class="amber" id="stepLeft" aria-pressed="false"></button>
+            <button class="amber" id="hold" aria-pressed="false">停船</button>
+            <button class="amber" id="stepRight" aria-pressed="false"></button>
+          </div>
+          <p id="sailing"></p>
+        </div>
+        <div id="launcher" hidden>
+          <div id="munitions" role="group" aria-label="选择投掷物"></div>
+          <div id="elevation" role="group" aria-label="选择角度和射程"></div>
+        </div>
+      </div>
+      <div class="lock">
+        <b id="selection"></b><button id="send"></button><small id="marks"></small>
+      </div>
+    </div>
+    <div id="outcome" hidden>
+      <div class="ticket ending"><span>最后结果</span><strong id="result"></strong></div>
+      <div class="welcome">
+        <h2 id="recap"></h2><p id="reportA"></p><p id="reportB"></p>
+      </div>
+      <button id="again" class="amber">再约一场</button>
+    </div>
+  </section>
+  <footer>
+    <span id="local">本机重温</span>
+    <span id="note" role="status" aria-live="polite">开局前请确认阵营和螃蟹。</span>
+    <button id="retry" class="amber" hidden>重查原单</button>
+  </footer>
+  <dialog id="rules" aria-labelledby="ruleTitle">
+    <h2 id="ruleTitle">四人木筏怎么玩</h2>
+    <h3>2011 年攻略里的玩法</h3>
+    <p>海滩左行到巨石阵，在中央圆盘加入阵营。回海滩点海星赶海，每人带一只螃蟹。两位恐龙队员和两位土著队员在同站开打。</p>
+    <p>两队轮流进攻。一人按黄箭头划船，一人瞄准，按红箭头变绿就准备好了。看云上倒数，下一回合和搭档换手。</p>
+    <h3>本机实战规则</h3>
+    <p>本场改为两队同时操作。划手选一步或停船，投手选射程。四人都锁定后倒数 4 秒，同时出手。螃蟹打 2 点，冰西瓜打 1 点并冻住对方一轮，发酵粉打 1 点并让对方下轮左右多一格也会中。</p>
+    <p>每队 4 点耐久，先归零的一方输。最多 6 回合，比较剩余耐久，同分或同时归零算平局。只查背包，不消耗道具，不发奖。</p>
+    <p>组队限 5 分钟，每回合等候 150 秒。关窗可在 90 秒内回来。开战后退出、离开海滩或掉线太久都不判胜负。</p>
+    <button id="understood" class="amber">知道了</button>
+  </dialog>
+  <dialog id="ask" aria-labelledby="askTitle">
+    <h2 id="askTitle">要退出木筏吗？</h2>
+    <p id="explain"></p>
+    <button id="stay" class="foam">留在筏上</button>
+    <button id="confirm" class="amber">确认退出</button>
+  </dialog>
+</main>
+</body>
+</html>

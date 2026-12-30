@@ -23,6 +23,7 @@
   function note(text,bad=false){$('message').textContent=text;$('message').classList.toggle('bad',bad);}
   const free=()=>here()&&!busy&&!check&&!retry&&!!model;
   function controls(){
+    $('cross').hidden=shop||!!model?.room||owner?.scene!=='beach';$('cross').disabled=!free();
     $('retry').hidden=!retry;$('retry').disabled=busy;
     $('confirm').hidden=!check;$('return').hidden=!check;
     $('back').disabled=$('join').disabled=$('create').disabled=$('solo').disabled=!free();
@@ -166,6 +167,9 @@
   }
   const checkPlace=()=>{if(!here())close();};
   root.BoxSceneCounter={close};
+  $('cross').onclick=()=>{
+    if(!shop&&free()&&!model.room&&owner.scene==='beach')host.BoxGame?.openYinweiFrame('canvas/rafts/duel.html?v=video-783','恐龙岛 · 四人木筏','beach');
+  };
   $('create').onclick=()=>{if(free()&&!model.room)send({action:'create',solo:false});};
   $('solo').onclick=()=>{if(free()&&!model.room)send({action:'create',solo:true});};
   $('join').onclick=()=>join($('code').value.trim());

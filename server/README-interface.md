@@ -2682,3 +2682,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 成长接口增加 `exam` 与 `examPrint`。服务端按本人盒龄、站台、试次和答案判分，先通过后取证。
 - 两种签发路径都核对 `12052` 的持有状态。重复请求读取原回单，不增发证件。
+
+### 恐龙岛四人木筏与同轮齐发（第 783 批）
+
+- `GET /api/raft-duel` 读本站可加入房间或本人场况。席位、船位与就位状态公开，对方锁定的角度和物品只在齐发后显示。
+- `POST /api/raft-duel/action` 使用 `create`、`join`、`ready`、`row`、`aim` 和 `leave`。准备核对 `lineup`，操作核对 `round`，离席核对 `stage`。同一 `requestId` 原样重发返回原单和当前场况。
