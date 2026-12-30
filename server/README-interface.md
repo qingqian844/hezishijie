@@ -2385,3 +2385,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `/api/station/interactions` 在 `station.pickups` 里按物件返回未领数、最早一笔 `next` 与最近一次拾取 `latest`。`next.id` 沿用原取材回单号。
 - `POST /api/station/interactions/coin` 的 `pickup` 核对本人、站台、场景、原取材号与确认。`check` 只查原单。重查返回原交易的 `before`、`after` 与当前钱包，已领的币不再入账。
+
+### 魔晶射线、召蝶与花粉分榜（第 724 批）
+
+- `GET /api/farm` 的 `boostRules.allowedOnMature` 为 `false`，`requiresPlantIdentity` 为 `true`。服务端按原株种植时间、实际成熟时间、次数、增产和水晶余额给出 `plot.canBoost`。
+- `POST /api/farm/action` 的 `boost` 同时提交 `plot`、`cropId`、`plantedAt` 和 `requestId`。同一份参数加 `check:true` 只查旧回单。原株已收也能核对，查不到不会补扣水晶。

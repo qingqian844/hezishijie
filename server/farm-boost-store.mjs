@@ -38,22 +38,43 @@ export function createFarmBoostStore({db,one,run,isUnlocked,randomIndex=randomIn
   }
   function policyFor(plot){try{return farmBalanceForPlot(plot)?.boost||R;}catch{fail(409,'FARM_BOOST_DATA_INVALID','农场增产规则无效');}}
   const ownScene=p=>p.scene===R.scene&&(!p.visitOwner||p.visitOwner===p.account);
-  function plotView(profile,data,plot,viewerAccount=profile.account){normalizePlot(plot);const policy=policyFor(plot);return {boostBonus:plot.boostBonus,boostAttempts:plot.boostAttempts,boostMaxAttempts:policy.maxAttempts,boostMaxBonus:policy.maxBonus,boostRemainingAttempts:policy.maxAttempts-plot.boostAttempts,
-    canBoost:viewerAccount===profile.account&&!!plot.cropId&&ownScene(profile)&&isUnlocked(data,plot)&&data.magicCrystals>=R.crystalCost&&plot.boostAttempts<policy.maxAttempts&&plot.boostBonus<policy.maxBonus};}
+  const growing=(plot,time)=>Number.isSafeInteger(plot.plantedAt)&&plot.plantedAt>=0&&plot.plantedAt<=time&&
+    Number.isSafeInteger(plot.readyAt)&&time<plot.readyAt;
+  function plotView(profile,data,plot,viewerAccount,time){normalizePlot(plot);const policy=policyFor(plot);return {boostBonus:plot.boostBonus,boostAttempts:plot.boostAttempts,boostMaxAttempts:policy.maxAttempts,boostMaxBonus:policy.maxBonus,boostRemainingAttempts:policy.maxAttempts-plot.boostAttempts,
+    canBoost:viewerAccount===profile.account&&!!plot.cropId&&growing(plot,time)&&ownScene(profile)&&isUnlocked(data,plot)&&data.magicCrystals>=R.crystalCost&&plot.boostAttempts<policy.maxAttempts&&plot.boostBonus<policy.maxBonus};}
   function result(row){return {plot:row.plot,cropId:row.crop_id,plantedAt:row.planted_at,success:!!row.success,rolledBonus:row.rolled_bonus,addedBonus:row.added_bonus,totalBonus:row.total_bonus,attempts:row.attempt,crystalCost:row.crystal_cost,crystalDelta:-row.crystal_cost};}
   function random(limit){const value=randomIndex(limit);if(!Number.isSafeInteger(value)||value<0||value>=limit)fail(409,'FARM_BOOST_RANDOM_INVALID','增产操作暂时无法完成，请重试');return value;}
+  const readOnly=body=>Object.hasOwn(body,'check')||!Object.hasOwn(body,'cropId')||!Object.hasOwn(body,'plantedAt');
   function boost(profile,data,body,time){
     requireAccount(profile.account);
-    if(!body||typeof body!=='object'||Array.isArray(body)||body.action!=='boost'||Object.keys(body).some(key=>!['action','plot','requestId'].includes(key)))fail(400,'UNKNOWN_FIELD','增产请求包含不允许修改的字段');
+    if(!body||typeof body!=='object'||Array.isArray(body)||body.action!=='boost'||Object.keys(body).some(key=>!['action','plot','requestId','cropId','plantedAt','check'].includes(key)))fail(400,'UNKNOWN_FIELD','增产请求包含不允许修改的字段');
     if(!Number.isSafeInteger(body.plot)||body.plot<0||body.plot>=data.plots.length||body.plot>11)fail(400,'INVALID_PLOT','请选择有效的田块');
     if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_BOOST_REQUEST','增产请求编号无效');
     if(!Number.isSafeInteger(time)||time<0||!Number.isFinite(new Date(time).getTime()))fail(409,'FARM_BOOST_TIME_INVALID','服务器时间无效');
+    const check=Object.hasOwn(body,'check');
+    if(check&&body.check!==true)fail(400,'INVALID_BOOST_REQUEST','请明确核对原增产记录。');
+    const bound=check||Object.hasOwn(body,'cropId')||Object.hasOwn(body,'plantedAt');
+    if(bound&&(!Object.hasOwn(body,'cropId')||!Object.hasOwn(body,'plantedAt')||
+        typeof body.cropId!=='string'||!body.cropId.length||body.cropId.length>64||
+        !Number.isSafeInteger(body.plantedAt)||body.plantedAt<0))
+      fail(400,'INVALID_PLANT_IDENTITY','请携带确认时的作物和播种时间');
+    // Keep the old request hash. The immutable receipt already includes the
+    // crop and planting clock. Compare those to the original, never a replant.
     const hash=createHash('sha256').update(JSON.stringify({action:'boost',plot:body.plot})).digest('hex'),prior=one('SELECT * FROM farm_boost_attempts WHERE account=? AND request_id=?',profile.account,body.requestId);
-    if(prior){if(prior.request_hash!==hash)fail(409,'BOOST_REQUEST_CONFLICT','这个编号已经用于另一株作物的增产');return {receiptId:prior.id,requestId:prior.request_id,replayed:true,boost:result(prior),message:'已返回原增产结果'};}
+    if(prior){
+      if(prior.request_hash!==hash||bound&&(prior.crop_id!==body.cropId||prior.planted_at!==body.plantedAt))
+        fail(409,'BOOST_REQUEST_CONFLICT','这个编号已经用于另一株作物的增产');
+      return {receiptId:prior.id,requestId:prior.request_id,replayed:true,boost:result(prior),message:'已返回原增产结果'};
+    }
+    if(readOnly(body))fail(409,'FARM_BOOST_REFRESH','未查到这次增产记录，请刷新农场再确认。');
     if(!ownScene(profile))fail(403,'FARM_BOOST_SCENE_REQUIRED','请回到自己的农场使用魔法水晶');
     const plot=normalizePlot(data.plots[body.plot]);if(plot.id!==body.plot)fail(409,'FARM_BOOST_DATA_INVALID','田块资料无效');
-    if(!isUnlocked(data,plot))fail(409,'PLOT_LOCKED','这块田还没有解锁');if(!plot.cropId)fail(409,'PLOT_EMPTY','这块田还没有作物');
-    if(!Number.isSafeInteger(plot.plantedAt)||plot.plantedAt<0||time<plot.plantedAt)fail(409,'FARM_BOOST_DATA_INVALID','作物种植时间无效');
+    if(!isUnlocked(data,plot))fail(409,'PLOT_LOCKED','这块田还没有解锁');
+    if(!plot.cropId||plot.cropId!==body.cropId||plot.plantedAt!==body.plantedAt)
+      fail(409,'FARM_PLANT_CHANGED','这块田的作物已经变化，请重新选择。');
+    if(!Number.isSafeInteger(plot.readyAt)||time<plot.plantedAt||plot.readyAt<=plot.plantedAt)
+      fail(409,'FARM_BOOST_DATA_INVALID','作物种植时间无效');
+    if(!growing(plot,time))fail(409,'FARM_BOOST_MATURE','作物已经成熟，请直接收获。');
     const policy=policyFor(plot);
     if(plot.boostAttempts>=policy.maxAttempts)fail(409,'FARM_BOOST_ATTEMPT_LIMIT','这株作物已经用完了增产次数');if(plot.boostBonus>=policy.maxBonus)fail(409,'FARM_BOOST_BONUS_LIMIT','这株作物已经达到增产上限');
     if(!Number.isSafeInteger(data.magicCrystals)||data.magicCrystals<R.crystalCost)fail(409,'CRYSTALS_REQUIRED','魔法水晶不足，可以浇水、播撒阳光或出售农产品获得');
@@ -64,5 +85,5 @@ export function createFarmBoostStore({db,one,run,isUnlocked,randomIndex=randomIn
     run('INSERT INTO farm_boost_attempts VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,profile.account,body.requestId,hash,plot.id,plot.cropId,plot.plantedAt,Number(success),rolledBonus,addedBonus,plot.boostBonus,plot.boostAttempts,R.crystalCost,time);
     return {receiptId:id,requestId:body.requestId,replayed:false,...detail,message:success?`增产成功！这株作物增产 ${addedBonus} 份`:'增产失败，消耗了1个魔法水晶'};
   }
-  return {normalizePlot,plotView,boost};
+  return {normalizePlot,plotView,boost,readOnly};
 }

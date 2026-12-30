@@ -331,7 +331,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       ...(viewerAccount===profile.account?{pollen:{...pollen.view(profile.account,data,time,level,trial),...season?.wings?.farm(profile.account,time)}}:{}),
       ...(friendGift?{friendGift}:{}),
       nextPlot:viewerAccount===profile.account?nextPlot(data):null,
-      plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount),...sowStatus.plot(plot.id),baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
+      plots:data.plots.map(plot=>{const ready=!!plot.cropId&&time>=plot.readyAt;const progress=plot.cropId?Math.max(0,Math.min(1,(time-plot.plantedAt)/Math.max(1,plot.readyAt-plot.plantedAt))):0;return {...plot,...boosts.plotView(profile,data,plot,viewerAccount,time),...sowStatus.plot(plot.id),baseYield:plot.cropId?plot.growthRules.yield:null,expectedYield:plot.cropId?plot.growthRules.expectedYield??null:null,bed:data.plotBeds[plot.id]??null,unlocked:plot.id<data.plotBeds.length,unlockLevel:RULES.plotLevels[plot.id],ready,needsWater:!!plot.cropId&&!plot.watered&&!ready,needsSun:!!plot.cropId&&!plot.sunned&&!ready,stage:ready?2:progress>=.45?1:0,progress};})};
   }
   function getFarm(account,owner=account) {
     return transaction(()=>{const profile=requireProfile(account),ownerProfile=owner===account?profile:requireProfile(requireAccount(owner)),time=now(),data=readFarm(ownerProfile.account,time),viewer=ownerProfile.account===account?data:readFarm(account,time);if(ownerProfile.account===account)sunlight.ensureDrop(profile,time);saveFarm(ownerProfile.account,data,time);return {farm:farmView(ownerProfile,data,time,profile.account,friendGifts.view(profile,ownerProfile.account,viewer,time)),viewerResources:viewerResources(viewer,profile,ownerProfile.account,time),serverTime:time,profile,readOnly:ownerProfile.account!==account};});
@@ -391,9 +391,19 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   function farmAction(account,body,context) {
     if(body?.action==='checkSummonButterfly')return checkSummon(account,body,context);
     const keys={yamStone:['action','server','owner','round','kind','quantity','quoteHash','requestId','confirmed'],
-      ...FRIEND_CARE_ACTIONS,...PUMPKIN_ACTIONS,...GREEN_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId']};
-    fields(body,['action','server','bagId','courseId','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
+      ...FRIEND_CARE_ACTIONS,...PUMPKIN_ACTIONS,...GREEN_ACTIONS,...DEER_ACTIONS,...SUPPLY_ACTIONS,...STAR_ACTIONS,...CENTER_ACTIONS,fortuneBag:['action','bagId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],talentSeed:['action','cropId','currency','unitPrice','round','offerVersion','server','requestId','confirmed'],princeSeeds:['action','day'],princeGift:['action','offerVersion','confirmed'],princeEgg:['action','speciesId','offerVersion','confirmed'],openButterflySlot:['action','slot','requestId','currency','unitPrice'],lessonStep:['action','courseId','step'],openPlot:['action','plot','bed'],buy:['action','cropId','seedId','quantity'],sell:['action','cropId','quantity','quoteHash','requestId'],sellAll:['action','requestId','quoteHash'],sow:['action','plot','cropId','seedId'],remove:['action','plot','cropId','plantedAt'],water:['action','plot','cropId','plantedAt'],sun:['action','plot','cropId','plantedAt'],harvest:['action','plot','cropId','plantedAt'],breed:['action','recipeId','pricingVersion','quoteHash','requestId','confirmPollen'],collectBreed:['action','jobId'],summonButterfly:['action','kind','requestId'],collectPollen:['action','butterflyId'],slowButterfly:['action','butterflyId'],friendGift:['action','owner','day'],butterfly:['action','butterflyId','owner'],closeWater:['action','owner'],claimTask:['action','taskId'],collectSun:['action','dropId'],buyWater:['action','quantity','requestId'],boost:['action','plot','requestId','cropId','plantedAt','check']};
+    fields(body,['action','server','bagId','courseId','check','step','plot','bed','cropId','seedId','plantedAt','quantity','recipeId','jobId','butterflyId','kind','owner','day','sownToday','slot','speciesId','offerVersion','confirmed','studyVersion','studyId','round','taskId','dropId','requestId','quoteHash','pricingVersion','confirmPollen','supplyId','unitPrice','currency','trialUntil','leaseUntil']);
     if(typeof body.action!=='string'||!Object.hasOwn(keys,body.action))fail(400,'INVALID_FARM_ACTION','请选择农场操作');fields(body,keys[body.action]);
+    if(body.action==='boost'){
+      // A lookup never opens a write transaction, even if the first tap is still in flight.
+      const perform=()=>{
+        const profile=requireProfile(account),time=now(),data=readFarm(account,time);
+        const result=boosts.boost(profile,data,body,time);
+        if(!result.replayed){persist(profile);saveFarm(account,data,time);}
+        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
+      };
+      return boosts.readOnly(body)?perform():transaction(perform);
+    }
     return transaction(()=>{
       const profile=requireProfile(account),time=now(),data=readFarm(account,time),level=levelFor(data.xp),receiptId=randomUUID();let detail={},message,otherProfile=null,otherData=null,crystalDelta=0,hook=null;
       if(body.action==='yamStone'){
@@ -491,11 +501,6 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       if(body.action==='buyWater'){
         const result=waterPurchases.buy(profile,data,body,time);
         if(!result.replayed){progress.recordWaterPurchase(profile,{receiptId:result.receiptId,time});persist(profile);saveFarm(account,data,time);}
-        return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
-      }
-      if(body.action==='boost'){
-        const result=boosts.boost(profile,data,body,time);
-        if(!result.replayed){persist(profile);saveFarm(account,data,time);}
         return {profile,farm:farmView(profile,data,time),viewerResources:viewerResources(data),serverTime:time,...result};
       }
       if(body.action==='sellAll'){

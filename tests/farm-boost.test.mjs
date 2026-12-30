@@ -31,7 +31,10 @@ function fixture(t){
   function patchFarm(a,fn){instance.module.getFarm(a);const data=JSON.parse(instance.db.prepare('SELECT data FROM farms WHERE account=?').get(a).data);fn(data);instance.db.prepare('UPDATE farms SET data=? WHERE account=?').run(JSON.stringify(data),a);}
   function patchProfile(a,fn){const p=core.getProfile(a);fn(p);instance.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(p),a);}
   function plant(a,cropId=strawberry,count=1){instance.module.farmAction(a,{action:'buy',cropId,quantity:count});for(let plot=0;plot<count;plot++)instance.module.farmAction(a,{action:'sow',plot,cropId});}
-  const act=(a,body)=>instance.module.farmAction(a,body),boost=(a,plot=0,requestId=randomUUID())=>act(a,{action:'boost',plot,requestId});
+  const act=(a,body)=>instance.module.farmAction(a,body),boost=(a,plot=0,requestId=randomUUID())=>{
+    const {cropId,plantedAt}=JSON.parse(instance.db.prepare('SELECT data FROM farms WHERE account=?').get(a).data).plots[plot]??{};
+    return act(a,{action:'boost',plot,requestId,cropId:cropId??strawberry,plantedAt:plantedAt??time});
+  };
   const snapshot=()=>JSON.stringify(['users','farms','farm_receipts','farm_boost_attempts','farm_task_events','farm_task_claims'].map(table=>[table,instance.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
   function reopen(){instance.db.close();connections.splice(connections.indexOf(instance.db),1);instance=open();}
   t.after(()=>{for(const db of connections)if(db.isOpen)db.close();core.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
@@ -39,13 +42,15 @@ function fixture(t){
     setRolls:values=>rolls=[...values],get randomCalls(){return randomCalls;},failPersist:value=>persistFailure=value};
 }
 async function race(x,a,ids){
-  const start=new SharedArrayBuffer(4),workers=ids.map(requestId=>new Worker(new URL('./farm-boost-worker.mjs',import.meta.url),{execArgv:[],workerData:{filename:x.filename,account:a,now:x.now(),requestId,start}}));
+  const {cropId,plantedAt}=x.life.getFarm(a).farm.plots[0];
+  const start=new SharedArrayBuffer(4),workers=ids.map(requestId=>new Worker(new URL('./farm-boost-worker.mjs',import.meta.url),{execArgv:[],workerData:{filename:x.filename,account:a,now:x.now(),requestId,start,cropId,plantedAt}}));
   const ready=workers.map(w=>new Promise((resolve,reject)=>{w.once('message',m=>m.type==='ready'?resolve():reject(Error('not ready')));w.once('error',reject);})),results=workers.map(w=>new Promise((resolve,reject)=>{w.on('message',m=>{if(m.type==='result')resolve(m);});w.once('error',reject);})),exits=workers.map(w=>new Promise((resolve,reject)=>{w.once('exit',c=>c?reject(Error('worker exit '+c)):resolve());w.once('error',reject);}));
   await Promise.all(ready);Atomics.store(new Int32Array(start),0,1);Atomics.notify(new Int32Array(start),0,workers.length);const replies=await Promise.all(results);await Promise.all(exits);return replies;
 }
 test('boost catalog makes the confirmed one-crystal cost and unconfirmed probability, increments and limits explicit',()=>{
-  assert.deepEqual([R.crystalCost,R.currency,R.successProbability,R.maxBonus,R.maxAttempts,R.allowedOnMature],[1,'magicCrystals',0.5,10,5,true]);assert.deepEqual(R.successBonusValues,[1,2,3,5]);assert.equal(R.source.costConfirmedByVideo,true);assert.equal(R.source.failureConsumesCrystalConfirmedByVideo,true);
-  for(const key of ['probabilityRecovered','singleSuccessIncreaseRecovered','attemptLimitRecovered','bonusLimitRecovered','matureEligibilityRecovered','harvestFormulaRecovered'])assert.equal(R.source[key],false);
+  assert.deepEqual([R.crystalCost,R.currency,R.successProbability,R.maxBonus,R.maxAttempts,R.allowedOnMature,R.requiresPlantIdentity],[1,'magicCrystals',0.5,10,5,false,true]);assert.deepEqual(R.successBonusValues,[1,2,3,5]);assert.equal(R.source.costConfirmedByVideo,true);assert.equal(R.source.failureConsumesCrystalConfirmedByVideo,true);
+  for(const key of ['probabilityRecovered','singleSuccessIncreaseRecovered','attemptLimitRecovered','bonusLimitRecovered','harvestFormulaRecovered'])assert.equal(R.source[key],false);
+  assert.equal(R.source.matureEligibilityRecovered,true);
 });
 test('fresh farms have zero bonus and attempts, no free crystals, and both catalog and farm expose the same rules',t=>{
   const x=fixture(t),a=x.user(),r=x.life.getFarm(a);assert.equal(r.farm.magicCrystals,0);assert.equal(r.farm.boostRules,R);assert.equal(x.life.lifeCatalog().rules.boost,R);assert.ok(r.farm.plots.every(p=>p.boostBonus===0&&p.boostAttempts===0&&!p.canBoost));assert.equal(x.db.prepare('SELECT count(*) n FROM farm_boost_attempts').get().n,0);
@@ -76,11 +81,14 @@ test('same nonce never rerolls or spends again and changing the target plot conf
 });
 test('coins cannot substitute for crystals and source aliases or client outcomes cannot be injected',t=>{
   const x=fixture(t),a=x.user();x.plant(a);let before=x.snapshot();assert.throws(()=>x.boost(a),{code:'CRYSTALS_REQUIRED'});assert.equal(x.snapshot(),before);
-  for(const extra of [{owner:'7729999'},{account:'7729999'},{cropId:strawberry},{cost:0},{coins:1},{magicCrystals:99},{success:true},{rolledBonus:5},{chance:1},{at:x.now()}]){before=x.snapshot();assert.throws(()=>x.act(a,{action:'boost',plot:0,requestId:'forged-boost-request',...extra}),{code:'UNKNOWN_FIELD'});assert.equal(x.snapshot(),before);}assert.equal(x.randomCalls,0);
+  for(const extra of [{owner:'7729999'},{account:'7729999'},{seedId:strawberry},{cost:0},{coins:1},{magicCrystals:99},{success:true},{rolledBonus:5},{chance:1},{at:x.now()}]){before=x.snapshot();assert.throws(()=>x.act(a,{action:'boost',plot:0,requestId:'forged-boost-request',...extra}),{code:'UNKNOWN_FIELD'});assert.equal(x.snapshot(),before);}assert.equal(x.randomCalls,0);
 });
-test('true owner scene, unlocked plots and existing crops are required while mature unharvested crops are deliberately supported',t=>{
-  const x=fixture(t),a=x.user();x.patchFarm(a,d=>{d.magicCrystals=5;});assert.throws(()=>x.boost(a),{code:'PLOT_EMPTY'});assert.throws(()=>x.boost(a,4),{code:'PLOT_LOCKED'});x.plant(a);x.core.savePosition(a,{scene:'coffee2'});assert.throws(()=>x.boost(a),{code:'FARM_BOOST_SCENE_REQUIRED'});
-  x.patchProfile(a,p=>{p.scene='farm';p.visitOwner='7729999';});assert.throws(()=>x.boost(a),{code:'FARM_BOOST_SCENE_REQUIRED'});x.patchProfile(a,p=>{p.visitOwner=a;});x.advance(CROPS.find(c=>c.id===strawberry).growthMs);x.setRolls([1,0]);const r=x.boost(a);assert.equal(r.farm.plots[0].ready,true);assert.equal(r.boost.addedBonus,1);
+test('the farm owner must select a matching unlocked planting before it matures',t=>{
+  const x=fixture(t),a=x.user();x.patchFarm(a,d=>{d.magicCrystals=5;});assert.throws(()=>x.boost(a),{code:'FARM_PLANT_CHANGED'});assert.throws(()=>x.boost(a,4),{code:'PLOT_LOCKED'});x.plant(a);x.core.savePosition(a,{scene:'coffee2'});assert.throws(()=>x.boost(a),{code:'FARM_BOOST_SCENE_REQUIRED'});
+  x.patchProfile(a,p=>{p.scene='farm';p.visitOwner='7729999';});assert.throws(()=>x.boost(a),{code:'FARM_BOOST_SCENE_REQUIRED'});x.patchProfile(a,p=>{p.visitOwner=a;});x.advance(CROPS.find(c=>c.id===strawberry).growthMs);const view=x.life.getFarm(a).farm;
+  assert.equal(view.plots[0].ready,true);assert.equal(view.plots[0].canBoost,false);
+  const before=x.snapshot();assert.throws(()=>x.boost(a),{code:'FARM_BOOST_MATURE'});
+  assert.equal(x.snapshot(),before);assert.equal(x.randomCalls,0);
 });
 test('five failed attempts cannot be bypassed by new nonces and an achieved bonus cap refuses unnecessary further crystal spend',t=>{
   const x=fixture(t),a=x.user(),b=x.user('另一增产盒子');for(const owner of [a,b]){x.plant(owner);legacyPlant(x,owner);x.patchFarm(owner,d=>{d.magicCrystals=10;});}
@@ -89,7 +97,7 @@ test('five failed attempts cannot be bypassed by new nonces and an achieved bonu
 });
 test('new strawberry harvest uses boost once while its zero care-yield snapshot remains unchanged and each new plant resets limits',t=>{
   const x=fixture(t),a=x.user();x.plant(a);x.patchFarm(a,d=>{d.magicCrystals=2;});x.setRolls([1,0]);const success=x.boost(a,0,'previous-plant-boost');assert.equal(success.boost.totalBonus,1);assert.equal(success.farm.plots[0].canBoost,false);assert.throws(()=>x.boost(a),{code:'FARM_BOOST_BONUS_LIMIT'});x.act(a,{action:'water',plot:0});x.act(a,{action:'sun',plot:0});assert.equal(x.life.getFarm(a).farm.plots[0].growthRules.careWaterYieldBonus,0);x.advance(540000);const r=x.act(a,{action:'harvest',plot:0});assert.deepEqual(r.harvest,{cropId:strawberry,quantity:10,xp:3,boostBonus:1});assert.equal(r.farm.plots[0].boostAttempts,0);assert.equal(r.farm.plots[0].boostBonus,0);
-  const before=x.snapshot();assert.throws(()=>x.act(a,{action:'harvest',plot:0}),{code:'PLOT_EMPTY'});assert.equal(x.snapshot(),before);x.plant(a);const planted=x.snapshot(),repeat=x.boost(a,0,'previous-plant-boost');assert.equal(repeat.replayed,true);assert.equal(repeat.boost.totalBonus,1);assert.equal(repeat.farm.plots[0].boostBonus,0);assert.equal(repeat.farm.plots[0].boostAttempts,0);assert.equal(x.snapshot(),planted);
+  const before=x.snapshot();assert.throws(()=>x.act(a,{action:'harvest',plot:0}),{code:'PLOT_EMPTY'});assert.equal(x.snapshot(),before);x.plant(a);const planted=x.snapshot(),repeat=x.act(a,{action:'boost',plot:0,requestId:'previous-plant-boost',cropId:strawberry,plantedAt:success.boost.plantedAt});assert.equal(repeat.replayed,true);assert.equal(repeat.boost.totalBonus,1);assert.equal(repeat.farm.plots[0].boostBonus,0);assert.equal(repeat.farm.plots[0].boostAttempts,0);assert.equal(x.snapshot(),planted);
 });
 test('legacy planted snapshots, timing and inventory survive migration and reopening, and their harvest adds only the recorded boost',t=>{
   const x=fixture(t),a=x.user();x.patchFarm(a,d=>{d.magicCrystals=3;d.plots[0]={id:0,cropId:strawberry,plantedAt:x.now()-1000,readyAt:x.now()+35000,watered:true,sunned:false,growthRules:null};});const old=x.life.getFarm(a).farm.plots[0];assert.equal(old.growthRules.yield,2);assert.equal(old.growthRules.xp,5);assert.equal(old.boostBonus,0);
@@ -115,7 +123,7 @@ test('magic-crystal collection task counts actual care receipts and boost consum
 });
 test('real HTTP uses only the cookie actor, protects origin and owner fields, and concurrent duplicate requests debit once',async t=>{
   const x=fixture(t),a=x.user(),b=x.user('另一盒子');for(const owner of [a,b]){x.plant(owner);x.patchFarm(owner,d=>{d.magicCrystals=2;});}const session=x.core.createSession(a),api=createApi({store:{...x.core,farmAction:(...args)=>x.life.farmAction(...args)},rateLimits:false,now:x.now});
-  const server=createServer((req,res)=>api(req,res));server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));const origin='http://127.0.0.1:'+server.address().port,body={action:'boost',plot:0,requestId:'http-boost-request'},send=async(payload=body,otherOrigin=origin,cookie='box_session='+session.token)=>{const r=await fetch(origin+'/api/farm/action',{method:'POST',headers:{Origin:otherOrigin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(payload)});return {status:r.status,body:await r.json()};};
+  const server=createServer((req,res)=>api(req,res));server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));const origin='http://127.0.0.1:'+server.address().port,body={action:'boost',plot:0,requestId:'http-boost-request',cropId:strawberry,plantedAt:x.now()},send=async(payload=body,otherOrigin=origin,cookie='box_session='+session.token)=>{const r=await fetch(origin+'/api/farm/action',{method:'POST',headers:{Origin:otherOrigin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(payload)});return {status:r.status,body:await r.json()};};
   assert.equal((await send(body,'https://foreign.invalid')).status,403);assert.equal((await send(body,origin,'')).status,401);assert.equal((await send({...body,owner:b})).status,400);assert.equal((await send({...body,success:true})).status,400);x.setRolls([1,0]);const replies=await Promise.all([send(),send()]);assert.ok(replies.every(r=>r.status===200));assert.equal(replies[0].body.receiptId,replies[1].body.receiptId);assert.equal(replies.filter(r=>r.body.replayed).length,1);assert.equal(x.life.getFarm(a).farm.magicCrystals,1);assert.equal(x.life.getFarm(b).farm.magicCrystals,2);
 });
 test('real worker threads racing the same nonce produce one persistent outcome and no second crystal debit',{timeout:15000},async t=>{

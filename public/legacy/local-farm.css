@@ -20,6 +20,18 @@
 .farm-water-icon,.farm-sun-icon,.farm-gem-icon{flex:none;width:30px;height:34px;background:center/contain no-repeat;filter:drop-shadow(0 1px 1px #7b370b7a)}
 .farm-water-icon{background-image:url('life/field/farm-drop.svg')}.farm-sun-icon{background-image:url('life/field/farm-sun.svg')}.farm-gem-icon{background-image:url('life/field/farm-crystal.svg')}
 .farm-crystals[data-long=true]{font-size:13px}
+#farmLayer .farm-crystals[aria-pressed=true],#farmLayer .farm-crystals[data-check=true]{
+  background:#ffefae;border-radius:18px;box-shadow:0 0 0 2px #7551a2,inset 0 0 0 2px #fffcee
+}
+#farmLayer .farm-crystals[aria-pressed=true]:after,#farmLayer .farm-crystals[data-check=true]:after{
+  content:'照射中';position:absolute;top:41px;right:8px;min-width:72px;line-height:23px;
+  font-size:13px;border-radius:9px;color:white;background:#674489;text-shadow:none;
+  pointer-events:none;box-shadow:inset 0 0 0 1px #ffeba1,0 2px 3px #49311770
+}
+#farmLayer .farm-crystals[data-check=true]:after{content:'核对原单';background:#156351}
+#farmLayer[data-tool="boost"] .farm-plot[data-ready="false"]:not(:disabled) .farm-plant-hit{
+  cursor:crosshair;outline:2px dashed #fff3a9;outline-offset:-2px;border-radius:50%;background:#fada7224
+}
 .farm-crystals[data-long=true] .farm-gem-icon{width:24px}
 .farm-tool-image{display:inline-block;flex:none;width:39px;height:39px;background:url('/legacy/life/tools.png') 0 50%/300% 100% no-repeat;vertical-align:middle;pointer-events:none}
 .farm-visitor{position:absolute;left:495px;top:38px;width:213px;line-height:16px;text-align:center;border-radius:9px;background:#795319;font-size:12px;color:#fff0bc;text-shadow:0 1px #714a25;pointer-events:none}
