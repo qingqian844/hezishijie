@@ -93,21 +93,27 @@ export function mirrorView(data,scene,time){
       canHunt,...(hunt&&{hunt}),...(drop!==undefined&&{drop})};
   });
   const earnedXp=entries.reduce((n,e)=>n+e.earnedXp,0),remainingXp=entries.reduce((n,e)=>n+e.xp,0);
-  return {scene,name:field.name,chances,double:window.active,refreshAt,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
+  return {scene,name:field.name,partyVersion:1,chances,double:window.active,refreshAt,total:spots.size,won:done.size,earnedXp,remainingXp,entries};
 }
-export function requireMirror(profile,live,where){
+export function mirrorAdvantage(f){
+  return SPIRIT_BY_ID.get(f.player.id).element===spots.get(f.mirror.key).weak;
+}
+export function requireMirror(profile,live,where,party){
   const scene=where?.scene;
   if(!fields.has(scene)||!live||live.scene!==scene||profile.scene!==scene||
-    live.server!==where.server||profile.server!==where.server)
+    live.server!==where.server||profile.server!==where.server||
+    party&&(party.scene!==scene||party.server!==where.server||!Number.isSafeInteger(where.server)||
+      where.server<1||where.server>120||live.owner||profile.visitOwner||live.teamId||profile.visitTeamId))
     throw new ApiError(409,'MIRROR_ROOM','请回到原站台的镜像场景，等房间连接好再挑战。');
   if(live.spiritInteraction)throw new ApiError(409,'SPIRIT_BUSY','请先结束精灵互动。');
 }
-export function openMirror(profile,live,data,row,key,startedAt,allowRepeat=false,hunt=false){
+export function openMirror(profile,live,data,row,key,startedAt,allowRepeat=false,hunt=false,party){
   const {server,scene}=profile;
-  requireMirror(profile,live,profile);
+  requireMirror(profile,live,profile,party);
   const gate=fields.get(scene).entries.find(e=>e.key===key);
   if(!gate)throw new ApiError(400,'MIRROR_POINT','请选择本场景的精灵光点。');
   const repeat=wins(data).has(key);
+  if(party&&(repeat||hunt))throw new ApiError(409,'MIRROR_PARTY','轮换只开放给还未战胜的镜像光点。');
   if(hunt&&(!repeat||earnedEgg(data.mirrorRewards?.[key])))
     throw new ApiError(409,'MIRROR_HUNT','只有已经战胜、还没获得精灵蛋的光点可以寻蛋。');
   if(repeat&&!allowRepeat&&!hunt)throw new ApiError(409,'MIRROR_CLEARED','这里的邪恶精灵已被打败。');
@@ -116,6 +122,7 @@ export function openMirror(profile,live,data,row,key,startedAt,allowRepeat=false
   stats.maxHp=Math.round(stats.maxHp*(.87+.035*number));
   stats.attack=Math.round(stats.attack*(.76+.04*number));
   return {
+    ...(party&&{party}),
     mirror:{scene,server,key,number,...(repeat?{xp:0,repeat:true}:{xp:gate.firstXp*quote.xpRate,...quote}),
       ...(hunt&&{hunt:true}),...((!repeat||hunt)&&{bonus:bonus(id,row.level,hunt)}),
       advantage:SPIRIT_BY_ID.get(row.id).element===weak},
@@ -159,9 +166,11 @@ export function winMirror(data,f,earn,random,deposit){
   data.mirrorWins=[...done];
   data.mirrorRewards??={};
   const extra=draw(data,f,random,deposit);
-  const receipt={xp,...(timed&&{xpRate}),...(f.mirror.xpEvent&&{xpEvent:f.mirror.xpEvent}),...extra};
+  // The quote belongs to the whole battle. Only actual XP goes in the mirror register.
+  const gain=earn(xp);
+  const receipt={xp:gain.xp,...(timed&&{xpRate}),...(f.mirror.xpEvent&&{xpEvent:f.mirror.xpEvent}),...extra};
   data.mirrorRewards[key]=receipt;
-  f.reward={...receipt,levels:earn(xp),bottle,won:done.size,total:view.total};
+  f.reward={...receipt,...gain,bottle,won:done.size,total:view.total};
 }
 // An egg reserved at a full warehouse belongs to this point until delivery.
 // The receipt outlives the egg, even after incubation or release.

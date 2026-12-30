@@ -7,7 +7,7 @@ async function setup(initial={},services={}){
   let state={account:'1000001',revision:0,coins:3000,inventory:{spirits:[],transports:[]},outfit:{hat:'default'},spirit:null,...initial},time=100000,serial=0;
   db.prepare('INSERT INTO users VALUES(?,?)').run(state.account,JSON.stringify(state));
   const one=(s,...a)=>db.prepare(s).get(...a),run=(s,...a)=>db.prepare(s).run(...a),requireProfile=account=>JSON.parse(one('SELECT profile FROM users WHERE account=?',account).profile),transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}},persist=p=>{p.revision=requireProfile(p.account).revision+1;run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),p.account);};
-  const store=createSpiritStore({...services,db,one,run,transaction,requireProfile,persist,getLiveActor:account=>({owner:account,scene:state.scene,server:state.server}),now:()=>time,uuid:()=>`instance-${++serial}`,random:()=>0});
+  const store=createSpiritStore({...services,db,one,run,transaction,requireProfile,persist,getLiveActor:account=>({owner:context.BoxScenes?.scenes?.[state.scene]?.mirrorFrom?'':account,scene:state.scene,server:state.server}),now:()=>time,uuid:()=>`instance-${++serial}`,random:services.random||(()=>0)});
   const listeners={},requests=[],equipment=[],errors=[],intervals=new Map();let intervalIndex=0,deferWrites=false;
   function descendants(node){return node.children.flatMap(child=>[child,...descendants(child)]);}
   function matches(node,selector){if(selector.startsWith('.'))return node.className.split(/\s+/).includes(selector.slice(1));if(selector.startsWith('#'))return node.id===selector.slice(1);if(selector==='button:not(:disabled)')return node.tagName==='button'&&!node.disabled;if(selector==='[tabindex="0"]')return node.tabIndex===0;if(selector==='[id]')return !!node.id;if(selector==='[data-ready-at]')return node.dataset.readyAt!==undefined;if(selector==='[data-unlock-at]')return node.dataset.unlockAt!==undefined;return node.tagName===selector;}
@@ -1040,6 +1040,8 @@ test('试炼加次 · 回执错单或丢失只重读当前机会，不重复下�
     }finally{e.api.close();e.db.close();}
   }
 });
+
+require('./helpers/mirror-party-client.cjs')({setup,settle});
 
 test('轮换试炼独立于单独试炼，确认后按手选顺序开场，等待换将时旧按钮只提交一次',async t=>{
   const e=await setup({scene:'spiritRoom',server:1,inventory:{spirits:[

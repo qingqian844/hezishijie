@@ -2440,3 +2440,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm/deliveries` 和 `POST /api/farm/deliveries` 继续返回订单与本人近 40 笔收据。`panda-guest` 追加在原清单之后，按 Panda 神已有好感判定。
 - 介绍和查看报价只读。新单要核对本人自家农场、会话、站台、作物和余额，消耗、结算、好感与回单同事务处理。
+
+### 精灵镜像轮换出战（第 735 批）
+
+- `GET /api/spirits` 的 `spirits.mirror.partyVersion` 为 1 时支持轮换。`POST /api/spirits/action` 的 `startFight` 可带 `team`，`fightTurn` 选择 `switch` 和 `nextId`。不接受客户端指定经验。
+- `fight.reward.base` 为本场基数，`shares` 列出各自实伤、等级折算、经验和升级。原有 `earnedXp` 统计全队实得值，掉蛋、材料和赛季沿原规则结算。

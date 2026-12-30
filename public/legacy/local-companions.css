@@ -863,6 +863,19 @@
 .companion-fight .party-result .party-small{width:36px;height:36px;object-fit:contain}
 .companion-fight .party-result p{margin:9px 0 0;font-size:16px;line-height:20px}
 
+.companion-field .companion-panel .field-party{right:25px;bottom:10px;width:235px;height:42px;
+  font:bold 17px/20px 'Microsoft YaHei',sans-serif;border-radius:19px;border:2px solid #145664;color:white;
+  text-shadow:0 1px #13435c;background:linear-gradient(#169989,#13677f);box-shadow:inset 0 2px #a8ffe3,0 3px #79411d;touch-action:manipulation}
+.companion-field .field-party~.spire-rule{left:23px;right:271px;bottom:21px}
+.companion-field .spirit-decision .party-choice{gap:8px;padding-block:16px}
+.companion-field .spirit-decision .party-choice p{font-size:19px}
+.companion-field .party-preview>div:first-child small:first-child{color:#06605a}
+.companion-fight .party-result.field-result{top:148px;padding-block:9px}
+.companion-fight .field-result h3{margin-bottom:5px}
+.companion-fight .field-result .party-result-row:not(:nth-child(2)){min-height:34px}
+.companion-fight .field-result .party-small{width:32px;height:32px}
+.companion-fight .field-result .field-drops{margin-top:5px;color:#533184;font-size:15px}
+.companion-fight .field-result~.fight-growth-season,.companion-fight .field-result~.fight-bottles{top:94px}
 .companion-field .field-switch{left:162px;width:108px;background:linear-gradient(#f2e0ff,#c48ae5);border-color:#84469d;color:#602381}
 .companion-field .spire-target .spire-foe{height:108px;margin:3px auto 5px}
 .companion-field .spire-target .field-find{margin:7px 8px;background:#ffefbb;border:1px solid #eab560;border-radius:12px;color:#704195;line-height:25px;font-size:15px}

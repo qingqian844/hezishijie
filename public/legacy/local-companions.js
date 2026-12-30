@@ -949,11 +949,13 @@
         const r=rows.find(row=>row.instanceId===id);
         if(!r)continue;
         const card=make('div','');
+        if(choice.preview.point)card.append(make('small','',id===choice.preview.party[0]?'首发':'候补 '+team.children.length));
         card.append(battlePortrait(r,'party-icon'),make('b','',r.name),make('small','','HP '+r.hp+' · LV'+r.level));
         team.append(card);
       }
       box.append(team,make('small','','比对手高 1 至 4 级，经验分别按 90%、70%、50%、30% 计算，高 5 级及以上按 10%。'),
-        make('small','','本地规则 · 换将时对手不反击。战斗结束前，队员不能离队或培养。'));
+        make('small','',choice.preview.point?'本机规则 · 换将占一回合，对手不反击。战中不能离队或培养。':'本地规则 · 换将时对手不反击。战斗结束前，队员不能离队或培养。'));
+      if(choice.preview.point)box.append(make('small','','本机镜像 · 未胜光点才可轮换。首发决定对手等级、掉落概率和赛时丝带基准。'));
     }else if(choice.preview?.look){
       showLooks(box,choice.preview.look,choice.preview.appearance);
     }else if(choice.preview?.evolution){
@@ -1652,6 +1654,13 @@
       else toolControl(rows.length?'返回场景':'精灵指南','spire-go',()=>{if(ready()){close();if(!rows.length)openGuide();}},!ready());
     }else{
       const can=()=>ready()&&!!selected&&!locked&&selected.hp>0&&trialSelected===selected.instanceId;
+      if(field.partyVersion===1&&gate.eligible&&!gate.won&&!seek&&!gate.rematch){
+        const n=readyTeam(selected?.instanceId).length;
+        const ok=()=>can()&&n>=2&&n<=5&&!profile.visitOwner&&!profile.visitTeamId;
+        const link=toolControl('轮换挑战','field-party',()=>{if(ok())chooseTrial(selected,gate);},!ok());
+        link.textContent='轮换挑战 · '+(n>=2?'背包 '+n+' 只':!n?'请选背包首发':'需两只可出战');
+        link.title='本机首胜前可选。背包至少两只精灵有体力、未被占用。原挑战按钮仍是单只出战。';
+      }
       toolControl(seek?'开始寻蛋战':gate.rematch?'复战赢丝带':'挑战邪恶精灵','spire-go',()=>{
         if(can())startBattle(selected.instanceId,'mirror',{point:gate.key,...(seek&&{hunt:true})});
       },!can());
@@ -2203,28 +2212,76 @@
     if(!rows.some(r=>r.instanceId===first))return [];
     return [first,...rows.map(r=>r.instanceId).filter(id=>id!==first)];
   }
-  function chooseTrial(selected){
+  function chooseTrial(selected,gate=null){
     const {instanceId:id,name}=selected,context=trialContext;
     const team=readyTeam(id);
-    if(team.length<2||!['spiritRoom','spriteTrial'].includes(context?.scene))return;
+    const point=gate?.key;
+    if(team.length<2||(!point&&!['spiritRoom','spriteTrial'].includes(context?.scene)))return;
     const picked=trialSelected;
     function launch(){
       if(context!==trialContext||kind!=='trial'||!trialHere()||!trialReady||trialLoading||busy||picked!==trialSelected||
          spiritState?.fight?.status==='active'||JSON.stringify(team)!==JSON.stringify(readyTeam(id)))return reloadTrial();
+      if(point){
+        const field=spiritState.mirror;
+        if(context.point!==point||field?.partyVersion!==1||!field.entries.includes(gate)||gate.won||
+           !gate.eligible||profile.visitOwner||profile.visitTeamId||Date.now()+clockOffset>=field.refreshAt){
+          if(!trialQueued)queueTrialRead();
+          return;
+        }
+        return startBattle(id,'mirror',{point,team});
+      }
       return startBattle(id,'trial',{team});
     }
-    askSpirit(name+'先上场，背包共 '+team.length+' 只可出战。\n轮换时全队参战，按伤害分经验。\n倒下的精灵没有经验。',[
+    const offer=point?gate.number+' 号光点 · '+name+'首发，背包共 '+team.length+' 只参战。\n本机开战时锁定经验基数，当前 '+gate.xp+'。按实伤分配并取整。\n倒下无经验，份额不转给同伴。掉落只抽一次。':
+      name+'先上场，背包共 '+team.length+' 只可出战。\n轮换时全队参战，按伤害分经验。\n倒下的精灵没有经验。';
+    askSpirit(offer,[
       ['再想想'],['轮换出战',launch]
-    ],'',{party:team});
+    ],'',{party:team,point});
+  }
+  function fieldPartyFits(f,result,body){
+    const {party,mirror:m,enemy,reward:r}=f;
+    if(!m||m.hunt||m.repeat||f.trialOrigin||!/^1000\d\d$/.test(m.key)||m.scene!==party.scene||
+       m.server!==party.server||!Number.isInteger(m.server)||m.server<1||m.server>120||
+       ![1,2].includes(m.xpRate)||!Number.isSafeInteger(m.xp)||m.xp<=0||enemy?.level!==party.members[0]?.level)return false;
+    if(body?.action==='fightTurn'||body?.action==='startFight'){
+      const field=result.spirits.mirror,gate=field?.entries?.find(e=>e.key===m.key);
+      if(field?.partyVersion!==1||field.scene!==m.scene||gate?.id!==enemy.id||
+         m.server!==result.profile.server||m.scene!==result.profile.scene||gate.won!==(f.status==='won')||
+         m.xp!==gate.firstXp*m.xpRate||m.advantage!==(sourceRow(f.player.id)?.element===gate.weak)||
+         (body.action==='startFight'?body.point!==m.key||f.turn!==0:
+          spiritState?.fight?.mirror?.key!==m.key||spiritState.fight.mirror.xp!==m.xp)||
+         gate.won&&gate.earnedXp!==r?.xp)return false;
+    }
+    if(f.status!=='won')return !r;
+    if(!r||r.base!==m.xp||r.xpRate!==m.xpRate||'coins' in r||'limited' in r||r.repeat||r.hunt||
+       !Array.isArray(r.shares)||r.shares.length!==party.members.length||!Number.isSafeInteger(r.won)||
+       !Number.isSafeInteger(r.total)||r.won<1||r.total<r.won||typeof r.bottle!=='boolean'||
+       r.sports&&(r.sports.kind!=='mirror'||r.sports.itemId!=='60011'||r.sports.week!==m.sportsWeek||
+         r.sports.amount!==enemy.level+5))return false;
+    const drop=r.drop,offer=m.bonus;
+    if(!offer||!Object.hasOwn(r,'drop')||drop!==null&&(!drop||!['egg','medicine'].includes(drop.kind)||
+       drop.id!==offer[drop.kind]?.id||drop.name!==offer[drop.kind]?.name||
+       drop.kind==='egg'&&!!drop.eggId===!!drop.pending))return false;
+    let raw=0,levels=0;
+    const den=enemy.stats.maxHp*100;
+    for(const [i,member] of party.members.entries()){
+      const s=r.shares[i],rate=member.hp?[100,90,70,50,30,10][Math.max(0,Math.min(5,member.level-enemy.level))]:0;
+      const portion=m.xp*member.damage*rate;
+      if(!s||s.rate!==rate||s.xp<Math.floor(portion/den)||s.xp>Math.ceil(portion/den)||
+         !Number.isSafeInteger(s.levels)||s.levels<0)return false;
+      raw+=portion;levels+=s.levels;
+    }
+    return r.levels===levels&&r.xp===Math.floor(raw/den);
   }
   function partyValid(result,body){
     const f=result?.spirits?.fight,party=f?.party;
     const prior=spiritState?.fight;
     if(!party)return !body?.team&&!(body?.action==='fightTurn'&&prior?.party);
     const rows=result.profile?.inventory?.spirits,roster=party.members;
-    if(party.version!==1||f.mode!=='trial'||f.trialOrigin?.party!==1||!Array.isArray(roster)||
-       !['spiritRoom','spriteTrial'].includes(party.scene)||party.scene!==f.trialOrigin.context?.scene||
-       party.server!==f.trialOrigin.context?.server||!['active','won','lost','abandoned'].includes(f.status)||
+    const field=f.mode==='mirror';
+    if(party.version!==1||!Array.isArray(roster)||!['active','won','lost','abandoned'].includes(f.status)||
+       !field&&(f.mode!=='trial'||f.trialOrigin?.party!==1||!['spiritRoom','spriteTrial'].includes(party.scene)||
+         party.scene!==f.trialOrigin.context?.scene||party.server!==f.trialOrigin.context?.server)||
        roster.length<2||roster.length>5||!Array.isArray(rows)||!Number.isSafeInteger(f.turn)||f.turn<0||
        !roster.every(m=>m&&IDS.has(m.id)&&typeof m.instanceId==='string'&&m.instanceId&&
         [m.damage,m.hp,m.mp].every(value=>Number.isSafeInteger(value)&&value>=0)&&m.hp<=m.stats?.maxHp&&m.mp<=m.stats?.maxMp))return false;
@@ -2234,14 +2291,15 @@
        roster.reduce((s,r)=>s+r.damage,0)!==f.enemy.stats?.maxHp-f.enemy.hp)return false;
     if(f.status==='active'&&(!roster.some(r=>r.hp>0)||!roster.every(m=>rows.some(r=>r.id===m.id&&
        r.instanceId===m.instanceId&&r.location==='bag'&&m.hp===r.hp&&m.mp===r.mp&&m.xp===r.xp))))return false;
-    if(body?.action==='startFight'&&(JSON.stringify(ids)!==JSON.stringify(body.team)||party.activeId!==body.instanceId))return false;
-    if(body?.action==='fightTurn'&&(!prior?.party||f.fightId!==body.fightId||f.turn!==body.expectedTurn+1||
+    if(field&&!fieldPartyFits(f,result,body))return false;
+    if(body?.action==='startFight'&&(f.mode!==body.mode||JSON.stringify(ids)!==JSON.stringify(body.team)||party.activeId!==body.instanceId))return false;
+    if(body?.action==='fightTurn'&&(!prior?.party||f.mode!==prior.mode||f.fightId!==body.fightId||f.turn!==body.expectedTurn+1||
        party.activeId!==(body.move==='switch'?body.nextId:prior.party.activeId)||
        JSON.stringify(ids)!==JSON.stringify(prior.party.members.map(m=>m.instanceId))))return false;
     if(f.status==='won'){
       const shares=f.reward?.shares;
-      if(f.enemy.hp!==0||!active.hp||f.reward?.base!==(f.reward?.limited?0:15*f.trialOrigin.xpRate)||
-        f.reward.coins!==(f.reward.limited?0:5)||!Array.isArray(shares)||shares.length!==ids.length||!shares.every((s,i)=>s?.instanceId===ids[i]&&
+      if(f.enemy.hp!==0||!active.hp||!field&&(f.reward?.base!==(f.reward?.limited?0:15*f.trialOrigin.xpRate)||
+        f.reward.coins!==(f.reward.limited?0:5))||!Array.isArray(shares)||shares.length!==ids.length||!shares.every((s,i)=>s?.instanceId===ids[i]&&
         s.damage===roster[i].damage&&Number.isSafeInteger(s.xp)&&s.xp>=0&&(s.xp===0||roster[i].hp>0&&s.damage>0))||
         f.reward.xp!==shares.reduce((total,s)=>total+s.xp,0)||f.reward.xp>f.reward.base)return false;
       if(body?.action==='fightTurn'&&!shares.every((s,i)=>rows.some(r=>r.instanceId===s.instanceId&&
@@ -2262,7 +2320,9 @@
     const tray=make('div','fight-log solo-tray party-tray');
     f.party.members.forEach((m,i)=>{
       const active=m.instanceId===f.party.activeId;
-      const pick=button('party-tile','换上第 '+(i+1)+' 只精灵 '+m.name,()=>submit('switch',null,m.instanceId));
+      const pick=button('party-tile','换上第 '+(i+1)+' 只精灵 '+m.name,()=>{
+        if(!pick.disabled&&tray===fightBar?.querySelector('.party-tray'))submit('switch',null,m.instanceId);
+      });
       pick.disabled=blocked||active||!m.hp;
       pick.dataset.state=!m.hp?'down':active?'current':'ready';
       const actor=ownedSpirits().find(r=>r.instanceId===m.instanceId)||m;
@@ -2277,7 +2337,11 @@
     const box=make('section','party-result');
     const reward=f.reward;
     box.setAttribute('role','status');
-    box.append(make('h3','',text+(reward?reward.limited?' · 今日已达上限':(reward.base===30?' · 双倍经验':'')+' · '+reward.coins+' 盒币':' · 全队倒下')));
+    if(f.mirror){
+      box.classList.add('field-result');
+      box.append(make('h3','',text+(reward?' · 光点 '+reward.won+'/'+reward.total+
+        (f.mirror.xpRate===2?' · 双倍经验':''):' · 全队倒下')));
+    }else box.append(make('h3','',text+(reward?reward.limited?' · 今日已达上限':(reward.base===30?' · 双倍经验':'')+' · '+reward.coins+' 盒币':' · 全队倒下')));
     const line=(...cells)=>{
       const row=make('div','party-result-row');
       for(const cell of cells)row.append(typeof cell==='string'?make('span','',cell):cell);
@@ -2289,11 +2353,20 @@
       label.append(battlePortrait(m,'party-small'),make('span','',m.name));
       line(label,String(m.damage),!m.hp?'倒下':s?s.rate+'%':'—',s?'+'+s.xp+(s.levels?' ↑':''):'0');
     });
-    box.append(make('p','',reward?'实际经验 +'+reward.xp+'　·　按伤害分配，倒下不获经验':'恢复体力后再来试炼吧。'));
+    if(f.mirror){
+      box.append(make('p','',reward?'经验基数 '+reward.base+' · 实际经验 +'+reward.xp+' · 按实伤分，倒下无经验':'尚未取得首胜，恢复体力后可重试。'));
+      if(reward)box.append(make('p','field-drops',[mirrorLootText(reward.drop),reward.bottle&&'精灵活力瓶 ×1',
+        reward.sports&&'活力丝带 +'+reward.sports.amount].filter(Boolean).join('　')));
+    }else box.append(make('p','',reward?'实际经验 +'+reward.xp+'　·　按伤害分配，倒下不获经验':'恢复体力后再来试炼吧。'));
     fightBar.append(box);
   }
   async function startBattle(id,mode,gate={}){
     const token=revision,result=await act({action:'startFight',instanceId:id,mode,...gate});
+    if(!result&&layer&&revision===token&&mode==='mirror'&&gate.team&&!trialLoading&&trialHere()){
+      // A lost start reply may hide a real fight. Only read the point back.
+      await reloadTrial();
+      return;
+    }
     if(result&&layer&&revision===token){
       settings.stopMovement?.();mount('fight','精灵战斗');fightOpening=true;renderFight();
       if(trialContext&&(trialLoading||!trialReady))reloadTrial();
@@ -2469,7 +2542,7 @@
         fightItems=false;fightTeam=false;fightMove=move;battleEvents=[];
         const result=await act({action:'fightTurn',fightId:fight.fightId,expectedTurn:fight.turn,move,...(medicineId?{medicineId}:{}),...(nextId?{nextId}:{})});
         // A lost response must be read back, not automatically resubmitted.
-        if(!result&&token===revision&&kind==='fight')reloadSpirits();
+        if(!result&&token===revision&&kind==='fight'&&!trialLoading)reloadSpirits();
       };
       const skills=button('fight-action fight-action-skills','技能',()=>{
         if(blocked||!valid())return;

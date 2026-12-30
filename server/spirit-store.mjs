@@ -6,7 +6,7 @@ import {SPIRIT_RULES as R,ALL_SPECIES,SPIRIT_BY_ID,spiritLevel,trialLevelCap,spi
 import {minoView,minoAction,minoEnemy,settleMino} from './spirit-mino.mjs';
 import {SANCTUARY,trialGuardian,isTrainingRoom,requireShrine,rescueView,winSeal,saveMino} from './spirit-sanctuary.mjs';
 import {mirrorRibbons} from './sports-season.mjs';
-import {mirrorIntel,mirrorView,requireMirror,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
+import {mirrorIntel,mirrorView,requireMirror,mirrorAdvantage,openMirror,winMirror,collectMirrorEgg} from './spirit-mirror.mjs';
 import {bossView,openBoss,winBoss,towerView,openTower,winTower,requireNursery} from './spirit-challenge.mjs';
 import {SUMMER_EGGS} from './summer-eggs.mjs';
 import {holdsEgg,isAway} from './spirit-wetland.mjs';
@@ -360,7 +360,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(data.fight?.status==='active')fail(409,'FIGHT_ACTIVE','当前战斗尚未结束');if(locked(data,row.instanceId))fail(409,'SPIRIT_BUSY','这只精灵正在培养');if(row.hp<1)fail(409,'SPIRIT_EXHAUSTED','请先恢复精灵体力');
     let party;
     if(Object.hasOwn(body,'team')){
-      requirePartyRoom(profile,session?.sessionId&&getLiveActor(profile.account,session),profile);
+      if(mode!=='mirror')requirePartyRoom(profile,session?.sessionId&&getLiveActor(profile.account,session),profile);
       party=openParty(profile,row,body.team,r=>!locked(data,r.instanceId),r=>soloSkills(r.id,quickIds(data).includes(r.instanceId)));
     }
     const shrine=mode==='trial'&&SANCTUARY.includes(profile.scene)&&profile.scene!=='trialCave';
@@ -387,7 +387,8 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(mode==='mirror'){
       const hunt=body.hunt===true;
       const week=hunt?null:season?.slot(profile.account,'mirror',startedAt);
-      challenge=openMirror(profile,getLiveActor(profile.account,session),data,row,body.point,startedAt,canRepeat(data,body.point,week),hunt);
+      const live=(!party||session?.sessionId)&&getLiveActor(profile.account,session);
+      challenge=openMirror(profile,live,data,row,body.point,startedAt,canRepeat(data,body.point,week),hunt,party);
       if(week!=null)challenge.mirror.sportsWeek=week;
     }
     if(mode==='tower')challenge=openTower(profile,data,row,startedAt,body);
@@ -419,10 +420,19 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     // Freeze the complete reward before the trial mission verifies its copy.
     if(f.mode==='trial')trialResult(profile,data,row,before);
   }
+  function grantPartyXp(profile,f,xp,cap){
+    const reward=partyReward(f,xp,cap);
+    for(const part of reward.shares)addXp(owned(profile,part.instanceId),part.xp,cap);
+    return reward;
+  }
   function grantVictory(profile,data,row,f){
     if(f.mode==='friendship')return practice.win(profile.account,f,xp=>addXp(row,xp));
     if(f.mode==='mirror'){
-      winMirror(data,f,xp=>addXp(row,xp),random,drop=>depositMirrorEgg(profile,data,drop));
+      winMirror(data,f,base=>{
+        if(!f.party)return {xp:base,levels:addXp(row,base)};
+        const {xp,levels,shares}=grantPartyXp(profile,f,base,R.maxLevel);
+        return {xp,levels,base,shares};
+      },random,drop=>depositMirrorEgg(profile,data,drop));
       if(f.mirror.hunt)return;
       const {key,sportsWeek:week}=f.mirror;
       if(canRepeat(data,key,week)){
@@ -455,8 +465,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     }
     const cap=f.trialOrigin?trialLevelCap(f.trialOrigin):R.maxLevel;
     if(f.party){
-      f.reward=partyReward(f,xp,cap);
-      for(const part of f.reward.shares)addXp(owned(profile,part.instanceId),part.xp,cap);
+      f.reward=grantPartyXp(profile,f,xp,cap);
     }else{
       const levels=addXp(row,xp,cap||R.maxLevel);
       f.reward={coins,xp,levels,limited:f.mode==='trial'&&coins===0};
@@ -467,7 +476,11 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
   function turn(profile,data,body){
     const f=data.fight;if(!f||f.fightId!==body.fightId)fail(404,'FIGHT_NOT_FOUND','这场战斗不存在');if(f.status!=='active')fail(409,'FIGHT_FINISHED','这场战斗已经结束');if(body.expectedTurn!==f.turn)fail(409,'FIGHT_TURN','回合已变化，请刷新战斗');
     const team=f.party?partyRows(profile,f):null;
-    if(body.move==='switch')return replaceFighter(f,body.nextId);
+    if(body.move==='switch'){
+      const events=replaceFighter(f,body.nextId);
+      if(f.mode==='mirror')f.mirror.advantage=mirrorAdvantage(f);
+      return events;
+    }
     if(team&&f.player.hp<=0)fail(409,'PARTY_DOWN','请先换上还能出战的精灵。');
     const row=owned(profile,f.party?.activeId??f.instanceId),enemyHp=f.enemy.hp;
     if(!['attack','element','heal','medicine'].includes(body.move))fail(400,'FIGHT_MOVE','请选择普通攻击、技能或道具');const events=[],before={revision:profile.revision,coins:profile.coins,spirit:structuredClone(team?.[0]??row)};
@@ -521,6 +534,7 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(body.action==='startFight'&&body.mode==='mirror'){
       accepted.push('point');
       if(body.hunt===true)accepted.push('hunt');
+      else if(typeof body.point==='string'&&body.point)accepted.push('team');
     }
     if(body.action==='startFight'&&body.mode==='friendship')accepted.push('owner','challenge');
     fields(body,accepted);
@@ -599,9 +613,10 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
           practice.check(profile,session,data.fight.friendship,now());
         if(data.fight?.status==='active'&&['boss','tower'].includes(data.fight.mode))
           requireNursery(profile,getLiveActor(account,session),data.fight[data.fight.mode].server);
-        if(data.fight?.status==='active'&&data.fight.mode==='mirror')
-          requireMirror(profile,getLiveActor(account,session),data.fight.mirror);
-        if(data.fight?.status==='active'&&data.fight.party)
+        if(data.fight?.status==='active'&&data.fight.mode==='mirror'){
+          const {mirror,party}=data.fight;
+          requireMirror(profile,(!party||session?.sessionId)&&getLiveActor(account,session),mirror,party);
+        }else if(data.fight?.status==='active'&&data.fight.party)
           requirePartyRoom(profile,session?.sessionId&&getLiveActor(account,session),data.fight.party);
         const shrine=data.fight?.shrine;
         if(shrine&&data.fight.status==='active')requireShrine(profile,getLiveActor(account,session),shrine.scene,shrine.server);
