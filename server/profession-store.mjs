@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createFootballDebut} from './football-debut.mjs';
 import {practiceSolution} from './profession-practice.mjs';
 import {readChefBook,chefPractice} from './chef-book.mjs';
 import {lessonGauges} from './citizen-activity.mjs';
@@ -9,7 +10,7 @@ import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professi
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const courseFor=id=>PROFESSION_COURSES.find(course=>course.id===id)||fail(404,'COURSE_NOT_FOUND','这门课程暂未开放');
 const only=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');};
-export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,citizenActivity,purchaseBoxCrystalItem,isItemReserved=()=>false,hasLegacyGift=()=>false}){
+export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,citizenActivity,getLiveActor=()=>null,purchaseBoxCrystalItem,isItemReserved=()=>false,hasLegacyGift=()=>false}){
   // The r28 CHECKs capped every course at 5. Keep old receipts and deadlines
   // byte-for-byte; completed enrollments stay mastered, without a back-payment.
   transaction(()=>{
@@ -61,6 +62,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   });
   const progressFor=(account,id)=>one('SELECT * FROM profession_progress WHERE account=? AND course_id=?',account,id);
   const activeFor=account=>one("SELECT * FROM profession_sessions WHERE account=? AND status='learning'",account);
+  const debut=createFootballDebut({db,progressFor,activeFor,getLiveActor});
   function unlocked(account,course){
     if(!course.prerequisite)return true;
     return progressFor(account,course.prerequisite)?.completed===courseFor(course.prerequisite).total;
@@ -151,7 +153,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
     return {owner:{account,name:profile.name},vitality,citizen:citizenView(profile,dayStart,time),continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
-      careers,chefBook:readChefBook(db,account),hats:PROFESSION_HATS.map(hat=>{
+      careers,debut:debut.view(profile),chefBook:readChefBook(db,account),hats:PROFESSION_HATS.map(hat=>{
         const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
         return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
       }),active:sessionView(activeFor(account),time)};
@@ -192,7 +194,12 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     persist(profile);
     return response(profile,time,{hat,receiptId,message:hat.name+'已放入背包'});
   }
-  function professionAction(account,body){
+  function professionAction(account,body,ctx){
+    if(body?.action==='debut')return transaction(()=>{
+      const profile=requireProfile(account),time=now();
+      const outcome=debut.act(profile,body,ctx,time);
+      return response(profile,time,outcome);
+    });
     const fields={
       boost:['action','owner','dayStart','requestId','confirmed'],
       craftChefHat:['action','owner','hatId','materials','parts','confirmed'],

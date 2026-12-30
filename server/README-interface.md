@@ -2510,3 +2510,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `GET /api/story` 和 `POST /api/story/action`。`submit` 的 `content.topic` 增加 `relayBell`、`relayLetter`、`relayBubble`、`relaySeed`，分题展示已通过的作品。
 - `content.text` 仅存续文，题目为 1～24 字，续文为 10～800 字。开头由阅读页另排，重复附上开头会提示 `STORY_OPENING`。
+
+### 足球小将首发训练册与带球三招（第 749 批）
+
+- `GET /api/professions` 返回 `debut`，列出进度、材料、当前示范与上次收据。`POST /api/professions/action` 用 `action=debut`，按 `op` 区分 `begin`、`finish`、`cancel`、`unlock`。
+- 核对 `owner`、`ticket`、`requestId` 与当前站台。材料按 `71000017`、`71000023`、`71000024` 逐项核对，复练样本只写训练册，解锁不动背包。

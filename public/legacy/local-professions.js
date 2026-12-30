@@ -376,7 +376,7 @@
   function notify(text,error=false){notice=String(text||'');noticeError=error;signature='';render();}
   async function loadCatalog(){if(catalog)return catalog;if(!catalogTask)catalogTask=root.BoxAPI.request('/api/professions/catalog',{adoptProfile:false}).then(data=>{if(!Array.isArray(data.professions)||!Array.isArray(data.courses))throw Error('职业资料暂时无法读取');catalog=data;return data;}).catch(error=>{catalogTask=null;throw error;});return catalogTask;}
   async function refresh(){
-    if(busy||mode==='chefBook'&&chefDesk?.pending||mode==='chefHat'&&hatDesk?.pending||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
+    if(mode==='debut'&&open||busy||mode==='chefBook'&&chefDesk?.pending||mode==='chefHat'&&hatDesk?.pending||!root.BoxAPI?.request)return null;const token=version,account=ownIdentity();if(readTask?.token===token)return readTask.promise;
     const task={token,promise:null};task.promise=(async()=>{try{await loadCatalog();const data=await root.BoxAPI.request('/api/professions',{adoptProfile:false});if(token===version&&account===ownIdentity())accept(data);return data;}catch(error){if(token===version)notify(error.message||'职业读取失败',true);return null;}finally{if(readTask===task)readTask=null;}})();readTask=task;return task.promise;
   }
   async function action(action,body={}){
@@ -484,11 +484,12 @@
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
   function hide(){
+    debutDesk=null;debutLoad++;
     chefDesk=hatDesk=null;resetStatus();statusFrom='';readReset=changedAt=0;
     loading?.cancel();loading=null;if(!state)initTask=null;
     closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){
-    if(!open||busy)return;
+    if(!open||busy||mode==='debut'&&debutDesk?.pending)return;
     if(!loading&&mode==='course'&&state?.active?.courseId===selectedCourse){
       const result=await action('stop',{sessionId:state.active.id});
       if(!result)return;
@@ -757,6 +758,7 @@
     stage.dataset.shot=!playing||reduced?'front':phase<.18?'close':phase<.48?'group':phase<.82?'front':'side';stage.dataset.playing=String(playing&&!reduced);
   }
   function render(){
+    if(open&&mode==='debut'){debutDesk?.draw();return;}
     if(open&&mode==='chefBook'&&chefDesk?.context!==chefContext()){hide();return;}
     if(open&&mode==='chefHat'&&hatDesk?.context!==hatContext()){hide();return;}
     if(!open||!panel)return;const next=JSON.stringify([mode,statusPage,selectedCareer,selectedCourse,state,busy,catalog?.courses?.length,profile.coins,notice,noticeError,replayPart()]);if(signature===next)return;signature=next;
@@ -1240,6 +1242,56 @@
       buttons.find(el=>el.className==='prof-book-'+(full?'save':'item'))||buttons.find(el=>el.getAttribute('aria-pressed')==='true');
     (focus||panel).focus({preventScroll:true});
   }
+  // The original course, graduation rewards and profession rack keep their own state.
+  let debutDesk=null,debutLoad=0;
+  function debutLaunch(){
+    if(!state.debut)return;
+    const link=footer('首发训练册','首发训练册',async()=>{
+      if(!open||mode!=='career'||busy||!panel?.contains(link)||link.disabled)return;
+      const owner=ownIdentity(),place=profile.scene,station=profile.server,token=++debutLoad;
+      const here=()=>open&&owner===ownIdentity()&&place===profile.scene&&station===profile.server&&token===debutLoad;
+      const valid=()=>here()&&mode==='career'&&selectedCareer==='football'&&panel.contains(link);
+      link.disabled=true;
+      try{
+        const {createDebut}=await import('./local-football-debut.js?v=video-749');
+        if(!valid())return;
+        const host={root,panel,make,button,course,footballStage,now:serverTime,profile:()=>profile,current:()=>state,
+          live:()=>here()&&mode==='debut'&&desk===debutDesk,
+          accept:data=>{if(host.live())accept(data);},
+          close:quit,back:()=>showCareer('football'),juggle:()=>showCourse('football-juggle'),
+          station:()=>debutStation(owner,station)};
+        const desk=createDebut(host);
+        clearReceipt();debutDesk=desk;mode='debut';notice='';signature='';render();
+      }catch{
+        if(here()){mode='career';debutDesk=null;notify('训练册暂时打不开，请再试一次。',true);}
+      }finally{if(valid())link.disabled=false;}
+    });
+    link.className+=' prof-debut-launch';
+    link.disabled=busy;
+    link.title=state.debut.active?'继续上次的首发练习':'先学颠球，再集材料练带球';
+    panel.append(link);
+  }
+  function debutStation(owner,station){
+    const dest='1',game=root.BoxGame;
+    const current=()=>ownIdentity()===owner&&profile.server===station&&String(root.BoxScenes?.current||game?.currentScene||profile.scene)===dest;
+    if(!current()&&(!game?.travelTo||game.mapPermission?.(dest))){
+      root.swal?.({title:'收集丫丫棍',text:'先回中央车站，点垃圾箱选择修理。',button:'知道了'});return;
+    }
+    hide();
+    const serial=version;
+    const live=()=>current()&&!open&&serial===version;
+    async function arrived(){
+      if(!live())return;
+      try{
+        await root.BoxOnline?.ensureSceneProfile?.({isCurrent:live});
+        if(!live())return;
+        if(profile.scene===dest&&root.BoxStationInteractions?.openMaterial?.('71000017'))return;
+      }catch{}
+      if(live())root.swal?.({title:'收集丫丫棍',text:'点车站垃圾箱，选「修理」。',button:'知道了'});
+    }
+    if(current())arrived();
+    else game.travelTo(dest,{onReady:arrived});
+  }
   function renderCareer(){
     const row=career(selectedCareer),data=careerState(selectedCareer);
     const art=lessonArt[row.id];
@@ -1272,6 +1324,7 @@
         wall.className+=' prof-cook-medals';wall.disabled=busy||!!state.active;panel.append(wall);
       }
     }
+    if(row.id==='football')debutLaunch();
     const list=make('div','prof-skill-list');
     const learned=data.courses.filter(c=>course(c.id)&&c.completed===totalFor(course(c.id))).length;
     const visible=row.id==='chef'?Math.min(learned+3,row.courses.length):row.courses.length;
@@ -1518,6 +1571,7 @@
   }
   async function tick(){
     if(loading)return;
+    if(mode==='debut'){debutDesk?.tick();return;}
     if(mode==='status'){tickStatus();return;}
     if(receipt&&performance.now()>=receiptUntil)clearReceipt();
     if(replay){if(replayPart()===null)replay=null;render();tickVisuals();tickVitality();return;}

@@ -404,3 +404,68 @@
 .prof-atelier-nav{height:55px;display:flex;align-items:center;justify-content:center;gap:18px}
 #professionsLayer .prof-atelier-nav button{height:45px;min-width:145px;touch-action:manipulation;padding:0 20px}
 .prof-atelier-foot{color:#754624;font-size:14px;line-height:28px}
+
+/* 足球小将首发训练册。原课画面按原尺寸显示，按钮留在球场以外。 */
+#professionsLayer button.prof-debut-launch{position:absolute;right:22px;bottom:6px;min-width:164px;height:42px;
+ margin:0;padding:0 16px 0 50px;color:#fff!important;text-shadow:0 1px #124d3d;border-color:#1c715a;
+ background:linear-gradient(#57be78,#18785e);box-shadow:inset 0 2px #a8efae,0 3px #164f48}
+.prof-debut-launch:before{content:"";position:absolute;left:8px;top:1px;width:36px;height:36px;
+ background:url(life/football-juggle/stripe-ball-v1.png) center/contain no-repeat}
+.prof-career-panel:has(.prof-debut-launch) .prof-notice{bottom:-29px}
+#professionsLayer .prof-debut{width:946px;height:552px;margin-top:8px;padding:40px 18px 10px;display:grid;
+ grid-template-rows:45px 361px 66px;gap:9px;color:#4b3f24}
+.prof-debut .prof-title-ribbon{font-size:26px;left:260px;right:260px}
+.prof-debut .prof-close{width:40px;height:40px;top:5px}
+.prof-debut h3,.prof-debut p{margin:0;padding:0}
+.debut-route{display:flex;gap:7px;align-items:stretch}
+.debut-milestone{flex:1;display:grid;place-content:center;text-align:center;font-size:19px;line-height:27px;
+ font-weight:bold;color:#1b587c;background:linear-gradient(#fffef3,#cceefe);border:2px solid #5b9dbd;
+ border-radius:12px;box-shadow:inset 0 2px white,0 2px #3f7ea1}
+.debut-milestone[data-done=true]{color:#245522;background:linear-gradient(#ffffdb,#bee485);border-color:#7d9e46;box-shadow:inset 0 2px white,0 2px #6a8745}
+.debut-field{border:4px solid #4096b4;border-radius:17px;background:#fffbe8;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:16px;font-size:18px;padding:11px;box-shadow:0 3px #367999}
+.debut-field h3{font-size:23px;color:#874515}
+.debut-field.split{flex-direction:row;gap:14px;background:linear-gradient(#9bdef1,#5ebad7)}
+.debut-pitch{position:relative;flex:none;width:570px;height:310px;border-radius:13px;overflow:hidden;
+ box-shadow:0 0 0 4px #2886aa,0 3px 0 4px #147092}
+.debut-screen{position:absolute;inset:0;overflow:hidden}
+.debut-side{flex:1;height:100%;min-width:0;border-radius:13px;background:#fffce8;border:2px solid #deb870;
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;gap:12px;
+ padding:10px 12px;box-shadow:inset 0 0 0 3px white,0 2px #317d9e}
+.debut-side p{font-size:17px;line-height:1.4;text-align:left}
+.debut-side p.small,.debut-side p.debut-touch{padding:6px 8px;background:#e7f6c8;color:#36542a;
+ border-radius:9px;font-size:16px;text-align:center}
+#professionsLayer button.debut-btn{border:2px solid #b67c23;border-radius:13px;color:#70411b;
+ font-size:18px;font-weight:bold;line-height:1.2;background:linear-gradient(#fffca4,#ffbc3a);
+ box-shadow:inset 0 2px #ffffd5,0 3px #905722;min-height:44px;padding:6px 14px;touch-action:manipulation}
+#professionsLayer button.debut-btn:focus-visible{outline-color:#164a6a}
+#professionsLayer button.debut-btn.take{color:#234e18;border-color:#66942f;
+ background:linear-gradient(#ebffab,#8dd655);box-shadow:inset 0 2px #f6ffd8,0 3px #487121}
+#professionsLayer button.debut-btn.quiet,#professionsLayer button.debut-btn.choice{color:#164d6b;border-color:#4692b9;background:linear-gradient(#fff,#aae4fc);
+ box-shadow:inset 0 2px white,0 3px #2b7092}
+#professionsLayer button.debut-btn:disabled{opacity:.68;filter:saturate(.45)}
+.debut-foot{display:flex;align-items:center;gap:12px}
+.debut-foot p{flex:1;text-align:center;font-size:17px;font-weight:bold;color:#185637;line-height:1.25}
+.debut-foot p[data-issue=true]{color:#983b16}
+.debut-field.stock{display:grid;grid-template-rows:36px repeat(3,68px) 60px;gap:7px;padding:11px 16px}
+.debut-material{display:grid;width:844px;grid-template-columns:210px 140px 155px 120px 1fr;
+ align-items:center;justify-items:center;height:100%;font-size:20px;font-weight:bold;background:#ffe9b0;
+ border:2px solid #e3b965;border-radius:13px}
+.debut-material.header{background:transparent;border-color:transparent;color:#6f461a;font-size:18px}
+.debut-material .missing{color:#9c4110}
+.debut-material .bag{color:#14668a}
+.debut-material .sample{color:#286829}
+.debut-material[data-full=true]{background:#e3f6c9;border-color:#99c26a}
+.debut-material[data-full=true] .missing{color:#286829}
+.debut-item{display:flex;gap:11px;align-items:center;justify-self:start;padding-left:23px;font-size:19px}
+.debut-art{display:block;width:49px;height:49px;background:url(UI/item/profession-materials.svg) 0 0/400% auto no-repeat}
+.debut-material[data-id="71000017"] .debut-art{background-image:url(life/episode2/craft-materials-v1.png);background-size:300% auto}
+.debut-material[data-id="71000024"] .debut-art{background-position:33.333% 0}
+.debut-material .practice{width:158px}
+.debut-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px}
+.debut-actions b{flex:1;text-align:center}
+.debut-side h3.debut-question{font-size:19px;line-height:1.3}
+.debut-time{position:absolute;right:10px;top:9px;padding:5px 14px;border-radius:16px;background:#114f5ee6;border:2px solid #e4ffe4;
+ color:white;font-size:17px;z-index:5;pointer-events:none}
+.debut-strip{position:absolute;left:0;bottom:0;height:7px;background:#ffdf4b;z-index:6;transition:width .35s linear}
+#professionsLayer .debut-btn.debut-tap{position:absolute;left:15px;bottom:16px;z-index:6}
