@@ -1333,7 +1333,8 @@
         if(!tower||scene!=='tower'+(1+Math.floor((Number(tower[1])-1000)/5))+'F'||!journeyActor(target))return;
         closeFrame();return openCupid();
       }
-      if(from!==cupidUrl||!['farm','tower','guard','10272'].includes(v))return;
+      const fromTeam=from===lightDeskUrl&&scene==='4'&&v==='10272'&&journeyActor(target);
+      if(from!==cupidUrl&&!fromTeam||!['farm','tower','guard','10272'].includes(v))return;
       if(v==='10272'){
         if(!window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return;
         const here=npcSyncIdentity(),identity=npcIdentityEpoch;
@@ -4345,13 +4346,13 @@
   const stationSweetUrl='canvas/station-sweet/index.html?v=video-607';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-697';
-  const lightDeskUrl='canvas/wishing-light/index.html?v=video-797';
+  const lightDeskUrl='canvas/wishing-light/index.html?v=video-798';
   const lightBattleUrl='canvas/yinwei/expedition.html?view=light';
   function openLightDesk(){
     if(scene!=='4')return;
     stop();return openYinweiFrame(lightDeskUrl,'猪比特 · 寻找遗失的爱',scene);
   }
-  const cupidUrl='canvas/cupid/index.html?v=video-797';
+  const cupidUrl='canvas/cupid/index.html?v=video-798';
   function openCupid(){
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
   }

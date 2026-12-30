@@ -9,6 +9,7 @@
  function validOrder(r,action,time){
   return !!r&&r.action===action&&validId(r.requestId)&&validId(r.id)&&stamp(r.ticket)&&integer(r.at)&&r.at<=time;
  }
+ const party=root.BoxLightTeam({integer,validId,stamp,validOrder});
  function verify(data,body,same){
   const {cupid:c,serverTime:time,receipt,replayed,profile:p}=data,x=c?.lights;
   if(!same(c)||c.scene!=='4'||!integer(time)||!c.home||p.visitOwner||p.visitTeamId!=null||
@@ -34,7 +35,9 @@
      x.last.repeat!==(x.lit[x.last.bottle-1]>1)||x.last.babies>x.babies||
      x.last.revision===x.revision&&x.last.babies!==x.babies)return false;
   if(x.gift!==null&&!match(x.gift,'lightGift'))return false;
+  if(!party.valid(c,p,time))return false;
   if(!body)return receipt===undefined;
+  if(body.action.startsWith('team'))return party.checkOrder(c,receipt,time,body,replayed);
   if(!match(receipt,body.action)||receipt.requestId!==body.requestId||receipt.ticket!==body.ticket||
      typeof replayed!=='boolean'||!replayed&&receipt.revision!==x.revision)return false;
   const saved=body.action==='lightFly'?x.last:body.action==='lightGift'?x.gift:null;
@@ -53,6 +56,7 @@
    button(row,title,()=>check(copy,{action,confirmed:true,ticket:c.ticket},caption),cls,disabled);
   const back=()=>button(nav,'回放飞台',show('desk'),'accept');
   const footer=()=>{button(nav,'刷新',()=>refresh(),'quiet');button(nav,'返回场景',()=>go(),'quiet');};
+  if(page==='team'||page==='friends')return party.draw(ctx,page,show);
   if(page==='sources'&&x.active){
    const field=el('article',null,'field'),paths=el('section',null,'paths');
    field.append(el('b','自己种，自己收'),el('i'),el('p','每块成熟作物救回 5 颗。'));
@@ -102,7 +106,10 @@
    button(nav,'去找宝宝',show('sources'),'accept');
    confirm(nav,'暂停放飞','lightPause','暂停放飞，切回三瓶快线吗？\n放飞记录、爱心瓶和剩余宝宝全部保留。','切回后如未接快线求助，先在三瓶快线里报名。','quiet');
   }
+  const messages=party.pending(c);
+  button(nav,'团队奖励',show('team'));
+  if(messages)button(nav,'邀请 '+messages,show('friends'));
   button(nav,'三瓶快线',routed('quick'));footer();
  }
- root.BoxCounter({path:'/api/cupid',verify,draw,changes:()=>false,watch:p=>[p.visitOwner,p.visitTeamId,p.inventory?.caps]});
+ root.BoxCounter({path:'/api/cupid',verify,draw,changes:(_,body)=>body.action==='teamWing',watch:p=>[p.visitOwner,p.visitTeamId,p.inventory?.caps]});
 })(window);

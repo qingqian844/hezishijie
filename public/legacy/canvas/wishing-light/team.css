@@ -1,0 +1,25 @@
+.co-op,.rewards,.contacts{border-radius:24px;box-shadow:inset 0 0 0 4px #fff8df;border:3px solid #a75448;overflow:hidden}
+.co-op{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(ellipse at 50% 38%,#fffce6,#ffdab6 48%,#ffad92)}
+.co-op h2{font-size:21px}.co-op i{display:block;width:158px;height:109px}
+.team-icon{background:url(../cupid/wings-0.svg) center/contain no-repeat}
+.mail-icon{background:url(../cupid/baby.svg) right 12px top 9px/39px 39px no-repeat,url(../cupid/pig.svg) center/contain no-repeat}
+.co-op b{font-size:17px}.co-op button{margin-top:6px;min-width:162px;font-size:18px}
+.flights{font-size:27px;line-height:36px;color:#953145;font-weight:900}
+.rewards,.contacts{display:grid;gap:9px;align-items:stretch;grid-template-rows:repeat(3,1fr);background:linear-gradient(#587a9f,#849dc5);padding:16px 14px;border-color:#63475a}
+.tier,.contact{display:flex;align-items:center;gap:11px;padding:7px 11px;border-radius:18px;background:#fff3ce;border:2px solid #86394c;box-shadow:inset 0 0 0 3px #fff9e8,0 2px 2px #42253b61}
+.tier i{display:block;width:77px;height:66px;background:url(../east-seeds/basket.svg) center/contain no-repeat}
+.prize1 i{background:url(../cupid/baby.svg) right 3px top 4px/29px 29px no-repeat,url(../east-seeds/basket.svg) center/contain no-repeat}
+.prize2 i{background:url(../cupid/wings-0.svg) center/contain no-repeat}
+.caption{flex:1;min-width:0;display:flex;flex-flow:column;font-size:16px;line-height:1.48}
+.caption b{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier button,.contact button{font-size:16px;padding:9px 12px}
+.claimed,.answered{min-width:100px;text-align:center;background:#e8f7d4;color:#3b6436;border:2px solid #719055;border-radius:16px;padding:6px 11px}
+.contacts{grid-template-rows:repeat(3,1fr) 40px;padding:13px 16px;gap:7px}
+.contact{padding:4px 14px}
+.contact .caption{padding-left:51px;background:url(../cupid/baby.svg) left center/42px auto no-repeat}
+.contact .caption b{font-size:18px}
+.turn{display:flex;align-items:center;justify-content:center;gap:18px;color:#fffbe1;grid-row:4}
+.turn button{font-size:15px;padding:4px 14px}
+.alone{grid-row:1/4;align-self:center;font-size:19px;line-height:1.6;padding:10px 45px;color:#ffffd2}
+#nav:has(button:nth-child(7)){gap:7px}#nav:has(button:nth-child(7)) button{padding-inline:11px}
+.check{overflow-wrap:anywhere}

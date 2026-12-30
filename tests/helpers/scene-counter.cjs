@@ -4,6 +4,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   if(app==='homework'||app==='teachers-day'||app==='help-desk')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/school-notebook.js'),'utf8')+'\n'+code;
   if(app==='kunta-club')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/kunta-club/contribution.js'),'utf8')+'\n'+code;
   if(app==='kunta-club')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/kunta-club/scarves.js'),'utf8')+'\n'+code;
+  if(app==='wishing-light')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/wishing-light/team.js'),'utf8')+'\n'+code;
   if(app==='looking-glass')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/looking-glass/chapters.js'),'utf8')+'\n'+code;
   if(app==='gratitude')code=code.replace("import {printPortrait} from '../moodnote/print.js?v=video-226';","const {printPortrait}=window;");
  if(app==='bulls')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/bulls/moon.js'),'utf8')+'\n'+code;

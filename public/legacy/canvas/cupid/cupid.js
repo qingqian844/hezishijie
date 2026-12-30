@@ -16,7 +16,7 @@
   if(c.claim!==null&&(!valid(c.claim,'claim')||c.claim.itemId!=='10272'||c.claim.name!=='爱之翼'||
     !c.held||c.finds.length!==3||c.claim.at<c.finds[2].at))return false;
   if(typeof c.lights?.active!=='boolean'||c.lights.gift&&c.claim)return false;
-  if(c.available!==(c.home&&!c.lights.active&&!c.lights.gift&&!!c.join&&!c.claim&&c.finds.length===3&&!c.held&&!c.listed))return false;
+  if(c.available!==(c.home&&!c.teamWings&&!c.lights.active&&!c.lights.gift&&!!c.join&&!c.claim&&c.finds.length===3&&!c.held&&!c.listed))return false;
   if(!body)return receipt===undefined;
   const saved=c[body.action];
   return typeof replayed==='boolean'&&!!saved&&receipt?.ticket===body.ticket&&
@@ -41,6 +41,9 @@
   if(!c.home){
    note('在别人家或堂驻地只能查看。回自己的农场就能继续。');
    button(nav,'去我的农场',()=>go('farm','cupid',true));
+  }else if(c.teamWings){
+   note('爱之翼已由团队奖励发放，快线不会再发一顶。原三瓶记录保留。');
+   if(c.held)button(nav,'去背包试戴',()=>go('10272','cupid',true));
   }else if(c.lights.active){
    note('正在走城东放飞路线。快线已暂停，旧瓶保留。爱心宝宝还剩 '+c.lights.babies+' 颗，已放飞 '+c.lights.flights+' 次。');
    if(c.claim)button(nav,'去背包试戴',()=>go('10272','cupid',true));

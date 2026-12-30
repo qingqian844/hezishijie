@@ -2757,3 +2757,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/cupid` 在 `cupid.lights` 返回本人的宝宝、放飞次数、三色记录及礼物。`POST /api/cupid/action` 增加 `lightStart`、`lightPause`、`lightFly`、`lightGift`，本人在城东确认。
 - 战斗在 `POST /api/kunta/action` 以 `startLight` 开始，收获沿用农场原入口。来源与收货单或战局一一对应，新旧进度分开保存。
+
+### 团队放飞与爱之翼（第 798 批）
+
+- `GET /api/cupid` 在城东为本人提供 `cupid.team`。从已有个人放飞记录合计次数，按有贡献的账号算人数。
+- `POST /api/cupid/action` 在团队票据下提供 `teamBud`、`teamBloom`、`teamWing` 和 `teamCall`、`teamAccept`、`teamDecline`、`teamRecall`。再次提交前检查原单、好友关系与每档收据。
