@@ -1160,14 +1160,29 @@
     }
     if(rule==='dreamWar'){
       if(!journeyActor(target))return;
-      const source=framePath(),war='canvas/dream-war/index.html?v=video-765';
+      const source=framePath(),war='canvas/dream-war/index.html?v=video-766';
       const open=()=>openYinweiFrame(war,'盗梦危机',scene);
       if(source==='canvas/whisper/index.html?v=video-765'&&v==='open'){
         closeFrame();stop();return open();
       }
       if(source!==war)return;
       if(v==='map'){closeFrame();stop();return openWhisper();}
-      if(!['midao','6'].includes(v))return;
+      if(v==='shark'||v==='ship'){
+        closeFrame();stop();
+        return topTrip('matou',()=>document.getElementById(v==='shark'?'getSharkCap':'getSwimCap')?.focus());
+      }
+      if(v==='walk'){
+        const id={dinosaur:'dinosaurO',tribe:'tribeO',forest:'forestO',mouth:'dragonMouthO',stonehenge:'stonehengeO'}[scene];
+        if(!id)return;
+        closeFrame();stop();return document.getElementById(id)?.focus();
+      }
+      if(v==='island'){
+        if(!onPhantom())return;
+        closeFrame();stop();
+        return topTrip('dinosaur',()=>document.getElementById('dinosaurO')?.focus());
+      }
+      if(!['midao','6','8','4','5','3'].includes(v))return;
+      if(v==='8'&&(mapPermission(v)||!ownsGear(travelGear.shark)))return;
       closeFrame();stop();return topTrip(v,open);
     }
     if(rule==='boxRecord'){

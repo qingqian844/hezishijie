@@ -2596,3 +2596,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream-war` 读本人房间、队伍、到场与当前战报。双方出齐前只公开是否出招。
 - `POST /api/dream-war/action` 以同站同场的连接核对准备、回合和选择。`cancel` 撤本场，`leave` 结束约战，`check` 只按原请求号核对结果。
+
+### 盗梦危机的六地争旗与反抢（第 766 批）
+
+- `GET /api/dream-war` 增加 `route`、`quota`、六地旗色与 `room.offer`。计次按北京时间日切，战中跨日不阻止出招。
+- `POST /api/dream-war/action` 支持 `offer`、`accept` 和 `decline`，按同一地点核对双方意愿。反抢后旗数相等进入 `decider`，只有本届胜方取得 `qualified`。

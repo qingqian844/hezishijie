@@ -1,11 +1,12 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createDreamFronts,fields as mapKeys} from './dream-war-fronts.mjs';
 
 // 2011 年报道可核的是密道集结、自选红蓝、出征和插旗。两人暗选、三局先得两分、
 // 限时与平局原地重练都是本机约定。队帽与道场战绩不参与判定。
 const lobby='midao',sides=['red','blue'],waitMs=600000,turnMs=120000;
 const beats={strike:'charge',guard:'strike',charge:'guard'};
-const forms={create:['side'],join:['side'],side:['side'],ready:[],move:['move','round'],cancel:[],leave:[]};
+const forms={create:['side'],join:['side'],side:['side'],ready:[],move:['move','round'],cancel:[],leave:[],offer:['field'],accept:['field'],decline:['field']};
 const id=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value);
 const fail=(code,message,status=409)=>{throw new ApiError(status,'DREAM_WAR_'+code,message);};
 const saved=result=>{if(result.changes!==1)fail('WRITE','这一步未能记入战报，请再查看。');};
@@ -20,6 +21,7 @@ function validate(body){
   if(action==='check'&&Object.keys(body).length===2)return;
   if(!fields||Object.keys(body).length!==5+fields.length||!fields.every(k=>Object.hasOwn(body,k))||
     confirmed!==true||!id(ticket)||(action==='create'?roomId!==null:!id(roomId))||
+    fields.includes('field')&&!mapKeys.includes(body.field)||
     fields.includes('side')&&!sides.includes(side)||
     action==='move'&&(!Number.isInteger(round)||round<1||round>3||typeof move!=='string'||!Object.hasOwn(beats,move)))
     fail('FIELDS','请按本场的步骤操作，比分和归属由战报核算。',400);
@@ -33,10 +35,10 @@ function desert(host,side,session,time){
     flags:[{scene:'6',side:null,version:0}],history:[],reason:null,battle:null,winner:null};
 }
 function reset(r,reason=null){
-  r.status='travel';r.reason=reason;r.expiresAt=null;r.battle=null;r.serial++;
+  r.status='travel';r.reason=reason;r.offer=null;r.expiresAt=null;r.battle=null;r.serial++;
   for(const p of r.players){p.choice=null;p.ready=null;}
 }
-function scoreRound(r,time){
+function scoreRound(r,time,fronts){
   const {battle:b}=r;
   const [red,blue]=sides.map(side=>r.players.find(p=>p.side===side).choice);
   if(!red||!blue)return;
@@ -49,13 +51,13 @@ function scoreRound(r,time){
   }
   const result=b.score.red===b.score.blue?null:b.score.red>b.score.blue?'red':'blue';
   const f=flag(r),report={scene:r.scene,kind:r.kind,rounds:b.rounds,score:b.score,winner:result,before:f.side,after:f.side,at:time};
-  if(result){f.side=result;f.version++;report.after=result;}
+  if(result&&r.kind!=='decider'){f.side=result;f.version++;report.after=result;}
   r.history.push(report);
   reset(r);
-  if(result){r.status='complete';r.winner=result;}
+  fronts.settled(r,report);
 }
 
-export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,blocked,isDeploymentDraining}){
+export function createDreamWar({db,transaction,now,activeTrial,getLiveActor,requireProfile,blocked,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS dream_war_rooms(
     id TEXT PRIMARY KEY NOT NULL,station INTEGER NOT NULL,status TEXT NOT NULL,due INTEGER,
     state TEXT NOT NULL CHECK(json_valid(state))) STRICT;
@@ -79,6 +81,7 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
   const finish=sql('UPDATE dream_war_seats SET left_at=? WHERE room=? AND account=? AND left_at IS NULL');
   const lookup=sql('SELECT command,receipt FROM dream_war_orders WHERE account=? AND request_id=?');
   const record=sql('INSERT INTO dream_war_orders(account,request_id,command,receipt) VALUES(?,?,?,?)');
+  const fronts=createDreamFronts({db,activeTrial,access,reset,tally,saved,fail});
   function decode(row){
     if(!row)return null;
     const r=JSON.parse(row.state);
@@ -86,7 +89,7 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
       !flag(r)||r.players.length<1||r.players.length>2||new Set(r.players.map(p=>p.side)).size!==r.players.length||
       new Set(r.players.map(p=>p.account)).size!==r.players.length||r.players.some(p=>!sides.includes(p.side)))
       fail('STATE','当前战报缺页，请稍后核对。');
-    return r;
+    return fronts.expand(r);
   }
   function save(r){saved(write.run(r.status,r.expiresAt,JSON.stringify(r),r.roomId));}
   function close(r,time,reason){
@@ -114,7 +117,11 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
     const r=decode(active.get(account));
     if(!r)return;
     if(r.status==='waiting'&&time>=r.expiresAt)close(r,time,'timeout');
-    else if(r.status!=='complete'&&barred(r))close(r,time,'leave');
+    else if(r.status==='won')return;
+    else if(barred(r))close(r,time,'leave');
+    else if(r.status==='proposal'){
+      if(!fronts.expire(r,time))return;
+    }
     else if(r.expiresAt!==null&&time>=r.expiresAt)reset(r,'timeout');
     else if(!r.players.every(p=>uninterrupted(p,r)))reset(r,'offline');
     else return;
@@ -131,14 +138,14 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
     }
     return list;
   }
-  function view(r,account){
+  function view(r,account,archived=false){
     if(!r)return null;
     const {roomId,server,host,status,kind,scene,serial,createdAt,expiresAt,flags,history,winner,reason}=r;
     const own=seat(r,account);
     if(!own)fail('STATE','未找到本人在这场比赛里的记录。');
     return {roomId,server,host,status,kind,scene,serial,createdAt,expiresAt,flags,history,winner,reason,
-      side:own.side,score:tally(r),qualified:false,
-      players:r.players.map(p=>({account:p.account,name:p.name,side:p.side,here:here(p,r),ready:!!p.ready,sent:!!p.choice})),
+      side:own.side,score:tally(r),...fronts.details(r,own,archived),
+      players:r.players.map(p=>({account:p.account,name:p.name,side:p.side,here:!archived&&r.status!=='won'&&here(p,r),ready:!!p.ready,sent:!!p.choice})),
       battle:r.battle?{...r.battle,mine:own.choice}:null};
   }
   function ticket(p,ctx,r){
@@ -147,22 +154,23 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
   }
   function packet(account,ctx,time){
     const p=requireProfile(account),r=decode(active.get(account));
-    return {war:{account,server:p.server,scene:p.scene,edition:765,ticket:ticket(p,ctx,r),
-      waiting:r?[]:waiting(p,time),room:view(r,account),last:view(decode(prior.get(account)),account)},serverTime:time};
+    return {war:{account,server:p.server,scene:p.scene,edition:766,...fronts.personal(p,time),ticket:ticket(p,ctx,r),
+      waiting:r?[]:waiting(p,time),room:view(r,account),last:view(decode(prior.get(account)),account,true)},serverTime:time};
   }
   function move(r,own,body,time){
     if(r.status!=='battle'||r.battle.round!==body.round||own.choice)fail('ROUND','请等待对手出招，或重读最新回合。');
     if(!r.players.every(p=>p.ready&&uninterrupted(p,r)))fail('AWAY','有一方离场，请重新准备。');
     own.choice=body.move;
-    scoreRound(r,time);
+    scoreRound(r,time,fronts);
   }
   function ready(r,own,session,live,time){
     if(r.status!=='travel'||own.ready)fail('READY','本场已经准备过了。');
+    fronts.checkBoth(r,time);
     own.session=session;own.ready={visit:live.warVisit??session};
     r.expiresAt=time+turnMs;r.reason=null;
     if(!r.players.every(p=>p.ready))return;
     if(!r.players.every(p=>uninterrupted(p,r)))fail('AWAY','请两位回到同一站台和场景再准备。');
-    r.status='battle';r.serial++;
+    r.status='battle';r.serial++;r.quotaDay=fronts.day(time);
     r.battle={round:1,score:{red:0,blue:0},rounds:[]};
   }
   function apply(p,ctx,body,time){
@@ -190,16 +198,22 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
     }
     if(!r||r.roomId!==roomId)fail('MATCH','请先从本人的场次打开战报。');
     const own=seat(r,account);
-    if(action==='leave')close(r,time,'leave');
+    if(action==='leave'){
+      if(r.status==='won')saved(finish.run(time,r.roomId,account));
+      else close(r,time,'leave');
+    }
     else{
       if(server!==r.server)fail('STATION','请回到本场原站台。');
-      if(action==='side'){
+      if(action==='offer'||action==='accept'||action==='decline'){
+        fronts.negotiate(r,p,body,session,live,time);
+      }else if(action==='side'){
         if(scene!==lobby||r.status!=='waiting'||r.host!==account||own.side===side)
           fail('SIDE','仅在等对手时能回密道换队。');
         own.side=side;own.session=session;r.serial++;
       }else if(action==='cancel'){
-        if(!r.players.some(v=>v.ready))fail('IDLE','还没有待取消的对局。');
-        reset(r,'cancel');
+        if(r.players.some(v=>v.ready))reset(r,'cancel');
+        else if(r.status==='travel'&&r.kind==='counter')fronts.withdraw(r,'cancel');
+        else fail('IDLE','还没有待取消的对局。');
       }else{
         if(scene!==r.scene)fail('PLACE','请先到达当前争夺的地点。');
         if(action==='ready')ready(r,own,session,live,time);
@@ -228,7 +242,7 @@ export function createDreamWar({db,transaction,now,getLiveActor,requireProfile,b
       if(isDeploymentDraining?.())fail('PAUSE','更新期间请稍后再战。',503);
       const p=requireProfile(account),r=apply(p,ctx,body,time);
       const receipt={account,server:p.server,scene:p.scene,roomId:r.roomId,side:seat(r,account).side,action,
-        requestId,at:time,serial:r.serial,round:body.round??null,move:body.move??null};
+        requestId,at:time,serial:r.serial,field:body.field??null,round:body.round??null,move:body.move??null};
       saved(record.run(account,requestId,command,JSON.stringify(receipt)));
       return {...packet(account,ctx,time),receipt,replayed:false};
     });

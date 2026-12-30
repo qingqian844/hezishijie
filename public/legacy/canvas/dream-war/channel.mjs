@@ -1,4 +1,4 @@
-import {validReply,command} from './state.mjs?v=video-765';
+import {validReply,command} from './state.mjs?v=video-766';
 
 // 轮询、下单和查单三个动作串行。遇到回包丢失时只查原单，不自动补招。
 export function createChannel({owner,here,request,paint,note,
@@ -43,7 +43,7 @@ export function createChannel({owner,here,request,paint,note,
       offline=false;seeking=null;
       if(!order&&queued){
         const k=queued.action;
-        const choice=k==='join'?queued.roomId:(queued.move??queued.side);
+        const choice=k==='join'?queued.roomId:(queued.field??queued.move??queued.side);
         if(JSON.stringify(command(state,k,choice,queued.requestId))!==JSON.stringify(queued)){
           queued=null;note('战况有变化，请重新选择。',true);
         }

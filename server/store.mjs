@@ -590,7 +590,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const rallyMail=createRallyMailStore({db,one,run,requireProfile,transaction,now,getLiveActor,deliverRallyLetter});
   const gratitude=createGratitudeStore({db,run,requireProfile,transaction,getLiveActor,blocked:social.isSocialBlocked,isDeploymentDraining});
   const {jump:recordJump,scores:recordScores,sweep:recordSweep,duelReady,duelWon,pollen:recordPollen,...boxRecord}=createBoxRecord({db,transaction,persist,requireProfile,now,getLiveActor,isDeploymentDraining});
-  const dreamWar=createDreamWar({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,blocked:social.isSocialBlocked});
+  const dreamWar=createDreamWar({db,transaction,activeTrial,requireProfile,now,getLiveActor,isDeploymentDraining,blocked:social.isSocialBlocked});
   const {depart:departDuelBlocks,...duelBlocks}=createDuelBlocks({duelReady,duelWon,db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,blocked:social.isSocialBlocked});
   const aguaJump=createAguaJump({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,recordJump});
   const jumpRope=createJumpRope({db,transaction,requireProfile,persist,now,getLiveActor,isDeploymentDraining});
