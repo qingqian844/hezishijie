@@ -1105,7 +1105,7 @@
     }
     if(rule==='junior'||rule==='dragonTopic'){
       const file=framePath()?.split('#')[0];
-      const book=file==='canvas/paint/story.html?v=video-705'&&scene==='book';
+      const book=file==='canvas/paint/story.html?v=video-730'&&scene==='book';
       const push=file==='canvas/moodnote/index.html?v=video-712';
       if(rule==='dragonTopic'){
         if(push&&journeyActor(target,true)&&['catchbaozi','digTreasure','mailhelper','zuma','antguard','supperzzle'].includes(v))
@@ -1118,7 +1118,7 @@
         const denied=mapPermission('book');
         if(denied)return modal('小记者选拔',denied);
         closeFrame();stop();
-        return topTrip('book',()=>openYinweiFrame('canvas/paint/story.html?v=video-705#junior','小记者选拔','book'));
+        return topTrip('book',()=>openYinweiFrame('canvas/paint/story.html?v=video-730#junior','小记者选拔','book'));
       }
       if(v==='10157'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))return locatePurchasedHat(v);
       return;
@@ -2391,7 +2391,7 @@
         if(denied)return modal('系统提示',denied);
         closeFrame();stop();
         return topTrip(place,()=>place==='4'?document.getElementById('npc-sesame')?.click()
-          :openYinweiFrame('canvas/paint/story.html?v=video-705#moon','投稿箱','book'));
+          :openYinweiFrame('canvas/paint/story.html?v=video-730#moon','投稿箱','book'));
       }
       closeFrame();
       if(v==='moon')return openMoonTrail();
@@ -3119,7 +3119,7 @@
   window.addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source&&e.source===feedbackSheet?.frame.contentWindow&&e.data?.type==='box-world:feedback-close')closeFeedback();
   });
-  const drawingUrl='canvas/paint/index.html?v=video-657';
+  const drawingUrl='canvas/paint/index.html?v=video-730';
   function drawingDesk(mode,label){
     return openYinweiFrame(drawingUrl+(mode?'#'+mode:''),label||'涂鸦板','paintingRoom');
   }
@@ -3206,7 +3206,7 @@
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
       ?openYinweiFrame('canvas/growth/index.html?v=video-226#paper-'+issue,'神叨叨研究所',place)
-      :openYinweiFrame('canvas/paint/story.html?v=video-705#'+(reading?'read-':'')+topic,reading?'故事泡泡机':'投稿箱',place));
+      :openYinweiFrame('canvas/paint/story.html?v=video-730#'+(reading?'read-':'')+topic,reading?'故事泡泡机':'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
   $('#openNews').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();$('#openNews').onclick();}};
@@ -3623,7 +3623,7 @@
           if(npcTicketCurrent(ticket)){
             stop();
             if(i===0){closeAll();window.BoxMissions?.open();}
-            else openYinweiFrame('canvas/paint/story.html?v=video-705#gallery','故事泡泡机','book');
+            else openYinweiFrame('canvas/paint/story.html?v=video-730#gallery','故事泡泡机','book');
           }
           finishNpcTicket(ticket);return;
         }

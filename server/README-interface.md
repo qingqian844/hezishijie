@@ -2415,3 +2415,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 中央车站的 `station.honorPickups` 按角色和物件提供 `count`、`next`、`latest`。`POST /api/station/interactions/honor` 的 `pickup` 要求本人停稳在物件附近，核对站台、队首和确认标记。
 - `check` 只读该角色的原单。待捡荣誉使用独立编号，不与盒币单通用。荣誉或经验已满就保留该枚，写入失败回滚。
+
+### 画给妈妈的母亲节涂鸦（第 730 批）
+
+- `POST /api/paint/action` 的 `submit` 使用 `topic: mother`、`forReview: true` 和 `confirmed: true`，沿用笔迹、原单号、每日次数及作品总额。专题 `list` 区分本人和匿名墙，`view`、`withdraw` 按画稿编号处理。
+- 本机审稿沿用 `scripts/review-studio.mjs`。公开响应只展示匿名作品，不返回昵称或盒号。待审、退回与撤回均不进匿名展。

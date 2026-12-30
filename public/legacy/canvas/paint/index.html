@@ -12,16 +12,19 @@
   <script defer src="thanks.js?v=video-616"></script>
   <link rel="stylesheet" href="summer.css?v=video-679">
   <script defer src="summer.js?v=video-679"></script>
-  <script defer src="studio.js?v=video-679"></script>
+  <link rel="stylesheet" href="mother.css?v=video-730">
+  <script defer src="mother.js?v=video-730"></script>
+  <script defer src="studio.js?v=video-730"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
-  <script defer src="doodle.js?v=video-679"></script>
+  <script defer src="doodle.js?v=video-730"></script>
 </head>
 <body>
   <div id="controls">
     <nav><button id="all">涂鸦展示</button><button id="own">我的作品</button></nav>
     <section id="tools">
       <button id="summerEvent" aria-label="清凉夏天 · 交通工具设计赛" aria-controls="summer" aria-pressed="false" hidden>清凉夏天</button>
+      <button id="motherEvent" aria-label="感谢有你！母亲节涂鸦大赛" aria-controls="mother" aria-pressed="false" hidden>母亲节涂鸦</button>
       <div class="row"><button id="Line">画笔</button><button id="eraser">橡皮</button></div>
       <div class="row extras"><button id="stickers">素材</button><button id="frames">边框</button><button id="fill">填色</button></div>
       <div class="row projects">
@@ -52,8 +55,17 @@
     <section id="browse" hidden aria-label="画展分类">
       <div class="row"><button id="anyTopic">全部主题</button><button id="springTopic">春日画展</button></div>
       <button id="hatTopic">奥运盒帽设计大赛</button>
-      <button id="princessTopic">十月涂鸦赛</button>
+      <div class="row mother-row">
+        <button id="princessTopic">十月涂鸦赛</button>
+        <button id="motherTopic" aria-controls="motherHint" aria-pressed="false" hidden>母亲节涂鸦</button>
+      </div>
       <button id="thanksTopic">感恩盒帽设计大赛</button>
+      <section id="motherHint" hidden>
+        <strong>感谢有你！</strong>
+        <p id="motherWallNote"></p>
+        <button id="switchMother">我的祝福</button>
+        <button id="guideMother">回到母亲节专题</button>
+      </section>
       <section id="thanksHint" hidden>
         <strong id="thanksWallTitle">给喜欢的盒帽投票</strong>
         <p id="thanksHelp"></p>
@@ -97,6 +109,12 @@
         <button id="takeThanksHat" class="primary" hidden>领取自创盒帽</button>
         <button id="takeThanks" class="primary" hidden>领取权杖和盒币</button>
       </div>
+      <section id="motherPanel" hidden>
+        <strong id="motherState"></strong>
+        <p id="motherInfo"></p>
+        <button id="refreshMother">刷新审核状态</button>
+        <button id="wallMother">看匿名画展</button>
+      </section>
       <button id="return">返回列表</button>
       <button id="shareDrawing" class="primary" hidden>配到推推</button>
       <button id="withdraw">撤回作品</button>
@@ -114,6 +132,31 @@
     </section>
   </main>
   <section id="exhibition" hidden>
+    <section id="mother" aria-labelledby="motherHeading" hidden>
+      <header>
+        <span>五月的第二个星期日　·　母亲节</span>
+        <h1 id="motherHeading">感谢有你！<small>母亲节涂鸦大赛</small></h1>
+      </header>
+      <div class="mother-letter">
+        <figure><div id="motherArt"></div><figcaption>画室小样 · 小花和爱心</figcaption></figure>
+        <div>
+          <h2>送给妈妈的一幅画</h2>
+          <p>一起走过的小路，餐桌上热腾腾的汤……你想画下和妈妈的哪一刻？</p>
+          <p>点「素材」可以贴小花和爱心。想把画留给自己，就点「保存 PNG」。</p>
+        </div>
+      </div>
+      <div class="mother-rule">
+        <b>本机全年重温 · 匿名画展</b>
+        <p>先预览再送审。本机主持人通过后，只在本专题匿名展出。可撤回，不设投票或奖品。</p>
+        <p>请别在画里写真实姓名、盒号或联系方式。关闭画室前记得保存画纸。</p>
+      </div>
+      <div class="mother-actions">
+        <button id="joinMother" class="primary">画给妈妈</button>
+        <button id="mineMother">我的祝福</button>
+        <button id="showMother">匿名画展</button>
+        <button id="leaveMother">普通创作</button>
+      </div>
+    </section>
     <section id="summer" aria-labelledby="summerHeading" hidden>
       <header>
         <div><h1 id="summerHeading">清凉夏天 <span>交通工具设计赛</span></h1>
@@ -230,7 +273,7 @@
   <p id="notice" role="status"></p>
   <div id="busy" hidden>请稍候…</div>
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
-    <div><div id="summerPreview" hidden></div><p id="checkNote"></p>
+    <div><div id="summerPreview" hidden></div><div id="motherPreview" hidden></div><p id="checkNote"></p>
       <label id="springOpt" hidden><input type="checkbox" id="joinSpring">同时参加「我为春天上个色」春日画展</label>
       <div id="naming" hidden>
         <label for="hatName">盒帽名称</label>

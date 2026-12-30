@@ -29,7 +29,8 @@ const allowed={
 };
 function validate(body,channel){
   const hero=channel==='story'&&body?.action==='submit'&&body.content?.topic==='hero';
-  const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks'].includes(body.topic);
+  const paintTopic=channel==='paint'&&(body?.action==='list'||body?.action==='submit')&&['spring','olympic','princess','thanks','mother'].includes(body.topic);
+  const mother=paintTopic&&body.action==='submit'&&body.topic==='mother';
   const thanks=paintTopic&&body.action==='submit'&&body.topic==='thanks';
   const honors=paintTopic&&body.action==='list'&&body.topic==='thanks'&&body.mine===false&&body.honors===true;
   const entry=thanks||paintTopic&&body.action==='submit'&&body.topic==='olympic';
@@ -37,9 +38,10 @@ function validate(body,channel){
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
     ['heroRules','claimHero'].includes(body.action)&&channel!=='story'||
     !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
-      !(hero&&(k==='period'||k==='confirmed'))&&!(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
+      !(mother&&k==='confirmed')&&!(hero&&(k==='period'||k==='confirmed'))&&!(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='heroRules'||body.action==='princessRules'||body.action==='thanksRules')return;
+  if(mother&&body.confirmed!==true)fail(400,'STUDIO_MOTHER_CONFIRM','请确认投稿并同意审核后在本机匿名展出。');
   if((hero||body.action==='claimHero')&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
     fail(400,'STUDIO_HERO_CONFIRM','请确认本期征文及本机匿名展出或领帽信息。');
   if(thanks&&!Number.isSafeInteger(body.period)||['voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&(body.confirmed!==true||!Number.isSafeInteger(body.period)))
@@ -96,10 +98,16 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       fail(409,'STUDIO_SCENE','请回到对应场景连接成功后再试。');
     return p;
   }
+  // Box News 260 names the Mother's Day drawing contest. Keep its anonymous
+  // works out of public named galleries and TuiTui, sharing the artist's
+  // quotas, duplicate checks and submission keys with ordinary paintings.
+  const desk=channel=>channel==='paint'?"w.channel IN (?,'mother')":"w.channel=?";
   function show(row,p){
     const content=JSON.parse(row.content);
     if(row.channel==='story'&&content?.topic==='hero')return hero.work(row,p,content);
     const mine=row.account===p.account,spring=row.channel==='paint'&&row.spring;
+    if(row.channel==='mother')return {id:row.id,content:checkDrawing(content),topic:'mother',mine,state:row.state,
+      title:mine?'我的作品':'匿名作品',submittedAt:row.submitted_at};
     const eligible=mine&&spring&&row.state==='approved';
     const prize=row.hat_name&&row.state==='approved'&&row.award_kind?
       {kind:row.award_kind,...(mine?{claimed:row.claimed_at!==null}:{})}:null;
@@ -128,27 +136,28 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     " LEFT JOIN studio_princess entry ON entry.work_id=w.id"+
     " LEFT JOIN studio_princess_awards award ON award.work_id=w.id AND award.account=w.account AND award.period=entry.period";
   function list(p,channel,page=1,mine=false,topic,honors=false){
-    const extra=mine?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
+    const extra=mine||topic==='mother'?[]:channels[channel].examples.filter(w=>!topic||(w.content.topic||'free')===topic);
     const [filter,...args]=mine?["w.account=? AND w.state<>'withdrawn'",p.account]:blocked(p);
-    let where=" WHERE w.channel=? AND "+(mine?'':"w.state='approved' AND ")+filter;
+    const wall=channel==='paint'&&topic==='mother'?'mother':channel;
+    let where=" WHERE "+(mine&&!topic?desk(channel):"w.channel=?")+" AND "+(mine?'':"w.state='approved' AND ")+filter;
     if(channel==='story')where+=hero.filter(topic,mine);
     if(channel==='paint'&&topic==='spring')where+=' AND '+springEntry;
     else if(channel==='paint'&&topic==='princess')where+=' AND EXISTS(SELECT 1 FROM studio_princess e WHERE e.work_id=w.id)';
     else if(channel==='paint'&&topic==='thanks')where+=' AND EXISTS(SELECT 1 FROM studio_thanks h WHERE h.work_id=w.id)';
     else if(channel==='paint'&&topic==='olympic')where+=' AND '+hatEntry+' IS NOT NULL';
-    else if(topic){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
+    else if(topic&&wall!=='mother'){where+=" AND coalesce(json_extract(w.content,'$.topic'),'free')=?";args.push(topic);}
     if(honors){
       where+=' AND EXISTS(SELECT 1 FROM studio_thanks_places t WHERE t.work_id=w.id AND t.author=w.account AND t.period<=?)';
       args.push(thanks.honors(now()));
     }
-    const count=one('SELECT COUNT(*) n FROM studio_works w'+where,channel,...args).n;
+    const count=one('SELECT COUNT(*) n FROM studio_works w'+where,wall,...args).n;
     const pages=Math.max(1,Math.min(maxPage,Math.ceil((count+extra.length)/pageSize)));
     page=Math.min(page,pages);
     const start=(page-1)*pageSize;
     const order=honors?'gratitude.period DESC,(SELECT t.place FROM studio_thanks_places t WHERE t.work_id=w.id)':
       mine?'w.submitted_at DESC,w.id':topic==='thanks'?'gratitude.period DESC,w.reviewed_at DESC,w.id':'w.reviewed_at DESC,w.id';
     const works=db.prepare(source+where+' ORDER BY '+order+' LIMIT ? OFFSET ?')
-      .all(channel,...args,pageSize,start).map(row=>show(row,p));
+      .all(wall,...args,pageSize,start).map(row=>show(row,p));
     if(start+pageSize>count){
       works.push(...extra.slice(Math.max(0,start-count),start+pageSize-count));
     }
@@ -162,6 +171,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return transaction(()=>{
       const p=location(account,context,channel),rule=channels[channel],time=now();
       const response={account,scene:p.scene,server:p.server,channel};
+      const scope=desk(channel);
       const advance=(key,id)=>{
         if(recordSceneStep(p,key,id)){
           response.profile=persist(p);response.advanced=true;
@@ -194,15 +204,16 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       if(body.action==='list')return list(p,channel,body.page,body.mine,body.topic,body.honors);
       if(body.action==='submit'){
         const draft=rule.validate(body.content),content=JSON.stringify(draft);
+        const destination=channel==='paint'&&body.topic==='mother'?'mother':channel;
         const contest=channel==='story'&&draft.topic==='hero';
         const hatName=channel==='paint'&&body.topic==='olympic'?checkHatName(body.hatName):null;
         const grateful=channel==='paint'&&body.topic==='thanks',thanksName=grateful?checkHatName(body.hatName):null;
         // 作品查重保持原题文指纹，不能靠换专题重复投稿；同一回执也不能改投。
         const base=channel==='story'&&draft.topic?JSON.stringify({title:draft.title,text:draft.text}):content;
         const sha=createHash('sha256').update(base).digest('hex');
-        const previous=one(source+' WHERE w.channel=? AND w.account=? AND w.request_id=?',channel,account,body.requestId);
+        const previous=one(source+' WHERE '+scope+' AND w.account=? AND w.request_id=?',channel,account,body.requestId);
         if(previous){
-          if(contest&&hero.record(previous.id,account)?.period!==body.period||
+          if(previous.channel!==destination||contest&&hero.record(previous.id,account)?.period!==body.period||
              previous.thanks_period!==(grateful?body.period:null)||previous.thanks_name!==thanksName||
              previous.entry_period!==(body.topic==='princess'?body.period:null)||
              !!previous.spring!==(body.topic==='spring')||previous.hat_name!==hatName||previous.sha!==sha||previous.content!==content||previous.state==='withdrawn')fail(409,'STUDIO_REPLAY','该次投稿已处理，请重新打开我的作品。');
@@ -210,14 +221,14 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         }
         assertCanSpeak(account,context.ip);
         const today=Math.floor((time+28800000)/86400000)*86400000-28800000;
-        if(one('SELECT COUNT(*) n FROM studio_works WHERE channel=? AND account=? AND submitted_at>=?',channel,account,today).n>=8)
+        if(one('SELECT COUNT(*) n FROM studio_works w WHERE '+scope+' AND account=? AND submitted_at>=?',channel,account,today).n>=8)
           fail(409,'STUDIO_DAILY','今天已投稿 8 次，明天再来吧。');
-        if(one("SELECT COUNT(*) n FROM studio_works WHERE channel=? AND account=? AND state<>'withdrawn'",channel,account).n>=12)
+        if(one("SELECT COUNT(*) n FROM studio_works w WHERE "+scope+" AND account=? AND state<>'withdrawn'",channel,account).n>=12)
           fail(409,'STUDIO_FULL','已保存 12 件作品。可先在我的作品中撤回旧作。');
-        if(one("SELECT 1 FROM studio_works WHERE channel=? AND account=? AND sha=? AND state<>'withdrawn'",channel,account,sha))
+        if(one("SELECT 1 FROM studio_works w WHERE "+scope+" AND account=? AND sha=? AND state<>'withdrawn'",channel,account,sha))
           fail(409,'STUDIO_DUPLICATE','已经投过这件作品啦，快去我的作品看看吧。');
         const id=randomUUID();
-        run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,channel,account,body.requestId,sha,content,time);
+        run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,destination,account,body.requestId,sha,content,time);
         if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         if(channel==='paint'&&body.topic==='princess')princess.enter(id,body,time);
         if(contest)hero.enter(id,account,body.period,time);
@@ -262,9 +273,9 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         return {...response,profile:p,work:show(row,p),replayed};
       }
       if(body.action==='withdraw'){
-        const row=one('SELECT state FROM studio_works WHERE id=? AND account=? AND channel=?',body.id,account,channel);
+        const row=one('SELECT state,channel FROM studio_works w WHERE id=? AND account=? AND '+scope,body.id,account,channel);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
-        if(channel==='paint'){
+        if(row.channel==='paint'){
           if(row.state!=='withdrawn')thanks.beforeWithdrawal(body.id,time);
           if(row.state==='approved'&&retireThanksPrint(db,body.id,p))response.profile=persist(p);
           // A lost reply must refresh the backpack without changing a
@@ -281,7 +292,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       let work=rule.examples.find(item=>item.id===body.id);
       if(!work){
         const [filter,...args]=blocked(p);
-        const row=one(source+" WHERE w.channel=? AND w.id=? AND w.state<>'withdrawn' AND (w.account=? OR (w.state='approved' AND "+filter+"))",channel,body.id,account,...args);
+        const row=one(source+" WHERE "+scope+" AND w.id=? AND w.state<>'withdrawn' AND (w.account=? OR (w.state='approved' AND "+filter+"))",channel,body.id,account,...args);
         if(!row)fail(404,'STUDIO_MISSING','这件作品不在了。');
         work=show(row,p);
       }

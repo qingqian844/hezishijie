@@ -10,7 +10,7 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-727','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-729','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-730','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-730','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-729','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-709','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-718','local-avatar-actions.js?v=video-49','local-online.js?v=video-727','local-companions.js?v=video-710','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-688','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
@@ -123,7 +123,7 @@
       'local-social.css?v=video-716','local-garage-entry.js?v=video-687','local-garage-growth.js?v=video-687',
       'local-garage-growth.css?v=video-687','local-bootstrap.js?v=video-713','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-727','UI/garage/growth/garage-stage-v1.png','local-garage-friends.js?v=video-685',
-      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-727',
+      'local-garage-workshop.js?v=video-529','local-garage-workshop.css?v=video-529','local-game.js?v=video-730',
       'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-709','local-navigation.js',
       'local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-game.css?v=video-721',
       'local-inventory.css?v=video-227','local-backpack.css?v=video-727','css/style.css',
