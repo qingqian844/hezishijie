@@ -155,6 +155,24 @@ function create({page,notice,profile,nonce,request,make,button,valid,dragon}){
    spirits.title='新旧精灵，谁是你的心头爱？';
    head.append(spirits);
   }
+  const cardStyle=page.ownerDocument?.getElementById?.('ttDedicationStyle');
+  if(cardStyle?.sheet&&cardStyle.getAttribute('href')==='dedication-topic.css?v=video-764'){
+   const card=btn('点歌台',async()=>{
+    const n=generation;
+    card.disabled=true;notice.textContent='正在打开推推点歌台…';
+    try{
+     const module=await import('./dedication-topic.mjs?v=video-764');
+     if(!here(n)||!card.isConnected||child)return;
+     if(module.topic!==51841||typeof module.create!=='function')throw Error();
+     openTopic(module);
+    }catch{
+     if(here(n)&&card.isConnected&&!child)notice.textContent='点歌台暂未载入，请重试。';
+    }finally{
+     if(here(n)&&card.isConnected&&!child)card.disabled=false;
+    }
+   },'tsDedication');
+   card.title='推推点歌台 · 为好友写一张文字祝福卡';head.append(card);
+  }
   if(root.BoxTuituiThemes)head.append(btn('主题推推',()=>openTopic(root.BoxTuituiThemes),'tsThemes'));
   if(root.BoxArtistTalk){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');

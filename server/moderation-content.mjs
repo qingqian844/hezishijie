@@ -58,6 +58,10 @@ export function createModerationContent({db,now,getProfile,persist,retractTeamCh
     }else if(channel==='nickname'){
       const p=getProfile(account);
       if(p?.name===text){p.name='小盒子';save(p);}
+    }else if(channel==='privateChat'&&context.field==='dedication'){
+      if(job.eventId==='dedication:'+context.id)
+        run('DELETE FROM tuitui_dedications WHERE id=? AND sender=? AND recipient=? AND title||char(10)||wish=?',
+          context.id,account,context.peer,text);
     }else if(channel==='privateChat'&&context.field==='homeNote'){
       if(job.eventId==='homeNote:'+context.id&&run('UPDATE home_notes SET body=NULL WHERE id=? AND author=? AND owner=? AND body=? AND retired=0',
         context.id,account,context.owner,text).changes)notifyAccounts.add(context.owner);

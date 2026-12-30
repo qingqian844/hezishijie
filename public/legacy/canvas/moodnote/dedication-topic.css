@@ -1,0 +1,58 @@
+/* 1024 × 630 的原推推对话框内，沿用两行话题按钮。 */
+#tuitui .tsArena .tsHead:has(.tsDedication) h3{grid-column:1/-4;font-size:17px;line-height:1.2}
+#tuitui .tsArena .tsHead .tsDedication{background:linear-gradient(#fce7f5,#fb93ad);color:#673454}
+#ttPage:has(.dcStage,.dcProblem){padding:11px;min-height:372px;
+ background:repeating-linear-gradient(110deg,#f4d89f 0 20px,#ffe7b6 20px 40px)}
+#tuitui:has(.dcStage,.dcProblem) footer{font-size:15px;line-height:1.3}
+#tuitui:has(.dcStage,.dcProblem) #ttNotice{max-width:445px;text-align:right;color:white}
+.dcStage,.dcProblem{font:600 16px/1.42 "PingFang SC","Microsoft YaHei",sans-serif;color:#54364d}
+.dcStage{display:grid;grid-template-columns:187px minmax(0,1fr);gap:12px;width:100%}
+.dcRail,.dcSheet,.dcProblem{display:flex;flex-direction:column;gap:11px;
+ background:#fffcdf;border:3px solid #774259;border-radius:19px;min-width:0;
+ box-shadow:inset 0 0 0 4px #ffcf8a,0 3px #5a2b4255}
+.dcRail{padding:11px;gap:9px;background:linear-gradient(145deg,#218b98,#17546e);
+ box-shadow:inset 0 0 0 3px #78d0cb,0 3px #4024534f;color:#fff7dc;justify-content:center}
+.dcBadge{display:grid;grid-template-columns:54px 1fr;align-items:center;padding:0 0 2px}
+.dcBadge span{display:grid;place-items:center;border-radius:50%;height:54px;border:2px solid #fff2b1;
+ background:radial-gradient(circle,#da485d 0 40%,transparent 42%),repeating-radial-gradient(circle,#473152 0 3px,#2f2743 3px 5px);
+ font:bold 11px Arial;box-shadow:0 2px 1px #363453}
+.dcBadge b{text-align:center;letter-spacing:1px;font-size:17px;text-shadow:0 2px #153749}
+#tuitui .dcStage button,#tuitui .dcProblem button{padding:6px 13px;min-height:43px;font-size:16px;line-height:1.3;
+ box-shadow:0 2px #734054,inset 0 2px #fff9}
+#tuitui .dcStage .dcRail button{padding:5px 2px}
+#tuitui .dcStage .dcRail .dcBack{background:linear-gradient(#dcfdff,#7cd9d3);color:#14394d}
+#tuitui .dcStage .dcDanger{background:linear-gradient(#ffeedf,#ffa897);color:#8d2444;border-color:#9c3a49}
+.dcSheet{min-height:343px;padding:16px 21px}
+.dcTitle,.dcActions,.dcItem{display:flex;align-items:center;gap:11px}
+.dcTitle{justify-content:space-between;border-bottom:2px dashed #dc9c76;padding-bottom:6px}
+#tuitui .dcTitle h3,#tuitui .dcProblem h3{font-size:23px;color:#71364e;line-height:1.35}
+.dcTitle small{background:#f9e1b6;color:#643637;border-radius:13px;padding:4px 12px;font-size:15px}
+.dcActions{justify-content:flex-end;margin-top:auto;padding-bottom:1px}
+.dcItem b{min-width:55px;text-align:center;color:#205a6b}
+.dcItem :is(input,select){font:600 17px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;min-height:43px;
+ border:2px solid #bd764a;border-radius:12px;background:#fffefa;color:#3b3957;
+ box-shadow:inset 0 2px 3px #66343422;flex:1;min-width:0;padding:5px 11px}
+.dcItem input::placeholder{font-weight:500;color:#7d6a64}
+.dcSheet p,.dcProblem p,.dcCard h4{margin:0}
+.dcHint{font-size:15px;color:#734840;line-height:1.42}
+.dcStory{line-height:1.5}
+.dcCard{padding:14px 18px 12px;min-height:155px;position:relative;border:6px solid transparent;border-radius:15px;
+ background:linear-gradient(#fffcf5,#fff3d9) padding-box,
+ repeating-linear-gradient(135deg,#d64d65 0 13px,#fffbe0 13px 23px,#237e96 23px 36px,#fffbe0 36px 46px) border-box;
+ box-shadow:0 3px 0 #b3785c88,0 7px 13px #45272c14;overflow-wrap:anywhere}
+.dcCard::after{content:"心意";position:absolute;top:9px;right:14px;border:2px dashed #c74a63;
+ border-radius:6px;color:#ad3254;background:#ffe9de;transform:rotate(7deg);font-size:16px;padding:4px 9px}
+.dcCard h4{color:#1d6572;font-size:21px;line-height:1.3;margin:11px 0 10px;padding-bottom:6px;border-bottom:1px solid #d5c79f}
+.dcTo{max-width:400px;color:#834056;line-height:1.36}
+.dcCard p{font-size:18px;line-height:1.45}
+.dcRows{display:flex;flex-direction:column;gap:9px;min-width:0}
+#tuitui .dcRows .dcRow{display:grid;grid-template-columns:minmax(0,1fr) 106px 57px;gap:12px;align-items:center;
+ text-align:left;min-height:44px;background:linear-gradient(#fffaf0,#ffedcb);
+ border-radius:12px;border-color:#bd7355;box-shadow:0 2px #a46b48}
+#tuitui .dcRows .dcRow:hover{background:#ffec8e}
+.dcRow span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.dcRow span::before{content:"✉";margin-right:10px;color:#a02849}
+.dcRow small{color:#704652;font:600 15px/1.25 Arial;text-align:right}
+.dcRow b{color:#186475;text-align:center}
+.dcProblem{padding:20px;max-width:510px;text-align:center;align-items:center}
+.dcEmpty{padding:58px 14px;text-align:center;font-size:18px;color:#805344}

@@ -2586,3 +2586,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/iron-palm` 读取练习与首次记录。`POST /api/iron-palm/action` 提交 `record`，用本轮票据复核 `turns`、`hits` 和站台。
 - `check: true` 配合原 `requestId` 只查本人练习单，不补发奖励，不能替其他角色登记。
+
+### 推推点歌台的文字祝福卡（第 764 批）
+
+- `GET /api/tuitui/dedications` 返回本人好友、当日已寄数、收寄件箱首页与票据。`POST /api/tuitui/dedications/action` 支持翻页、拆卡、寄出、撤回及原单核对。
+- 歌名限 1 至 18 字，寄语限 1 至 24 字。当前站与会话、双向好友关系和发言限制均重查。每分钟最多寄 5 张，每个北京日 100 张，撤回不退次数。原单核对不恢复已失效的卡。
