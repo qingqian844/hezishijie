@@ -614,6 +614,24 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rul
   origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
+test('乐翻翻 · 第四关和双人桌双向指路，旧签、错站、错人及非当前窗口不跳转',async()=>{
+ const main='canvas/box-record/index.html?v=video-755',duel='canvas/duel-blocks/index.html?v=video-758';
+ for(const [url,from,dest,to,expected] of [[main,'2','duel','gamehall',duel],[duel,'gamehall','board','2',main]]){
+  const {e,scope,frame,send}=sagaRoute(url,from,'boxRecord'),w=e.ctx;
+  w.BoxScenes.scenes[to]={};
+  send(dest,{server:2});send(dest,{account:'other'});send(dest,{scene:'1'});
+  send(dest,{},{origin:'null'});send(dest,{},{source:{}});
+  frame.setAttribute('src',url+'#old');send(dest);frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.equal(w.BoxScenes.current,from);
+  send(dest);send(dest);await flush();
+  assert.equal(scope.frame(),null);assert.equal(w.BoxScenes.current,to);
+  w.BoxOnline.room.scene=to;scope.signal();await flush();
+  assert.deepEqual(e.requests.map(q=>q.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
+  assert.equal(scope.frame()?.src,expected);
+ }
+});
+
 test('每日委托 · 任务书与选择页只读位置，三项手记独立核对，旧来源、错角色和错页无效',async()=>{
  const page='canvas/daily/index.html?v=video-693',yard='canvas/yard-errands/index.html?v=video-693#';
  const first=setup({scene:'4'}),ctx=yinweiScene(first,{ready:true});

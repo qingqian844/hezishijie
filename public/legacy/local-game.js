@@ -1159,10 +1159,15 @@
       if(v==='board'){
         const jump=scene==='7'&&src==='canvas/agua-jump/index.html?v=video-754';
         const zuma=scene==='pyramid'&&src==='canvas/zuma/index.html';
-        if(!jump&&!zuma)return;
+        const duel=scene==='gamehall'&&src==='canvas/duel-blocks/index.html?v=video-758';
+        if(!jump&&!zuma&&!duel)return;
         closeFrame();stop();return topTrip('2',openBoxRecord);
       }
       if(src!==boxRecordUrl||scene!=='2')return;
+      if(v==='duel'){
+        closeFrame();stop();
+        return topTrip('gamehall',()=>openYinweiFrame('canvas/duel-blocks/index.html?v=video-758','对战俄罗斯','gamehall'));
+      }
       if(v==='jump'){closeFrame();stop();return topTrip('7',openAguaJump);}
       if(v==='sweep'){
         sweepBoard=Object.freeze({account:target.account,server:target.server});
@@ -4394,7 +4399,7 @@
       stop();return openYinweiFrame('canvas/kung-fu/index.html?v=video-192','木人桩练功',scene);
     }
     if(id==='duelBlocks'&&scene==='gamehall'){
-      stop();return openYinweiFrame('canvas/duel-blocks/index.html?v=video-757','对战俄罗斯',scene);
+      stop();return openYinweiFrame('canvas/duel-blocks/index.html?v=video-758','对战俄罗斯',scene);
     }
     if(id==='tigerCat'&&scene==='gamehall'){
       stop();return openYinweiFrame('canvas/tiger-cat/index.html?v=video-191','虎猫赛跑',scene);

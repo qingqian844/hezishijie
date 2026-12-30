@@ -581,8 +581,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const energy=createEnergyStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const rallyMail=createRallyMailStore({db,one,run,requireProfile,transaction,now,getLiveActor,deliverRallyLetter});
   const gratitude=createGratitudeStore({db,run,requireProfile,transaction,getLiveActor,blocked:social.isSocialBlocked,isDeploymentDraining});
-  const {jump:recordJump,scores:recordScores,sweep:recordSweep,...boxRecord}=createBoxRecord({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining});
-  const {depart:departDuelBlocks,...duelBlocks}=createDuelBlocks({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,blocked:social.isSocialBlocked});
+  const {jump:recordJump,scores:recordScores,sweep:recordSweep,duelReady,duelWon,...boxRecord}=createBoxRecord({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining});
+  const {depart:departDuelBlocks,...duelBlocks}=createDuelBlocks({duelReady,duelWon,db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,blocked:social.isSocialBlocked});
   const aguaJump=createAguaJump({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,recordJump});
   const jumpRope=createJumpRope({db,transaction,requireProfile,persist,now,getLiveActor,isDeploymentDraining});
   const blessings=createBlessingsStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});

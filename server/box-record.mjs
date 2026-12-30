@@ -4,7 +4,7 @@ import {ApiError} from './auth.mjs';
 // 2012-06-15 盒子吉尼斯。关序和目标来自攻略，时限、局次和重复处理按本机规则。
 // 关卡进度只由原业务的成功事务更新。接任务前开始的局和上次离场前的局不补记。
 const goals={jump:1000,zuma:2500,sweep:100,duel:3,pollen:200};
-const openThrough=3;
+const openThrough=4;
 const id=v=>typeof v==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(v);
 const digest=(...args)=>createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0,32);
 function fail(code,message,status=409){throw new ApiError(status,'RECORD_'+code,message);}
@@ -137,6 +137,10 @@ export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,
     if(opening)checked(newBroom.run(account,ticket));
     else if(useBroom.run(account,ticket).changes===1)checked(addSweep.run(account));
   }
-  return {sweep,getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
+  const addDuel=db.prepare('UPDATE box_records SET version=version+1,duel=duel+1 WHERE account=? AND duel<3');
+  // 只有第二名玩家确实入桌时已到第四关的双方可记本局。旧桌没有报名记录，不补算。
+  const duelReady=account=>stage(read.get(account))===4;
+  const duelWon=account=>{if(duelReady(account))checked(addDuel.run(account));};
+  return {duelReady,duelWon,sweep,getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
     jump,scores:{mark,settle,discard:account=>remove.run(account)}};
 }

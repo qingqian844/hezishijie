@@ -60,7 +60,7 @@ function deadline(room){
   return room.status==='waiting'?Math.min(room.createdAt+waitMs,idle):idle;
 }
 
-export function createDuelBlocks({db,transaction,now,requireProfile,getLiveActor,blocked,isDeploymentDraining}){
+export function createDuelBlocks({duelReady,duelWon,db,transaction,now,requireProfile,getLiveActor,blocked,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS duel_block_rooms(
       id TEXT PRIMARY KEY,station INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN ('waiting','playing','closed')),
       due INTEGER NOT NULL,state TEXT NOT NULL CHECK(json_valid(state))) STRICT;
@@ -131,6 +131,7 @@ export function createDuelBlocks({db,transaction,now,requireProfile,getLiveActor
       ensure(finish.run(outcome,time,side.account,room.roomId));
     }
     save(room);
+    if(winner&&room.recordPlayers?.includes(winner))duelWon?.(winner);
   }
   function decide(room,time){
     const [a,b]=room.players,x=a.game,y=b.game,topX=x.status==='over',topY=y.status==='over';
@@ -178,6 +179,7 @@ export function createDuelBlocks({db,transaction,now,requireProfile,getLiveActor
     room.status='playing';room.startsAt=time+delayMs;room.endsAt=room.startsAt+playMs;
     room.clock=room.startsAt;
     room.players.push(member(p,session,time));
+    room.recordPlayers=room.players.map(side=>side.account).filter(account=>duelReady?.(account));
     const seed=randomInt(4294967296);
     for(const side of room.players){side.seed=seed;side.seenAt=time;engine(side);}
     ensure(seat.run(room.roomId,p.account));

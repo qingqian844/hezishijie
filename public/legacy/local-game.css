@@ -450,6 +450,27 @@ body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-o
 #mapContainer>#sharingBoard{background-image:url('canvas/medals/50004.svg');background-size:72px auto;z-index:143}
 #mapContainer>#homeTree{background-image:url('canvas/home-tree/tree.svg');background-size:auto 139px;z-index:143}
 
+/* 好友同时进站时把提醒收进左上角，留出任务按钮、对手棋盘和操作区。 */
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) #mapContainer .social-online-toast{
+  inset:8px auto auto 12px;width:255px;min-height:56px;box-sizing:border-box;padding:2px;
+  display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;grid-template-rows:28px 24px;
+  overflow:visible;border-radius:12px
+}
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-head span,
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-head::before,
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast::after{display:none}
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-head{
+  grid-area:1/2/2/3;padding:0;background:none;justify-content:center
+}
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-text{
+  margin:0 4px;min-height:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-foot{
+  grid-column:1/-1;padding:0 5px
+}
+body:has(#game2 iframe:is([src^="canvas/duel-blocks/"],[src^="canvas/box-record/"])) .social-online-toast .social-toast-settings{
+  position:absolute;top:100%;left:0;background:#fffbd1;padding:8px;border:2px solid #8ec3d9
+}
 #mapContainer>#duelBlocks{
   z-index:172;align-items:center;gap:6px;padding:0 2px 2px 0;transform:rotate(-6deg);
   color:#fff9ba;font-size:19px;text-shadow:0 2px 0 #5b2913;

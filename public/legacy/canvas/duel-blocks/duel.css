@@ -95,6 +95,8 @@ button:disabled{filter:grayscale(.8);opacity:.67;cursor:default}
 .buttons button{height:102px;border-radius:22px;padding:0 0 6px;font-size:20px;touch-action:none}
 .buttons b{display:block;font:700 46px/1.15 Arial,sans-serif}
 #leave{font-size:20px;min-height:46px;padding:2px 35px}
+#track{display:flex;align-items:center;gap:15px;color:#ffe590}
+#board{min-height:38px;padding:0 18px 2px;font-size:19px}
 footer{justify-content:center;gap:12px;padding:4px 10px 0;font-size:20px;color:#d4f9f6}
 #retry{font-size:18px;min-height:36px;padding:1px 18px}
 #notice.warn{color:#ffd98b}

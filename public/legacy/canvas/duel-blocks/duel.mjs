@@ -1,3 +1,4 @@
+import {createTracker} from './ticket.mjs?v=video-758';
 import {seats,phase,remaining,result,keyMap} from './model.mjs?v=video-757';
 import {createChannel} from './channel.mjs?v=video-757';
 import {draw} from './draw.mjs?v=video-757';
@@ -60,6 +61,7 @@ function paint(next,flags){
   if(old&&next?.last?.roomId===old.roomId&&!next.room)showLast=true;
   if(next?.room)showLast=false;
   model=next;view=flags;
+  tracker.sync(next,flags.offline||flags.locked);
   if(asked&&asked!==model?.room?.roomId)confirm.close();
   $('retry').hidden=!flags.offline;
   const room=visibleRoom();
@@ -120,6 +122,14 @@ function tick(){
     $('notice').textContent=hint;$('notice').classList.remove('warn');
   }
 }
+const tracker=createTracker({
+  owner,here,
+  read:()=>window.BoxAPI.request('/api/box-record',{signal:life.signal,adoptProfile:false}),
+  update:text=>{$('track').hidden=!text;$('progress').textContent=text||'';},
+  visit:()=>host.postMessage({type:'box-world:journey-go',rule:'boxRecord',destination:'board',
+    target:{account:owner.account,scene:owner.scene,server:owner.server}},location.origin)
+});
+$('board').onclick=tracker.go;
 const channel=createChannel({owner,here,request,notify,paint});
 function close(){
   if(life.signal.aborted)return;

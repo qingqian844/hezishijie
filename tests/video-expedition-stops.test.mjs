@@ -834,7 +834,7 @@ test('游戏大棚 · 对战俄罗斯独立招牌可点可按，离开后不再�
  spot.emit('keydown',{key:'Enter',repeat:true});assert.equal(h.calls.length,n);
  spot.click();spot.emit('keydown',{key:'Enter'});spot.emit('keydown',{key:' '});
  assert.equal(h.calls.length,n+3);
- for(const row of h.calls.slice(n))assert.equal(row[1],'canvas/duel-blocks/index.html?v=video-757');
+ for(const row of h.calls.slice(n))assert.equal(row[1],'canvas/duel-blocks/index.html?v=video-758');
  load('2');spot.click();spot.emit('keydown',{key:'Enter'});assert.equal(h.calls.length,n+3);
 });
 
