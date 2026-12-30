@@ -109,7 +109,7 @@ export function createRaftStore({db,one,run,transaction,now,requireProfile,persi
     }
     fail('BUSY','海滩太热闹啦，等一会儿再来吧。');
   }
-  const duel=createRaftDuel({db,transaction,now,requireProfile,getLiveActor,blocked,isDeploymentDraining,legacy:roomOf});
+  const duel=createRaftDuel({db,transaction,now,persist,requireProfile,getLiveActor,blocked,isDeploymentDraining,legacy:roomOf});
   function play(p,b,time){
     const {account,server}=p,bag=p.inventory.items;
     if(b.action==='buy'){

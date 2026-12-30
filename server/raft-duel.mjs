@@ -1,6 +1,8 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {count} from './island-inventory.mjs';
+import {createRaftSpoils} from './raft-spoils.mjs';
+import {prizeAction} from '../public/legacy/canvas/rafts/loot.mjs';
 import {ANGLES,CAMPS,ITEMS,RACE,canRow,resolveVolley,exitStage} from '../public/legacy/canvas/rafts/course.mjs';
 import {turns,acting,jobAt,canLaunch,resolveTurn} from '../public/legacy/canvas/rafts/turns.mjs';
 
@@ -59,7 +61,7 @@ function freeSeat(r,camp){
 // Store only the players' accounts and public names, never their connection
 // credentials. A short disconnect can be resumed by the same player. The
 // former socket cannot act once the live scene belongs to another session.
-export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,blocked,isDeploymentDraining,legacy}){
+export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiveActor,blocked,isDeploymentDraining,legacy}){
   db.exec(`CREATE TABLE IF NOT EXISTS raft_duel_rooms(
    id TEXT PRIMARY KEY,code TEXT NOT NULL UNIQUE,station INTEGER NOT NULL,phase TEXT NOT NULL,
    due INTEGER NOT NULL,state TEXT NOT NULL CHECK(json_valid(state))) STRICT;
@@ -74,6 +76,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
    PRIMARY KEY(account,request_id)) STRICT;
    CREATE INDEX IF NOT EXISTS raft_duel_old ON raft_duel_receipts(at);`);
   const sql=s=>db.prepare(s);
+  const spoils=createRaftSpoils({db,persist,uuid,isDeploymentDraining});
   // World battle tables are initialized after the raft service.
   let campOf;
   const mine=sql('SELECT r.state,m.seat FROM raft_duel_members m JOIN raft_duel_rooms r ON r.id=m.room WHERE m.account=?');
@@ -144,7 +147,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     if(!eligible(r))return finish(r,t,'kit');
     const volley=turns(r)?resolveTurn(r):resolveVolley(r);
     r.last={...volley,at:t};r.hp=volley.after;r.ice=volley.ice;r.large=volley.big;
-    if(volley.reason)finish(r,t,volley.reason,volley.winner);
+    if(volley.reason){finish(r,t,volley.reason,volley.winner);spoils.settle(r,t);}
     else begin(r,t);
   }
   // Only an authoritative read/command can settle a due volley. There is
@@ -204,7 +207,8 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     const {account,server,scene}=p;
     const items=Object.fromEntries(ITEMS.map(id=>[id,count(p.inventory.items,id)]));
     const oldBoat=!!legacy(account);
-    return {serverTime:t,duel:{version:1,account,server,scene,camp:camp(account),items,oldBoat,
+    const side=camp(account);
+    return {serverTime:t,spoils:spoils.view(p,side,r,t),duel:{version:1,account,server,scene,camp:side,items,oldBoat,
       waiting:r||oldBoat?[]:openings(p,t),room:view(r,account,t)}};
   }
   function checkKit(p,b){
@@ -276,7 +280,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
       if(r.crew.every(m=>m.ready)){
         if(!r.crew.every(m=>connected(r,m,t)))reject('OFFLINE','有队友还没回来，等四人都在再出发。');
         if(!eligible(r))reject('KIT','有人没带齐螃蟹或阵营有变，请先核对。');
-        begin(r,t);
+        spoils.arm(r,t);begin(r,t);
       }
     }else{
       if(r.phase!=='orders'||b.round!==r.round||r.orders[seat])
@@ -296,10 +300,18 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     save(r);return r;
   }
   function act(account,body,ctx){
+    if(prizeAction(body))return transaction(()=>{
+      const p=current(account,ctx),t=now();
+      if(uuid(body.requestId)&&old.get(account,body.requestId))reject('REUSE','这张单号已用于别的操作。');
+      const r=sync(account,t),result=spoils.take(p,body,t,r,!!legacy(account));
+      return {...packet(p,t,r),...result};
+    });
     const signature=validate(body);
+
     return transaction(()=>{
       const p=current(account,ctx),t=now();
       if(body.owner!==account||body.station!==p.server)reject('OWNER','角色或站台变了，请重新打开木筏。');
+      if(spoils.used(account,body.requestId))reject('REUSE','这张单号已用于领取战利品。');
       const prior=old.get(account,body.requestId);
       if(prior&&prior.signature!==signature)reject('REUSE','原单内容不同，请重新核对。');
       stale.run(t,t-RACE.history);

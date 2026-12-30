@@ -1,6 +1,9 @@
 import {ANGLES,ITEMS,CAMPS,RACE,canRow,tile,gap,lands,exitStage} from './course.mjs';
 import {turns,attacker,acting,jobAt} from './turns.mjs?v=video-789';
-import {matches,command,validPacket,orderKey} from './duel-state.mjs?v=video-789';
+import {matches,command,orderKey} from './duel-state.mjs?v=video-789';
+import {prizeAction} from './loot.mjs?v=video-791';
+import {validSpoils,bagAgrees} from './spoils-state.mjs?v=video-791';
+import {boardingNote,lootReport,cargoDesk} from './spoils-desk.mjs?v=video-791';
 import {seaPainter} from './duel-paint.mjs?v=video-789';
 
 const $=id=>document.getElementById(id),host=window.parent;
@@ -12,12 +15,14 @@ const box=id=>document.createElement(id);
 const campNames=['恐龙','土著'],supply=['螃蟹','冰西瓜','发酵粉'];
 const names=Object.fromEntries(ITEMS.map((id,i)=>[id,supply[i]]));
 const phases=['splash','lobby','boarding','controls','watching','outcome'];
-const actions={create:'开房',join:'上筏',ready:'准备',row:'划船',aim:'瞄准',leave:'离席',resign:'认输'};
+const actions={create:'开房',join:'上筏',ready:'准备',row:'划船',aim:'瞄准',leave:'离席',resign:'认输',checkSpoils:'战利品入包'};
 const campLabel=index=>campNames[index]+'队';
 const say=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
 let data=null,closed=false,epoch=0,syncing=false,busy=false,pending=null;
 let item=ITEMS[0],angle=null,step=null,clockBase=0,paintStart=0,lastSync='',cards='';
 let frame=0,timer,warning='',until=0,askFor=null,foldFor=null,info='';
+let spoils=null;
+const desk=cargoDesk({state:()=>({spoils,duel:data,busy}),free:()=>free(),post,pending:()=>pending,host});
 const time=()=>clockBase+performance.now();
 const free=()=>!busy&&!pending&&!closed&&data&&here();
 function here(){
@@ -105,7 +110,7 @@ function showRooms(d){
     }
   }
   for(const b of list.querySelectorAll('button'))b.disabled=!free()||b.dataset.ok!=='y';
-  info='轮流进攻还原攻略中的出手顺序。同时投掷保留旧规则。两场都不扣物品，不发奖。';
+  info=spoils.pending?'战利品袋里还有 '+spoils.pending+' 份没领。进袋核对胜场和背包，再确认入包。':boardingNote(spoils);
 }
 function boarding(r){
   const n=r.crew.filter(Boolean).length,k=r.crew.filter(p=>p?.ready).length;
@@ -119,7 +124,7 @@ function boarding(r){
     '你在'+campLabel(r.seat>>1)+'，首轮负责'+job+'，下轮与搭档交换。');
   $('ready').disabled=!free()||!all||mine.ready;
   say('ready',mine.ready?'已准备 ✓':n<4?'等待伙伴':!all?'等重连':'我准备好了');
-  info='组队限 5 分钟。名单变化要重新准备，先关窗口可在 90 秒内回来。';
+  info=turns(r)?boardingNote(spoils):'组队限 5 分钟。名单变化要重新准备，先关窗口可在 90 秒内回来。';
 }
 function shotLine(shot){return names[shot.item]+' '+shot.angle+'° '+(shot.hit?'命中 −'+shot.power:'落空');}
 function report(last){
@@ -142,7 +147,7 @@ function outcome(r){
   }
   $('again').disabled=!free();$('leave').hidden=true;
   if(turns(r)){
-    info=(ended?'双方轮流进攻，本场不发战利品。':'本场无胜负，不扣道具。')+'回到码头可以再开一场。';
+    info=lootReport(spoils,r);
     return;
   }
   info=ended?'两边同时出手。本局不发奖，回到码头可以再开一场。':'本局无胜负，不扣道具。回到码头可重新组队。';
@@ -245,7 +250,7 @@ function render(){
   else if(r.phase==='result'){panel('outcome');outcome(r);}
   else if(!acting(r,r.seat)){panel('watching');watch(r);}
   else{panel('controls');panelState(r);}
-  status();animate();
+  desk.draw();status();animate();
 }
 function animate(){
   clearTimeout(frame);
@@ -277,7 +282,7 @@ function apply(next){
   if(orderKey(next.duel)!==orderKey(data)){step=null;item=ITEMS[0];angle=null;}
   if(next.duel.room?.id!==data?.room?.id)paintStart=0;
   else if(next.duel.room?.last&&next.duel.room.last.round!==data?.room?.last?.round)paintStart=performance.now();
-  clockBase=next.serverTime-performance.now();data=next.duel;
+  clockBase=next.serverTime-performance.now();data=next.duel;spoils=next.spoils;
   render();
 }
 function schedule(delay){
@@ -290,7 +295,7 @@ async function request(body){
   const opts={adoptProfile:false,signal};
   if(body)Object.assign(opts,{method:'POST',body});
   const response=await window.BoxAPI.request('/api/raft-duel'+(body?'/action':''),opts);
-  if(!validPacket(response,owner,body))throw Error('木筏回信不完整，请重新核对。');
+  if(!validSpoils(response,owner,body))throw Error('木筏回信不完整，请重新核对。');
   const known=data?.room,current=response.duel.room;
   if(known&&current?.id===known.id&&(current.mode!==known.mode||current.first!==known.first))
     throw Error('木筏回信中的进攻顺序有变化，请重新核对。');
@@ -301,7 +306,18 @@ async function refresh(){
   syncing=true;const stamp=epoch;
   try{
     const next=await request(null);
-    if(here()&&epoch===stamp)apply(next);
+    if(here()&&epoch===stamp){
+      apply(next);
+      // If the window closed before a successful reply, refresh this
+      // player's actual bag after a return to the same beach.
+      const known=host.BoxAPI.getProfile()?.revision??0;
+      const last=next.spoils.latest?.revision??0;
+      if(!pending&&last>known){
+        const {profile}=await window.BoxAPI.request('/api/session',{adoptProfile:false,signal});
+        if(here()&&epoch===stamp&&matches(owner,profile)&&bagAgrees(profile,next.spoils))
+          host.BoxAPI.adopt(profile);
+      }
+    }
   }catch(e){
     if(here()&&epoch===stamp)warn(e.message||'暂时没连上海滩，正在重试。');
   }finally{syncing=false;if(here()&&!busy)schedule();}
@@ -312,11 +328,17 @@ async function post(body){
   try{
     const response=await request(body);
     if(!here())return;
+    if(prizeAction(body)){
+      host.BoxAPI.adopt(response.profile);
+      if(!here())return;
+      desk.result(response);
+    }
     pending=null;warning='';apply(response);
     if(response.replayed)warn('已核对原单，这一步没有重复执行。');
   }catch(e){
     if(!here())return;
-    if(!e.status||e.status>=500)pending=body;
+    if(prizeAction(body))desk.error(e.message||'请再核对战利品。');
+    if(!e.status||e.status>=500)pending=prizeAction(body)?{...body,action:'checkSpoils'}:body;
     else{pending=null;warn(e.message||'请按现在的船位重新选择。');}
   }finally{busy=false;if(here()){render();schedule(180);}}
 }
@@ -334,6 +356,7 @@ function chooseAngle(a){
   angle=a;render();
 }
 function wire(){
+  desk.bind();
   for(const id of ITEMS){
     const b=box('button'),art=box('img');art.src='../../UI/item/'+id+'.svg';art.alt='';
     b.id='ammo'+id;b.append(art,box('span'));b.onclick=()=>{if(free()&&data.items[id]&&data.room&&acting(data.room,data.room.seat)&&!b.disabled){item=id;render();}};
@@ -389,7 +412,7 @@ function wire(){
   $('again').onclick=()=>{if(data?.room?.phase==='result')send('leave');};
   $('retry').onclick=()=>{if(pending)post(pending);};
   window.addEventListener('keydown',e=>{
-    if(!here()||$('rules').open||$('ask').open||$('foldAsk').open||busy||e.repeat)return;
+    if(!here()||$('rules').open||$('ask').open||$('foldAsk').open||$('cargo').open||busy||e.repeat)return;
     if(e.key==='Escape'){host.postMessage({type:'box-world-close-game'},location.origin);return;}
     if(!free()||data.room?.phase!=='orders'||!acting(data.room,data.room.seat)||data.room.crew[data.room.seat].locked)return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){

@@ -2722,3 +2722,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `canvas/antguard/stumps.html` 是白蚁窝光桥入口旁的本机练习页。键盘和触屏共用 `stump-engine.mjs` 的移动、台阶、体力和过关判定。
 - 本局保存在当前页面。返回光桥会结束本次练习，不写成绩、不领道具，原有光桥接口照旧。
+
+### 木筏胜方战利品与当日复活任务（第 791 批）
+
+- 原木筏场况新增本人 `spoils`。开战和判胜均核对任务、本人和当日记录，已在进行的旧局不会补发。
+- `POST /api/raft-duel/action` 的 `claimSpoils` 确认入包。待领取的记录独立于战报保留，按本人、房间和当天类别防止重复领取。

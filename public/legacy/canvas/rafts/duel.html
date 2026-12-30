@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <title>你来划我来砸 · 四人木筏</title>
-  <link rel="stylesheet" href="duel.css?v=video-789">
+  <link rel="stylesheet" href="duel.css?v=video-791">
   <script defer src="../../local-api.js"></script>
-  <script type="module" src="duel.mjs?v=video-789"></script>
+  <script type="module" src="duel.mjs?v=video-791"></script>
 </head>
 <body>
 <main id="harbor">
@@ -13,6 +13,7 @@
     <img src="../../UI/item/12098.svg" alt="">
     <h1>你来划<span>我来砸</span></h1>
     <strong id="matchType">四人木筏</strong><b id="place">恐龙岛海滩</b>
+    <button id="cargoBtn" class="foam" hidden>战利品袋</button>
     <button id="how" class="foam">玩法</button>
     <button id="return" class="amber">回双人码头</button>
     <button id="resign" class="foam" hidden>认输</button>
@@ -96,6 +97,45 @@
     <span id="note" role="status" aria-live="polite">开局前请确认阵营和螃蟹。</span>
     <button id="retry" class="amber" hidden>重查原单</button>
   </footer>
+  <dialog id="cargo" aria-labelledby="cargoTitle">
+    <div class="manifest">
+      <span id="cargoDay"></span>
+      <h2 id="cargoTitle">我的战利品袋</h2>
+      <button id="cargoClose" class="foam">收好</button>
+    </div>
+    <div class="hold">
+      <section>
+        <h3 id="findTitle">本场收获</h3>
+        <div id="parcel"><img id="lootArt" alt=""><div>
+          <b id="findName"></b><span id="findFrom"></span>
+        </div></div>
+        <p id="findStock"></p>
+        <div class="seal">
+          <button id="collect" class="amber" hidden>确认放入背包</button>
+          <button id="nextLoot" hidden>看下一份</button>
+          <button id="checkLoot" class="amber" hidden>只查原单</button>
+        </div>
+        <p id="lootNote" role="status" aria-live="polite"></p>
+      </section>
+      <section>
+        <h3 id="questName"></h3>
+        <b id="questStatus"></b>
+        <p id="questTip"></p>
+        <div id="ingredients">
+          <div><img id="relicArt" alt=""><span id="relicStock"></span></div>
+          <div><img id="needArt" alt=""><span id="needStock"></span></div>
+        </div>
+        <div id="detours">
+          <button id="towerWalk">闯灯塔</button><button id="tideWalk">去赶海</button>
+          <button id="fossilWalk" class="amber">去巨石阵</button>
+        </div>
+        <p id="firstLand">先按「再约一场」退出战报，再从战利品袋出发。</p>
+      </section>
+    </div>
+    <p id="lastReceipt"></p>
+    <p class="routeFact">旧攻略要求当日先接任务。按文中的交换提示推定，恐龙族胜得海星、土著族胜得海葵，自己复活要用另一种。</p>
+    <p class="routeFact">本机按上海日期，每人轮流战的任务材料和普通战利品各限首胜 1 件。旧任务仍能交付，认输或中止没有战利品。</p>
+  </dialog>
   <dialog id="rules" aria-labelledby="ruleTitle">
     <h2 id="ruleTitle">四人木筏怎么玩</h2>
     <h3>2011 年攻略里的玩法</h3>
@@ -103,7 +143,7 @@
     <p>两队轮流进攻。一人按黄箭头划船，一人选投掷物和角度。红箭头变绿就准备好了，云上倒数归零后出手。轮到本队再攻时，两人换手。</p>
     <h3>本机实战规则</h3>
     <p>轮流进攻由开房一方先手，攻方两人锁定后倒数 4 秒。每队 4 点耐久，先耗尽的一方输。螃蟹打 2 点，另两种各打 1 点。冻住的船下次只能停船。膨胀持续到下次被投，左右多一格也算命中。</p>
-    <p>旧版同时投掷要四人锁定，两队齐发。最多 6 轮，比剩余耐久，可打平。两种玩法都只查持有，不扣道具，不发战利品。</p>
+    <p>旧版同时投掷要四人锁定，两队齐发。最多 6 轮，比剩余耐久，可打平。都不扣投掷物。只有轮流战耗尽对手耐久才有战利品，点战利品袋查看今日任务。</p>
     <p>组队限 5 分钟，每手等候 150 秒，失联可在 90 秒内回来。轮流场确认认输判对手胜。退出本场、离开海滩或失联超时不判胜负。</p>
     <button id="understood" class="amber">知道了</button>
   </dialog>
