@@ -820,6 +820,11 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #scienceDesk::before{content:"";position:absolute;inset:-5px 0 14px;background:url("canvas/science-week/10036-0.svg?v=video-761") center bottom/contain no-repeat}
 #scienceDesk::after{content:"科普周";position:absolute;bottom:1px;left:6px;right:6px;border:2px solid #fff9b6;border-radius:12px;text-align:center;color:#fffecf;background:#146867;font:bold 16px/21px sans-serif}
 #mapContainer>#scienceDesk:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 5px #fff687)}
+#mapContainer>#weekendDesk{position:absolute;z-index:184;cursor:pointer;touch-action:manipulation;
+  background:url("canvas/weekend-stop.svg?v=video-775") center top/90% auto no-repeat;filter:drop-shadow(0 3px 2px #48372850);
+  color:#fff9d6;font:bold 16px/22px "PingFang SC",sans-serif;text-align:center;display:flex;align-items:flex-end;justify-content:center}
+#weekendDesk::after{content:attr(aria-label);border:2px solid #fff7ad;border-radius:14px;background:#206480;padding:0 5px;white-space:nowrap}
+#mapContainer>#weekendDesk:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 5px #fff082)}
 #mapContainer>#boxRecord{position:absolute;z-index:184;cursor:pointer;filter:drop-shadow(0 3px 2px #44251155);touch-action:manipulation}
 #boxRecord::before{content:"";position:absolute;inset:-9px 0 15px;background:url("canvas/box-record/host.svg?v=video-755") center bottom/contain no-repeat}
 #boxRecord::after{content:"乐翻翻";position:absolute;bottom:0;left:16px;right:16px;border:2px solid #fff9c7;border-radius:14px;text-align:center;color:white;background:#a53c14;font:bold 16px/21px sans-serif}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>辅导员活动 · 十二月周末</title>
+ <link rel="stylesheet" href="weekends.css?v=video-644">
+ <link rel="stylesheet" href="weekend-desk.css?v=video-775">
+ <script defer src="weekend-desk.js?v=video-775"></script>
+</head>
+<body>
+ <main id="board">
+  <header>
+   <h1>十二月周末</h1>
+   <nav id="program" aria-label="活动日程"></nav>
+  </header>
+  <div class="sheets">
+   <aside>
+    <p id="stage">盒报 75 · 周末回顾</p>
+    <div class="sketch" aria-hidden="true"></div>
+    <h2 id="title">辅导员活动</h2>
+    <p id="host"></p><p id="past"></p>
+    <p id="info">本机重温 · 自编题目和路线</p>
+   </aside>
+   <section>
+    <div id="stamp"></div>
+    <div id="desk" aria-live="polite" aria-atomic="true" tabindex="-1">正在翻开日程……</div>
+    <div id="tools"></div>
+   </section>
+  </div>
+  <footer><span id="tip" role="status">请等站台连接好。</span><button id="leave" type="button">回到场景</button></footer>
+ </main>
+</body>
+</html>

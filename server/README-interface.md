@@ -2642,3 +2642,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 画室 `snake` 与书屋 `newYear` 私稿分开存放。`yearRead`、`yearSave`、`yearErase` 处理私稿，`yearCheck` 按请求号核对结果。
 - 私稿版本用于拒绝陈旧写入。正式送审仍走画室和书屋各自的投稿记录。
+
+### 十二月周末的两场辅导员问答（第 775 批）
+
+- `GET /api/weekend-desk` 读取两场安排与本人的进度。`POST /api/weekend-desk/action` 的 `answer` 核对期次、场次、站台和题序，`stamp` 要求在雪山。
+- 旧期答卷和新期分开。回站重新读取答卷，不重复累计同一题。

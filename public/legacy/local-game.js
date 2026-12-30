@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxWeekendDesk','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -1633,6 +1633,7 @@
       if(['rush','course','pollen'].includes(v)){closeFrame();return openSports('wings-'+v);}
       return;
     }
+    if(rule==='weekendDesk')return visitWeekendDesk(v,target);
     if(rule==='weekends'){
       if(!journeyActor(target)||!weekendRooms.includes(scene)||!weekendRooms.includes(v)||scene===v||
         framePath()!==weekendUrl(scene))return;
@@ -4174,6 +4175,47 @@
   const weekendPage='canvas/weekends.html?v=video-644',weekendRooms=['5','volcano','4','1'];
   const guideDeskPage='canvas/guide-desk.html?v=video-646';
   const buzzPage='canvas/station-buzz.html?v=video-644';
+  const weekendDeskPage='canvas/weekend-desk.html?v=video-775';
+  async function visitWeekendDesk(v,target){
+    const actor=journeyActor(target);
+    if(!actor||framePath()!==weekendDeskPage||!['1','book','square','snowMount'].includes(scene))return;
+    if(['status','dog','trash'].includes(v)){
+      if(scene!=='1'||actor.server!==6)return;
+      closeFrame();stop();
+      if(v==='status')return window.BoxGame.openCitizenStatus();
+      if(!window.BoxStationInteractions?.openStation('station-'+v))return modal('车站取材','请等连接好后点车站里的小狗或垃圾箱。');
+      return;
+    }
+    if(v==='november'){closeFrame();stop();return visitWeekend('5');}
+    if(!['1','book','square','snowMount'].includes(v))return;
+    const station=v==='square'?actor.server:v==='1'?6:2;
+    const reason=mapPermission(v);
+    if(reason)return modal('周末日程',reason);
+    closeFrame();stop();
+    // The player has accepted this specific station on the timetable. Use the
+    // normal transfer and its authenticated arrival at the central station.
+    if(station!==actor.server){
+      const epoch=frameEpoch,net=window.BoxOnline,join=net.sceneEpoch,identity=npcIdentityEpoch;
+      let arrived=false,message='';
+      async function prepare({signal}){
+        try{
+          await window.BoxScenes.prepare('1');
+          if(signal?.aborted||epoch!==frameEpoch||net!==window.BoxOnline||join!==net.sceneEpoch||
+            !journeyActor(target)||identity!==npcIdentityEpoch)return;
+          const p=await net.switchStation(station);
+          arrived=!signal?.aborted&&p?.account===actor.account&&p.server===station&&p.scene==='1';
+        }catch(e){message=e.message||'切换站台失败，请重看日程。';}
+      }
+      try{
+        if(window.BoxLoading?.run)await window.BoxLoading.run({assets:[],minDuration:950,prepare});
+        else await prepare({});
+      }catch{message='车站还未准备好，请重看日程。';}
+      if(npcPageHidden||framePath()||net!==window.BoxOnline||npcSyncIdentity().account!==actor.account)return;
+      if(message)return modal('周末日程',message);
+      if(!arrived||!journeyActor({account:actor.account,server:station,scene:'1'})||npcIdentityEpoch!==identity+1)return;
+    }
+    return topTrip(v,()=>openYinweiFrame(weekendDeskPage,'十二月周末 · 辅导员活动',v));
+  }
   const weekendUrl=place=>place==='1'?buzzPage:weekendPage;
   function visitWeekend(to){
     return topTrip(to,()=>openYinweiFrame(weekendUrl(to),to==='1'?'我们都爱动脑筋':'辅导员周末活动',to));
@@ -4387,6 +4429,9 @@
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
+    if(id==='weekendDesk'&&['square','1','book','snowMount'].includes(scene)){
+      stop();return openYinweiFrame(weekendDeskPage,'十二月周末 · 辅导员活动',scene);
+    }
     if(id==='boxRecord'&&scene==='2')return openBoxRecord();
     if(id==='scienceDesk'&&scene==='1')return openScienceWeek();
     if(id==='castleGate'&&scene==='1')return openGhostCastle();

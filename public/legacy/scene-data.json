@@ -127,6 +127,11 @@
         "id": "scienceDesk",
         "type": 0,
         "label": "科普周"
+      },
+      {
+        "id": "weekendDesk",
+        "type": 0,
+        "label": "周末问答"
       }
     ],
     "doors": [
@@ -641,6 +646,11 @@
         "id": "rallyIce",
         "type": 0,
         "label": "采集冰块"
+      },
+      {
+        "id": "weekendDesk",
+        "type": 0,
+        "label": "雪山留印"
       }
     ],
     "doors": [
@@ -1205,6 +1215,11 @@
         "id": "bookLemon",
         "type": 0,
         "label": "柠檬娃娃 · 免费盒帽"
+      },
+      {
+        "id": "weekendDesk",
+        "type": 0,
+        "label": "周末问答"
       }
     ],
     "doors": [
@@ -1475,6 +1490,11 @@
         "id": "potionClue",
         "type": 0,
         "label": "精灵药水手记"
+      },
+      {
+        "id": "weekendDesk",
+        "type": 0,
+        "label": "周末日程"
       }
     ],
     "doors": [

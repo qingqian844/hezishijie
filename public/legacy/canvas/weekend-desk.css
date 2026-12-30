@@ -1,0 +1,60 @@
+main{--ink:#18577b;--paper:#eafaff;--light:#d4eef7;background:radial-gradient(ellipse at 48% 65%,#3a8da1,#134765)}
+main[data-page=active]{--ink:#8d411d;--light:#ffebad;--paper:#fff8d8;background:radial-gradient(ellipse at 48% 65%,#347964,#145451)}
+h1{font-size:30px;letter-spacing:3px}
+nav{gap:8px}
+nav button{min-width:124px;justify-content:center}
+nav #november{min-width:100px;background:#ffe59b;color:#7a3915}
+.sketch{margin:0 auto;height:182px;background-image:url("weekend-pages.svg?v=video-775")}
+[data-page=active] .sketch{background-position:-260px 0}
+[data-page=winter] .sketch,[data-page=snow] .sketch{background-position:-520px 0}
+[data-mark=yes][data-page=winter] .sketch:after,[data-mark=yes][data-page=snow] .sketch:after{
+ content:"雪山留印";position:absolute;right:14px;top:148px;width:58px;padding:8px 6px;
+ color:#b53b31;border:5px double;border-radius:50%;background:#fff6dcdd;
+ font:bold 20px/1.23 "PingFang SC",sans-serif;transform:rotate(-14deg);letter-spacing:2px}
+#stage{padding:5px 18px}
+#title{font-size:24px;letter-spacing:1px}
+#past,#host,#info{white-space:pre-line}
+#host{margin:3px 0;font-size:17px}
+#info{margin-top:8px}
+#tools button{min-width:93px;padding:0 13px}
+#tools .major{min-width:129px}
+#desk .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#desk .choices button{min-height:89px}
+#desk .ballRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ballRow span{display:flex;flex:1;height:48px;gap:8px;align-items:center;justify-content:center;
+ color:#694322;font-size:22px;font-weight:700;border:2px solid #e1b668;border-radius:22px;background:#fff6d9}
+.ballRow b{display:grid;place-items:center;width:33px;height:33px;color:#fff;border-radius:50%;
+ background:linear-gradient(#e97848,#b43f2e);box-shadow:inset 0 -2px #67330040,0 0 0 2px #e1b668;font-size:19px}
+.ballRow span:nth-child(2) b{background:linear-gradient(#489ec9,#235885)}
+.ballRow span:nth-child(3) b{background:linear-gradient(#6aba3d,#396c38)}
+#desk .dateCard{display:grid;grid-template-columns:88px 1fr 114px;align-items:center;gap:10px;padding:10px;
+ background:#e4f6ff;border:2px solid #7eabbe;border-radius:15px;text-align:left}
+#desk .dateCard:first-of-type{background:#fff0c3;border-color:#e3aa55}
+.dateCard strong{display:block;color:#184e67;font-size:20px}
+.dateCard small{display:block;font-size:16px;margin-top:4px}
+.dateCard .day{background:#fffefa;text-align:center;border-radius:12px;
+ box-shadow:0 2px 1px #68462444;border:1px solid #ce986b;overflow:hidden;
+ color:#87491e;font-weight:bold;font-size:20px;line-height:1.55}
+.day b{display:block;color:white;background:#bc4a36;font-size:16px}
+.dateCard button{height:50px;background:#175c79;color:white;font-weight:bold;border:2px solid #103e56;box-shadow:0 3px #9db8b9}
+#stamp .issued{color:#a83d2e;border:2px solid;border-radius:8px;padding:1px 9px;font-size:16px;font-weight:bold}
+#stamp span{font-size:16px}
+#desk .prompt{line-height:1.42}
+#desk .hint{font-weight:600}
+#desk .rules{font-size:18px;padding:10px 15px}
+#desk .explain{line-height:1.44}
+#desk .complete{font-size:27px}
+#desk .review{display:flex;gap:6px;flex-wrap:wrap}
+#desk .review button{height:49px;min-width:67px;background:#ebf7fa;color:#165b78;border:2px solid #78a3be;font-weight:bold}
+#desk .review .again{background:#ffefc3;color:#8e5023;border-color:#de9e48}
+#desk .review button[aria-current=true]{background:var(--ink);color:white}
+button{touch-action:manipulation}
+button:disabled{opacity:.78}
+footer button{height:39px}
+main[data-page=winter]:not([data-card=""]) .sketch{
+ background-image:url("weekend-postcards.svg?v=video-775");background-size:1560px 182px;background-position:0 0}
+main[data-page=winter][data-card="1"] .sketch{background-position:-260px 0}
+main[data-page=winter][data-card="2"] .sketch{background-position:-520px 0}
+main[data-page=winter][data-card="3"] .sketch{background-position:-780px 0}
+main[data-page=winter][data-card="4"] .sketch{background-position:-1040px 0}
+main[data-page=winter][data-card="5"] .sketch{background-position:-1300px 0}
