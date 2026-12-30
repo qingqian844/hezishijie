@@ -1198,6 +1198,11 @@
       }
       return;
     }
+    if(rule==='scienceWeek'){
+      if(v!=='10036'||scene!=='1'||framePath()!==sciencePage||!journeyActor(target))return;
+      if(window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row?.[0])===v))return locatePurchasedHat(v);
+      return;
+    }
     if(rule==='ghostCastle'){
       const from=framePath();
       if(!journeyActor(target)||![castleUrl,castleBookUrl,clockPage].includes(from))return;
@@ -4157,6 +4162,11 @@
   }
   const castleUrl='canvas/yinwei/expedition.html?view=castle',castleBookUrl='canvas/yinwei/expedition.html?view=castle-book';
   const clockPage='canvas/yinwei/expedition.html?area=9';
+  const sciencePage='canvas/science-week/index.html?v=video-761';
+  function openScienceWeek(){
+    closeAll();stop();
+    return topTrip('1',()=>openYinweiFrame(sciencePage,'科普周 · 科学明星赛','1'));
+  }
   function openGhostCastle(book=false){
     if(book&&(!trailStops.includes(scene)||scene==='blackHole'))return;
     stop();return openYinweiFrame(book?castleBookUrl:castleUrl,book?'利齿书怪':'勇闯幽灵古堡',scene);
@@ -4323,6 +4333,7 @@
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
     if(id==='boxRecord'&&scene==='2')return openBoxRecord();
+    if(id==='scienceDesk'&&scene==='1')return openScienceWeek();
     if(id==='castleGate'&&scene==='1')return openGhostCastle();
     if(id==='castleBook')return openGhostCastle(true);
     if(id==='eastCampus'&&scene==='4')return openCampus();
@@ -4660,5 +4671,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={get pollenBoard(){return pollenBoard;},backToRecord,get sweepBoard(){return sweepBoard;},magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={get pollenBoard(){return pollenBoard;},backToRecord,get sweepBoard(){return sweepBoard;},magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openScienceWeek,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

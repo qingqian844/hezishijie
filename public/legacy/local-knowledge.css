@@ -112,6 +112,10 @@
   padding:0 14px;font:700 16px/23px "Microsoft YaHei",sans-serif;touch-action:manipulation
 }
 #knowledgeLayer .knowledge-moon{left:49px;background:linear-gradient(#fff6ef,#ffc399)}
+#knowledgeLayer .knowledge-science{position:absolute;left:48px;top:302px;width:102px;height:40px;z-index:6;
+ border:2px solid #644016;border-radius:18px;background:linear-gradient(#ffffdd,#a1e9bc);color:#154d36;
+ font:bold 17px/30px sans-serif;box-shadow:0 2px #5a321c;cursor:pointer;touch-action:manipulation}
+#knowledgeLayer .knowledge-science:is(:hover,:focus-visible){outline:3px solid #ffe769;outline-offset:2px}
 #knowledgeLayer :is(.knowledge-bulls,.knowledge-moon):is(:hover,:focus-visible){outline:3px solid #72ce56;outline-offset:1px;background:#fffbe1}
 #knowledgeLayer .knowledge-panda{position:absolute;left:50%;transform:translateX(-50%);top:441px;z-index:6;width:max-content;min-width:220px;height:40px;border:2px solid #ffe690;border-radius:22px;padding:0 19px 0 45px;background:#235c44 url("UI/item/12801.svg") 6px center/32px auto no-repeat;box-shadow:0 3px #143725;color:#fff9dc;cursor:pointer;font:700 16px/34px "Microsoft YaHei",sans-serif}
 #knowledgeLayer .knowledge-panda:is(:hover,:focus-visible){background-color:#34752f;outline:3px solid white}

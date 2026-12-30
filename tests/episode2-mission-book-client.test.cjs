@@ -396,11 +396,25 @@ test('梦乡惊现怪兽 · 末页和手记返回共用本章，旧按钮不重�
   assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
 });
 
-test('水獭 · 末页两章可回看，读手册不扣冰西瓜、不推进公民任务',async t=>{
+test('科学明星赛 · 末页键盘选中后只开一次，翻页不代报名、不推进公民任务',async t=>{
+  const e=await fixture(t),calls=[];
+  e.context.BoxGame.openScienceWeek=()=>calls.push('science');
+  await e.open();const before=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();rows(e)[0].emit('keydown',{key:'End'});
+  assert.equal(e.get('.tale-selected'),e.button('科学明星赛'));
+  const stale=e.button('查看手册');
+  e.button('上一页剧情').click();stale.click();assert.equal(calls.length,0);
+  e.button('下一页剧情').click();e.button('科学明星赛').click();
+  const open=e.button('查看手册');open.click();open.click();
+  assert.deepEqual(calls,['science']);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('水獭 · 末页可回看，读手册不扣冰西瓜、不推进公民任务',async t=>{
   const e=await fixture(t,{profile:{otterStory:{step:7}}}),calls=[];
   e.context.BoxGame.openOtter=()=>calls.push('otter');
   await e.open();const before=clone(e.missions.state),writes=posts(e).length;
   e.button('剧情任务').click();rows(e)[0].emit('keydown',{key:'End'});
+  e.button('寂寞的水獭').click();
   assert.match(e.get('.tale-selected').textContent,/带 5 块冰西瓜/);
   const old=e.button('查看手册');old.click();old.click();
   e.missions.openOtterBook();await settle();e.ack(e.requests.at(-1),before);await settle();
@@ -418,12 +432,14 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('科学明星赛'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('寂寞的水獭'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('梦乡惊现怪兽'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('封印恶魔蛋'));
-  assert.equal(rows(e).length,7);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('爱美的毛毛虫'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>科普周 · 科学明星赛</title>
+  <link rel="stylesheet" href="science.css?v=video-761">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="science.mjs?v=video-761"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header>
+      <h1 id="title"><small>科普周</small>科学明星赛</h1>
+      <span id="range">中央车站 · 辅导员</span>
+      <button type="button" id="week" disabled>看上周</button>
+      <button type="button" id="story">旧闻</button>
+    </header>
+    <nav id="schedule" aria-label="本周赛程"></nav>
+    <section id="board" aria-label="辅导员的黑板">
+      <div id="page"></div>
+      <div id="buttons"></div>
+    </section>
+    <aside aria-label="知道达人帽">
+      <h2>知道达人帽</h2>
+      <img src="10036-0.svg?v=video-761" width="146" height="113" alt="知道达人帽 · 本机补绘">
+      <p id="stats">交卷 0 天　答对 0 题</p>
+      <p id="goal">一周交卷至少 3 天<br>累计答对 12 题</p>
+      <div id="prize"></div>
+    </aside>
+    <footer>
+      <p id="note" role="status">请稍等，辅导员正在准备试卷…</p>
+      <button id="refresh" type="button">重读赛程</button>
+      <button id="exit" type="button">返回车站</button>
+    </footer>
+  </main>
+</body>
+</html>

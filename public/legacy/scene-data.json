@@ -122,6 +122,11 @@
         "id": "castleGate",
         "type": 0,
         "label": "幽灵古堡"
+      },
+      {
+        "id": "scienceDesk",
+        "type": 0,
+        "label": "科普周"
       }
     ],
     "doors": [

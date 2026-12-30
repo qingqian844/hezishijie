@@ -552,6 +552,8 @@
   activityCaps('canvas/island/school',{10210:55,10209:58,10212:58,10208:58});
   activityCaps('canvas/island/sport',{10211:57,10056:58,10013:60,10006:65,10149:58});
   activityCaps('canvas/station-tree',{10357:61});
+  activityCaps('canvas/science-week',{10036:62});
+  eventHats['10036'].version='?v=video-761';
   activityCaps('canvas/gratitude',{10067:62});
   activityCaps('canvas/summer-stars',{10371:60});
   activityCaps('canvas/achievements',{10372:60,10373:60});

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96">
+ <title>知道达人 · 本机补绘</title>
+ <defs>
+  <linearGradient id="band" x2="0" y2="1"><stop stop-color="#109bcd"/><stop offset=".62" stop-color="#2165b2"/><stop offset="1" stop-color="#18366f"/></linearGradient>
+  <linearGradient id="board" x2=".22" y2="1"><stop stop-color="#86edfc"/><stop offset="1" stop-color="#2477d1"/></linearGradient>
+  <linearGradient id="gold" x2=".22" y2="1"><stop stop-color="#ffffca"/><stop offset=".42" stop-color="#ffe45a"/><stop offset="1" stop-color="#ff921d"/></linearGradient>
+ </defs>
+ <g stroke="#0b3155" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="url(#band)" d="M20 43Q61 35 104 43L102 72Q59 84 22 72Z"/>
+  <path d="M23 69Q61 80 101 69" stroke="#ffd153" stroke-width="5" fill="none"/>
+  <path d="M5 43L57 25L119 43L119 49L67 67L5 49Z" fill="#174684"/>
+  <path d="M5 42L57 22L119 42L67 60Z" fill="url(#board)"/>
+  <path d="M15 43L67 56L109 43" fill="none" stroke="#a7fdfb" stroke-width="2.8"/>
+  <g stroke="#7d3e19" stroke-width="2.6">
+   <path d="M60 40L83 46Q98 47 96 63" fill="none" stroke-width="5"/>
+   <path d="M60 40L83 46Q98 47 96 63" fill="none" stroke="#ffe261" stroke-width="2"/>
+   <path d="M96 63l-6 16 14-2-6-15Z" fill="#f98228"/><circle fill="#ffe772" cx="97" cy="60" r="5"/>
+   <g transform="translate(84 63) scale(0.82 1)"><path fill="#ffc327" d="M-14-13H14V2Q9 13 0 15Q-10 11-14 2Z"/><path stroke="none" fill="#fff8bb" d="M0-10L3-3L10-3L5 1L7 8L0 4L-7 8L-5 1L-10-3L-3-3Z"/></g>
+  </g>
+  <g transform="translate(64.31 25)">
+   <path d="M-20-2Q-41-1-32 7Q-18 17 11 13Q41 10 35-1Q32-6 18-6" fill="none" stroke-width="4"/>
+   <path d="M-20-2Q-41-1-32 7Q-18 17 11 13Q41 10 35-1Q32-6 18-6" fill="none" stroke="#49dcef" stroke-width="2"/>
+   <circle cx="-23" cy="11" r="5" fill="#f97643" stroke-width="2.5"/>
+   <path d="M-8 14Q-8 8-14 3A17 17 0 1 1 14 3Q8 9 8 14Z" fill="url(#gold)" stroke="#773f1c"/>
+   <path d="M-9-5Q-8-11-2-12" fill="none" stroke="#fff" stroke-width="5"/>
+   <path d="M-6 0L0 7L6 0M0 7V14" fill="none" stroke="#da7824" stroke-width="2.5"/>
+   <rect x="-8" y="13" width="16" height="8" rx="3" fill="#74b5d1" stroke-width="3"/>
+  </g>
+ </g>
+</svg>

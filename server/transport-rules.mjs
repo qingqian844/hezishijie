@@ -22,6 +22,8 @@ export function transportRule(id,profile){
   // Source hats take precedence over historical inventory placement. In
   // particular 10119/airballon is a hat, despite its floating appearance.
   if(item&&item.type!==2)return null;
+  // 交接表 10036 是知道达人帽。帽栏已有本体时，旧交通栏的同号行不能让它误走驾照检查。
+  if(id==='10036'&&profile?.inventory?.caps?.some(row=>Array.isArray(row)&&(row[0]===id||row[0]===10036)))return null;
   if(id==='default')return null;
   if(!item&&!profile?.inventory?.transports?.some(row=>Array.isArray(row)&&String(row[0])===id))return null;
   const canonical=item?.id||id,sourceId=item?.sourceId||canonical;

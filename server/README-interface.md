@@ -2571,3 +2571,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/postal/relay` 按本人已成功寄出的贺卡计算当年进度，最多三位不同收件人。接力面板不返回收件人或信件正文。
 - `POST /api/postal/relay/action` 以 `claim` 确认年份、站台、票据、库存和时段。`check` 只查本人原单，领帽记录按账号去重。
+
+### 科普周科学明星赛（第 761 批）
+
+- `GET /api/science-week` 默认查本周，`week` 可指定本周或上一周周一。`POST /api/science-week/action` 接受 `enroll`、`open`、`answer`、`submit`、`claim` 及原单核对。
+- 按本人在场状态、北京日期和试卷进度校验操作。奖品沿用 `inventory.caps` 的 `10036`，兼容旧数字编号。核对原单不重复发帽，不代替玩家换戴。

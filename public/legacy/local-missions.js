@@ -597,7 +597,10 @@
       ['otter','寂寞的水獭','openOtter','UI/item/12099.svg',
         '海滩小屋里的水獭好久没出门了。问问小马枪枪，再邀水獭看一场百盒汇吧！',
         ['第一章 · 寻找水獭','潜水客栈找小马','做好套餐问小土著','收完果实去海滩','第二章 · 邀请水獭','书屋找啾啾','部落问小土著','带 5 块冰西瓜','小庄找克拉妈妈','去海滩邀请','演完回到小庄','完成 · 回顾两章'][liveProfile().otterStory?.step??0],
-        '本机冰西瓜按现有库存核对 · 不扣除']
+        '本机冰西瓜按现有库存核对 · 不扣除'],
+      ['scienceWeek','科学明星赛','openScienceWeek','canvas/science-week/10036-0.svg?v=video-761',
+        '中央车站的辅导员在等你。每天来做一张五科试卷，交卷后再翻看每道题的解说。',
+        '科普周 · 今天来答题','本机每周重温 · 达标领知道达人帽']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -758,7 +761,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openShadow','openTiny','openRemedy','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
+    if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openShadow','openTiny','openRemedy','openScienceWeek','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
         'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal','openDreamMonster','openOtter'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;

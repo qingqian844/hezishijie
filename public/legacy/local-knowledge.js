@@ -257,6 +257,14 @@
     clock.setAttribute('aria-label',result?'交卷时剩余时间':'答题剩余时间');panel.append(content,clock);
     const count=make('div','knowledge-counter');count.append(make('span','knowledge-counter-label',service()?'累计答对数':'练习答对数'),make('output','knowledge-counter-value',stats.correct));panel.append(count);
     panel.append(make('p','knowledge-mode',service()?(!loading&&!question&&error?'题目未载入，请重试':rules?(sharedRound?'同服共享题 · 每轮20秒 · 答对+10 · 每日最多20次奖励':'答对+10盒币 · 每题20秒 · 每日最多20次奖励'):'正在准备题目…'):'练习模式 · 不扣盒币，不发奖励'));
+    if(result&&service()&&root.BoxGame?.openScienceWeek){
+      const who=account(),view=epoch;
+      const science=button('knowledge-science','科普周',()=>{
+        if(!shown||view!==epoch||!science.isConnected||who!==account()||!result||loading||pending)return;
+        close();root.BoxGame.openScienceWeek();
+      });
+      panel.append(science);
+    }
     const marker=service()&&profile()?.pandaStory;
     if(marker?.step===1&&result&&root.BoxGame?.openPandaEggs){
       const who=account(),view=epoch,progress=marker.correct===3?'答对 3 道，去火焰山':'智慧蛋 · 答对 '+marker.correct+'/3';

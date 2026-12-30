@@ -352,6 +352,7 @@ function traceHotspots(profile){
     npcGeneration:1,npcIdentityEpoch:1,npcPageHidden:false,npcSyncIdentity:()=>w.scene,npcSameContext:(a,b)=>a===b,
     BoxSceneLoading:{prepareKnights:()=>{calls.push(['knights','ironKnights']);return Promise.resolve();}},
     BoxStarRain:{open:()=>end('starRain')(w.scene)},BoxStationGuide:{open:end('guide')},BoxKnights:{open(){}},reportError:e=>assert.fail(e),
+    topTrip(to,arrive){assert.equal(to,w.scene);return arrive();},
     openFrame:end('game'),openYinweiFrame:end('panel'),npcDialogue:d=>end('npc')(d.name),claimMapHat:end('hat'),
     claimQuaySwim:end('quay'),moveTo:end('move'),BoxScenes:world().api,
     BoxSanctuary:{activate:end('shrine')},BoxHandbook:{showHelp:end('help')},BoxQuay:{board:end('board')},LocalWorldBattles:{openCamp:end('camp')},
@@ -459,6 +460,10 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           if(op.id==='pierSpinach'){
             assert.equal(id,'matou');assert.equal(type,'panel');
             assert.match(value,/^canvas\/crater\/index\.html\?v=video-\d+#spinach$/);
+          }
+          if(op.id==='scienceDesk'){
+            assert.equal(id,'1');assert.equal(type,'panel',name);
+            assert.match(value,/^canvas\/science-week\/index\.html\?v=video-\d+$/,name);
           }
           if(op.id==='castleBook'||op.id==='castleGate'){
             const entrance=op.id==='castleGate';
