@@ -88,7 +88,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({drawCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false,fieldSession=null){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -221,8 +221,8 @@ export function createExpeditions({drawCastle,snowman,dragonField,talent,bountyH
    state.revision++;write(account,state);
    return {castleClock,growth:null,message:'已进入发条星球。'};
   }
-  if(body.action==='rollCastle'){
-   const receipt=rollCastle(state,body,time,addXp,drawCastle);
+  if(body.action==='rollCastle'||body.action==='useCastleCard'){
+   const receipt=rollCastle(state,body,time,addXp,drawCastle,()=>buyCastle(account,body));
    if(!event(account,'castleRoll',String(receipt.roll),receipt,time))throw Error('Castle throw collision');
    state.revision++;write(account,state);
    const growth={kind:'castle',id:'castle:'+receipt.roll,xpAdded:receipt.xpAdded,

@@ -19,7 +19,7 @@ async function castleGame(t,configure=()=>{}){
   const e=setup({account:p.account,scene:p.profile().scene,server:p.profile().server,
    script:'canvas/yinwei/castle-core.js',search,reducedMotion:true,secureRandomOnly:true});
   e.context.sessionStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
-  for(const s of ['campus','expedition-forks','castle','expedition']){
+  for(const s of ['campus','expedition-forks','castle-card','castle','expedition']){
    vm.runInNewContext(fs.readFileSync(path.join(base,s+'.js'),'utf8'),e.context,{filename:s+'.js'});
   }
   return e.boot(data);

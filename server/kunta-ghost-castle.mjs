@@ -4,6 +4,7 @@ import {createHash,randomInt} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {awardMask} from './kunta-masks.mjs';
 import {wearsHelmet} from './cap-medal.mjs';
+import {castleCardPrice} from './kunta-castle-card.mjs';
 
 const sites=new Map([
  [1057,['illusionSwamp','迷幻沼泽','temple']],[1060,['gravelDesert','砂砾荒漠','fortress']],
@@ -19,6 +20,7 @@ export const CASTLE_FIELDS={
  enterCastleClock:[...common,'areaId','sourceId'],
  startCastleBook:[...common,'sourceId'],
  rollCastle:[...common,'rolls','steps','cost'],
+ useCastleCard:[...common,'owner','rolls','steps','distance','currency','price','balance','walletRevision'],
  startCastleKing:[...common,'rolls']
 };
 export function checkCastle(b){
@@ -31,7 +33,8 @@ export function checkCastle(b){
   if(b.sourceId===1068&&(b.areaId!==9||typeof b.clockId!=='string'||!/^[\w-]{8,80}$/.test(b.clockId)))fields();
  }else{
   if(b.scene!=='1'||!valid(b.rolls))fields();
-  if(b.action==='rollCastle'?(b.cost!==keyCost||!valid(b.steps)):!b.rolls)fields();
+  if(b.action==='startCastleKing'&&!b.rolls)fields();
+  if(b.action==='rollCastle'&&(b.cost!==keyCost||!valid(b.steps)))fields();
  }
 }
 function target(sourceId){
@@ -47,20 +50,23 @@ const pending=c=>c.last?.square==='king'&&!['won','lost','abandoned'].includes(c
 function progress(state){
  const c=state.castle??{earned:0,wins:0,misses:0,king:{misses:0},rolls:0,steps:0,last:null,lastBook:null};
  if(![c.earned,c.wins,c.misses,c.king?.misses,c.rolls,c.steps].every(valid)||
-   c.earned>c.wins||c.misses>2||c.king.misses>2||c.rolls*keyCost>c.earned||
+   c.earned>c.wins||c.misses>2||c.king.misses>2||available(c)<0||
+   !valid(c.cards??0)||(c.cards??0)>c.rolls||
+   (c.cards>0&&(c.cardLast?.source!=='card'||c.cardLast.roll>c.rolls||c.cardLast.payment?.price!==castleCardPrice))||
    c.steps<c.rolls||c.steps>c.rolls*6||
    (c.rolls===0?c.last!==null:c.last?.roll!==c.rolls||c.last.steps!==c.steps||
     c.last.position!==c.steps%route.length||c.last.square!==route[c.last.position]))
   fail('STATE','古堡钥匙或棋盘进度需要核对。');
  return c;
 }
-const available=c=>c.earned-c.rolls*keyCost;
+const available=c=>c.earned-(c.rolls-(c.cards??0))*keyCost;
 export function castleView(state,p,rows,time){
  const c=progress(state),{earned,wins,misses,rolls,steps,last,lastBook}=c;
  const site=[...sites].find(([,data])=>data[0]===p.scene);
  const clock=c.clock?.proof;
  return {earned,available:available(c),wins,misses,kingMisses:c.king.misses,
   rolls,steps,position:steps%route.length,route:[...route],pending:pending(c),
+  cards:c.cards??0,cardPrice:castleCardPrice,cardLast:structuredClone(c.cardLast??null),
   maskOwned:rows.some(row=>row.item_id===mask),last:structuredClone(last),lastBook:structuredClone(lastBook),
   bookTarget:site?target(site[0]):null,kingTarget:target(null),
   clock:clock&&p.server===clock.server&&p.scene===clock.scene&&time<clock.expiresAt&&
@@ -101,16 +107,21 @@ export function bindCastle(state,body){
  state.castle=c;
  return {requestId:body.requestId,id:b.id,scene:b.scene,server:b.server,...b.castle};
 }
-export function rollCastle(state,b,time,addXp,draw=randomInt){
+export function rollCastle(state,b,time,addXp,draw=randomInt,buy){
  const c=progress(state),before=available(c);
  if(b.rolls!==c.rolls||b.steps!==c.steps)fail('CHANGED','棋子已经移动，请查看最新落点。');
  if(pending(c))fail('PENDING','请先处理面具格的幽灵王挑战。');
- if(before<keyCost)fail('KEYS','古堡钥匙不足六把，先去挑战利齿书怪吧。');
- const die=draw(1,7),steps=c.steps+die,position=steps%route.length;
+ const card=b.action==='useCastleCard',cost=card?0:keyCost;
+ if(before<cost)fail('KEYS','古堡钥匙不足六把，先去挑战利齿书怪吧。');
+ const die=card?b.distance:draw(1,7),steps=c.steps+die,position=steps%route.length;
  if(!valid(die)||!die||die>6||!valid(steps))fail('STATE','骰子点数或步数异常。');
+ // Only a fresh, payable, valid landing can reach the wallet.
+ const payment=card?buy():null;
  const square=route[position],xpAdded=square!=='empty'&&draw(0,2)===0?addXp(state,10):0;
  const row={requestId:b.requestId,scene:b.scene,server:b.server,at:time,roll:c.rolls+1,
-  previous:c.steps,steps,position,die,square,source:'keys',cost:keyCost,before,after:before-keyCost,xpAdded,battle:null};
+  previous:c.steps,steps,position,die,square,source:card?'card':'keys',cost,before,after:before-cost,
+  xpAdded,battle:null,...(card?{payment}:{})};
+ if(card){c.cards=(c.cards??0)+1;c.cardLast=structuredClone(row);}
  c.last=row;c.steps=steps;c.rolls=row.roll;state.castle=c;
  return structuredClone(row);
 }

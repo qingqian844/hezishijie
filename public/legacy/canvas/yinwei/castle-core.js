@@ -48,7 +48,8 @@
   return !!r&&token(r.requestId)&&station(r.server)&&r.scene==='1'&&pos(r.at)&&r.at<=now&&pos(r.roll)&&
    uint(r.previous)&&r.previous>=r.roll-1&&r.previous<=6*(r.roll-1)&&pos(r.die)&&r.die<=6&&
    pos(r.steps)&&r.previous+r.die===r.steps&&r.position===r.steps%route.length&&route[r.position]===r.square&&
-   uint(r.before)&&uint(r.after)&&r.source==='keys'&&r.cost===6&&r.before-r.after===6&&
+   uint(r.before)&&uint(r.after)&&(r.source==='keys'?r.cost===6&&r.before-r.after===6&&r.payment===undefined:
+    r.source==='card'&&r.cost===0&&r.before===r.after)&&
    uint(r.xpAdded)&&r.xpAdded<=(r.square==='empty'?0:10);
  }
  function battle(b,c){
@@ -75,7 +76,7 @@
   if(!c)return !b?.castle&&!b?.receipt?.castle&&!b?.target?.key?.startsWith('castle:');
   const l=c.last;
   if(![c.earned,c.available,c.wins,c.misses,c.kingMisses,c.rolls,c.steps].every(uint)||
-    c.earned>c.wins||c.misses>2||c.kingMisses>2||c.available+c.rolls*6!==c.earned||
+    c.earned>c.wins||c.misses>2||c.kingMisses>2||!root.BoxCastleCards.tally(c,k,now)||
     !Array.isArray(c.route)||c.route.length!==route.length||!route.every((x,i)=>c.route[i]===x)||
     c.position!==c.steps%route.length||c.pending!==pending(l)||
     !Array.isArray(k.bag)||c.maskOwned!==k.bag.some(item=>item.itemId===mask&&item.type==='mask'&&item.name==='幽灵王面具')||
@@ -98,11 +99,11 @@
     c.steps!==p.steps||k.totalXp!==prior.totalXp)return false;
    const win=b.status==='won',gain=b.castle.kind==='book'&&win;
    return c.wins===p.wins+Number(gain)&&c.earned===p.earned+(gain?b.receipt.castle.quantity:0)&&
-    (q.action==='leaveExpedition'?b.status==='abandoned':prev.turn===q.turn&&b.status!=='abandoned')&&
+    c.cards===p.cards&&(q.action==='leaveExpedition'?b.status==='abandoned':prev.turn===q.turn&&b.status!=='abandoned')&&
     (b.castle.kind==='king'&&win?c.maskOwned===(p.maskOwned||b.receipt.castle.maskResult==='won'):p.maskOwned===c.maskOwned);
   }
   if(q.expectedRevision!==prior.revision||q.scene!==scene||q.server!==server||q.confirmed!==true||
-    c.wins!==p.wins||c.earned!==p.earned||c.maskOwned!==p.maskOwned||c.kingMisses!==p.kingMisses||c.misses!==p.misses)return false;
+    c.wins!==p.wins||c.earned!==p.earned||c.maskOwned!==p.maskOwned||c.kingMisses!==p.kingMisses||c.misses!==p.misses||c.cards!==p.cards)return false;
   if(q.action==='rollCastle'){
    const r=result.castleRoll;
    return scene==='1'&&!p.pending&&q.cost===6&&q.rolls===p.rolls&&q.steps===p.steps&&

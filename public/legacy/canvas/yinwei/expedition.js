@@ -620,7 +620,7 @@
   return next<0?row.stages.length-1:next;
  }
  const castle=root.BoxCastle?.create({
-  app,host,board,el,button,foe,profile,live,blocked,change,render,refresh,mutate,time,close,
+  app,host,board,el,button,foe,profile,live,blocked,change,render,refresh,mutate,time,close,submit,
   get:()=>({owner,scene,server,view,k,visit,team,busy,problem,fetchFailed,row:route(),fromCastle,fromCastleBook}),
   setView:next=>{view=next;}
  });

@@ -34,6 +34,7 @@ import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createCraterRescue} from './crater-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
+import {checkCastleOrder,castleCardLookup,payCastleCard} from './kunta-castle-card.mjs';
 import {CASTLE_FIELDS,castleView} from './kunta-ghost-castle.mjs';
 import {CAMPUS_FIELDS,campusView} from './kunta-campus.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
@@ -367,7 +368,9 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const snowman=createSnowman({db});
  const forks=createExpeditionForks({one,all,event,now,write,persist,getLiveActor});
- const expeditions=createExpeditions({drawCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const expeditions=createExpeditions({drawCastle,
+  buyCastle:(account,b)=>payCastleCard(account,b,walletProjection(account),purchaseBoxCrystalItem),
+  snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -584,6 +587,11 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
    checkPencilIntent(account,body);
    return transaction(()=>view(account,{replayed:true,pencilPurchase:pencilLookup(one,account,body.requestId)}));
   }
+  if(body?.action==='checkCastleCard'){
+   fields(body,['action','owner','requestId']);
+   checkCastleOrder(account,body);
+   return transaction(()=>view(account,{replayed:true,castleRoll:castleCardLookup(one,account,body.requestId)}));
+  }
   if(body?.action==='checkBands'){
    fields(body,['action','owner','requestId']);
    checkBandIntent(account,body);
@@ -613,6 +621,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
   const bands=body.action==='buyBands',pencil=body.action==='buyPencil',purchase=bands||pencil;
+  if(body.action==='useCastleCard')checkCastleOrder(account,body);
   if(pencil)checkPencilIntent(account,body);
   if(bands)checkBandIntent(account,body);
   const amber=body.action==='sellAmber';

@@ -2525,3 +2525,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta` 的本人 `kunta.castle` 记录钥匙、累计步数、当前格、待战机会和最近回执。`POST /api/kunta/action` 的 `startCastleBook` 校验实际场景与 `sourceId`。发条星球要先通过 `enterCastleClock` 确认内页。
 - `rollCastle` 核验站台、进度、钥匙和确认。`startCastleKing` 按当前面具格开战。断线离场或超时可以回车站重进本格，主动撤退或战败则消耗机会。成绩在 `kunta.expedition.receipt.castle`，装备编号为 `mask:ghost-king`。
+
+### 古堡随心卡自选步数（第 752 批）
+
+- `POST /api/kunta/action` 增加 `useCastleCard`。校验本人、现站、确认、`rolls`、`steps`、`distance`、`price`、`balance`、`walletRevision` 和隐卫版本。`castleRoll.payment` 记录付款，旧进度缺少 `cards` 时按零张处理。
+- `checkCastleCard` 只用本人和 `requestId` 核对原卡单，返回现有 `kunta` 和 `boxCrystals`。查不到时 `castleRoll` 为空，查询不产生新扣款。

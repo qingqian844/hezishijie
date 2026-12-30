@@ -5,6 +5,17 @@
  background:radial-gradient(ellipse at 51% -25%,#88558c,#462456 60%,#271738);
  box-shadow:inset 0 0 0 2px #ffcb78,inset 0 0 0 5px #99565f,0 6px #472238,0 12px 22px #23133385}
 .gcRoom h1,.gcRoom h2,.gcRoom p{margin:0}
+.gcTile.gcTarget{border-color:#d6fff3;box-shadow:inset 0 0 0 4px #19edbf,0 0 10px #4fffd5;z-index:2}
+.gcTarget strong{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);font-size:14px;line-height:20px;
+ color:#e6fff7;white-space:nowrap;border:1px solid #38fce5;background:#145756;border-radius:15px;padding:0 9px}
+.gcRoom .gcSheet .gcCardLink{background:linear-gradient(#9957bc,#71439b);border-color:#482b69;box-shadow:0 3px #4b3260,inset 0 2px #d59bef;font-size:16px}
+.gcCard{gap:10px}
+.gcCard .gcNote{text-align:center}
+.gcSteps{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.gcNumber{height:46px;background:#6e4389;color:white;border:2px solid #58295f;border-radius:13px;box-shadow:inset 0 2px #a883cf,0 3px #46234e}
+.gcSteps .gcNumber{font-size:21px;font-weight:900}
+.gcNumber[aria-pressed=true]{background:#2ee4c0;color:#13424a;box-shadow:inset 0 2px #a5ffda,0 3px #25564b;border-color:#136962}
+.gcLanding{color:#176557;font-size:20px}
 .gcRoom img{display:block;object-fit:contain;pointer-events:none}
 .gcRoom button{font:inherit;text-align:center;white-space:nowrap;transition:filter .1s,transform .1s}
 .gcRoom button:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.13)}

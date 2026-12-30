@@ -12,7 +12,9 @@
  function create(ctx){
   const {app,host,board,el,button,foe,profile,blocked,live,change,refresh,mutate,time,get,setView,close}=ctx;
   let pending=null,receipt='',notice='',proof='',walking=false;
-  const isAction=core.occasion;
+  const cards=root.BoxCastleCards.create(ctx);
+  const onCard=root.BoxCastleCards.operation;
+  const isAction=name=>core.occasion(name)||onCard(name);
   const valid=result=>core.valid(result,get().scene,get().server);
   const showing=()=>{const x=get();return !!(x.fromCastle||x.fromCastleBook||x.view==='clockBook');};
   const writing=q=>isAction(q.action)||!!get().k?.expedition?.castle&&['expeditionTurn','leaveExpedition'].includes(q.action);
@@ -27,7 +29,7 @@
   };
   const id=()=> 'box:ghost-castle:'+get().owner;
   function remember(body){
-   pending=body;notice='';receipt='';
+   pending=body;notice='';receipt='';cards.remember(body);
    if(body.action==='rollCastle'){
     const {requestId,scene,server,rolls,steps,action}=body;
     try{root.sessionStorage.setItem(id(),JSON.stringify({requestId,scene,server,rolls,steps,action}));}catch{}
@@ -44,13 +46,15 @@
   }
   function verify(result,q){
    const {k,scene,server}=get();
-   if(!live()||q!==pending||!core.received(result,q,k,scene,server))throw Error('正在核对古堡进度。');
+   if(!live()||q!==pending||!(onCard(q.action)?valid(result)&&cards.verify(result,q):core.received(result,q,k,scene,server)))throw Error('正在核对古堡进度。');
   }
   function failed(e){
+   if(cards.rejected(pending,e)){pending=null;return;}
    if(e.status&&e.status<500){if(pending)clearSaved(pending);pending=null;proof='';}
    if(['confirm','clockBook'].includes(get().view))setView('route');
   }
   function receive(result,q){
+   cards.receive(result,q);
    pending=null;
    if(q.action==='rollCastle'){
     clearSaved(q);setView('route');walking=true;
@@ -63,6 +67,7 @@
    if(['startCastleBook','startCastleKing'].includes(q.action)){proof='';setView('battle');}
   }
   function read(result){
+   cards.read(result);
    const {k,view,fromCastle}=get(),c=k?.castle,b=k?.expedition;
    if(!c)return;
    if(view==='confirm'){setView('route');notice='进度已重读，请重新确认。';}
@@ -215,8 +220,8 @@
    const top=el('div','gcKeys');
    top.append(icon(key),el('span','','古堡钥匙'),el('b','',c.available),el('span','','把'));
    head.append(icon(face),el('h1','','勇闯幽灵古堡'),el('span','gcDate','2012.10.25 – 11.07　·　本机重温'),
-    act(view==='help'?'关闭说明':'玩法说明',()=>view==='help'?back():change('help'),'gcHelp'),top);
-   const marker=null;
+    act(view==='help'?'关闭说明':'玩法说明',()=>view==='help'?back():change('help'),'gcHelp',view.startsWith('card')),top);
+   const marker=cards.marker(c);
    const stage=map(c,marker);
    const footer=el('nav','gcWays'),title=el('div');
    title.append(icon(book),el('b','','找利齿书怪'),el('small','','获胜有机会得钥匙'));
@@ -247,11 +252,14 @@
     if(!place)add(act('回中央车站',()=>go('1'),'gcGo'));
     else if(c.pending)add(act('迎战幽灵王',()=>change('prepare'),'gcGo'));
     else add(act(c.available<6?'还差 '+(6-c.available)+' 把钥匙':'掷魔幻骰子',()=>change('confirm'),'gcGo',c.available<6));
-    add(status(notice||receipt||(l?'第 '+l.server+' 站 · 已用 6 把钥匙':'每掷一次用掉 6 把钥匙')));
+    add(status(notice||receipt||(l?'第 '+l.server+' 站 · '+(l.source==='card'?'随心卡 −19 盒晶':'已用 6 把钥匙'):'每掷一次用掉 6 把钥匙')));
     const actions=line(act(c.maskOwned?'查看装备':'面具图样',()=>c.maskOwned?go('bag'):change('prize')));
+    const card=cards.offer(act,place,c);if(card)actions.append(card);
     add(actions);
    }
-   if(view==='help'){
+   if(cards.show({sheet,act,add,h,txt,status,line,c,action,backBtn})){
+    // The map and its highlighted destination stay visible during confirmation.
+   }else if(view==='help'){
     sheet.classList.add('gcGuide');
     add(h('古堡寻宝图'),txt('六地找利齿书怪，赢了有机会得钥匙。回中央车站，攒满 6 把可掷一次。'),
      txt('顺时针走，经过不结算。空地无奖，宝箱与面具格有机会得经验。落在面具格可挑战幽灵王。'),
@@ -265,7 +273,7 @@
    }else normal();
    room.append(head,stage,sheet,footer);app.append(room);
    room.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!blocked()&&app.contains(room)&&view!=='route'){
+    if(e.key==='Escape'&&!blocked()&&app.contains(room)&&view!=='route'&&view!=='cardCheck'){
      e.preventDefault();back();
     }
    });
