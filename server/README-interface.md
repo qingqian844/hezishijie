@@ -2410,3 +2410,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm` 和 `POST /api/farm/action` 沿用现有契约。`ui.goal()` 区分培育中心、单张配方和独立满天星，只有本人在自家才返回库存与缺口。
 - `ui.returnGoal(panel)` 只读自家农场后再打开原入口，核对当前角色、站台和配方。`sessionStorage` 不可用时仅在当前页面保留目标。核对不代为放飞、研发或兑换，也不改第五季计分。
+
+### 中央车站拾荣誉（第 729 批）
+
+- 中央车站的 `station.honorPickups` 按角色和物件提供 `count`、`next`、`latest`。`POST /api/station/interactions/honor` 的 `pickup` 要求本人停稳在物件附近，核对站台、队首和确认标记。
+- `check` 只读该角色的原单。待捡荣誉使用独立编号，不与盒币单通用。荣誉或经验已满就保留该枚，写入失败回滚。

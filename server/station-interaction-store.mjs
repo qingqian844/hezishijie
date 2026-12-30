@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
-import {createInteractionCoins} from './interaction-coins.mjs';
+import {createInteractionCoins,createInteractionHonor} from './interaction-coins.mjs';
 
 const freeze=value=>{if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;};
 // itemList.xml proves these verbs and material identities, not their old rate,
@@ -163,6 +163,7 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
   function clock(){const value=now();if(!Number.isSafeInteger(value)||value<0||value>8640000000000000-dayMs)fail(503,'STATION_CLOCK','互动时钟暂不可用');return value;}
   function profileFor(account){requireAccount(account);const profile=requireProfile(account);if(profile?.account!==account)fail(403,'STATION_ACCOUNT','请读取本人资料');return profile;}
   function inScene(profile,R){return profile.scene===R.scene&&Number.isSafeInteger(profile.server)&&profile.server>=1&&profile.server<=120&&(!profile.visitOwner||profile.visitOwner===profile.account);}
+  const honors=coinOptions&&createInteractionHonor({...coinOptions,db,near,rules:STATION_INTERACTION_RULES,targets});
   const coins=coinOptions&&createInteractionCoins({...coinOptions,db,near,rules:STATION_INTERACTION_RULES,
     targets:[...targets,...extras.targets,...wetland.targets,...[...fields.values()].flatMap(f=>f.targets)]});
   function near(profile,target,R){return position(profile)&&Math.hypot(profile.x-target.position.x,profile.y-target.position.y)<=R.radius;}
@@ -191,6 +192,7 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
       return {...target,radius:R.radius,cooldownUntil,available:reason===null,unavailableReason:reason};
     }
     return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,...(activity?{activity}:{}),...(coins?{pickups:coins.list(profile)}:{}),
+      ...(honors&&profile.scene==='1'?{honorPickups:honors.list(profile)}:{}),
       ...(field?{finds:field.targets.map(target=>option(field,target))}:{}),
       targets:targets.map(target=>{
         const row=option(scope,target);
@@ -249,18 +251,25 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
       // The additional item belongs to this same receipt and transaction only.
       if(activity?.doubled)profile.inventory.items.push([target.material.name,target.material.id,3]);
       coins?.drop(profile,target,receiptId,time);
+      // The two original 1018 material actions only. Double materials still
+      // yield one medal. Neither the mission nor its wallet is modified here.
+      if(scope===station&&((target.id==='station-trash'&&target.action==='search')||
+                           (target.id==='station-dog'&&target.action==='tickle')))
+        honors?.drop(profile,target,receiptId,time);
       persist(profile);
       return response(profile,time,{receipt:publicReceipt(one('SELECT * FROM '+table+' WHERE receipt_id=?',receiptId),mission?.changed),replayed:false,changed:mission?.changed===true,...(mission?.missions?{missions:mission.missions}:{})});
     });
   }
-  function stationCoinAction(account,body,ctx){
+  function pickup(queue,account,body,ctx){
     requireAccount(account);
     return transaction(()=>{
       const profile=structuredClone(profileFor(account)),time=clock();
-      const result=coins.collect(profile,body,ctx,time);
+      const result=queue.collect(profile,body,ctx,time);
       if(!result.replayed)persist(profile);
       return response(profile,time,result);
     });
   }
-  return {getStationInteractions,stationInteractionAction,usage,...(coins?{stationCoinAction}:{})};
+  return {getStationInteractions,stationInteractionAction,usage,...(coins?{
+    stationCoinAction:pickup.bind(null,coins),stationHonorAction:pickup.bind(null,honors)
+  }:{})};
 }

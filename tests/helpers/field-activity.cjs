@@ -69,6 +69,7 @@ async function play(t,time=baseTime){
       else if(url==='/api/professions/action')value=store.professionAction(account,b);
       else if(url==='/api/station/interactions')value=b?store.stationInteractionAction(account,b):get();
       else if(url==='/api/station/interactions/coin')value=store.stationCoinAction(account,b,session);
+      else if(url==='/api/station/interactions/honor')value=store.stationHonorAction(account,b,session);
       else assert.fail('意外请求 '+url);
       return flow(structuredClone(value),b);
     }

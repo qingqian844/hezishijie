@@ -10,8 +10,8 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-727','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-728','script/lib/sweetalert.js',
-    'local-scene-loading.js?v=video-728','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-709','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
+    'game.html','local-game.js?v=video-727','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-729','script/lib/sweetalert.js',
+    'local-scene-loading.js?v=video-729','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-709','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-718','local-avatar-actions.js?v=video-49','local-online.js?v=video-727','local-companions.js?v=video-710','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-688','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
     'local-home.js?v=video-671','local-missions.js?v=video-696','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-598','local-kunta-card.css?v=video-224',
@@ -92,8 +92,8 @@
       'local-craft-furniture.js?v=video-589','local-craft-furniture.css?v=video-589',
       'local-jurassic-places.js?v=video-691',
       'local-dream-places.js?v=video-695',
-      'local-station-interactions.js?v=video-723','local-station-interactions.css?v=video-723',
-      'local-scene-loading.js?v=video-728','local-kunta-appearance.js?v=video-61',
+      'local-station-interactions.js?v=video-729','local-station-interactions.css?v=video-729',
+      'local-scene-loading.js?v=video-729','local-kunta-appearance.js?v=video-61',
       'local-avatar-actions.js?v=video-49',
       ...inFolder('wear/avatar/gifAni',['stroke_dance.gif','color_dance.gif','foot_dance.gif','stroke_greet.gif','color_greet.gif','foot_greet.gif']),
       'local-native-common.css','UI/native-common/player-bubble.svg','UI/native-common/magic-tray.svg',

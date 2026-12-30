@@ -17,35 +17,62 @@
    alongside the card; old controls and the basketball board keep their size. */
 .station-interaction-panel[data-coins="true"]:not(.station-hoop-panel){left:146px}
 .station-bottle-panel[data-coins="true"]:not(.station-hoop-panel){left:161px}
-.station-coin-card{
+:is(.station-coin-card,.station-honor-card){
   position:absolute;left:calc(100% + 17px);top:-3px;width:240px;padding:13px 15px 15px;
   max-height:454px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
   text-align:center;color:#61390c;background:linear-gradient(#ffdb7b,#fff7d5 26%,#ffe5a0);
   border:3px solid #995625;border-radius:22px;box-shadow:inset 0 0 0 3px #ffedab,0 4px #63311a80,0 8px 22px #46270455
 }
-.station-coin-card h3{font:bold 20px/28px "Microsoft YaHei",sans-serif;text-shadow:0 2px #fff5c1;margin:0 0 5px;color:#843e0e}
-.station-coin-card p{margin:0}
-.station-coin-count{
+:is(.station-coin-card,.station-honor-card) h3{font:bold 20px/28px "Microsoft YaHei",sans-serif;text-shadow:0 2px #fff5c1;margin:0 0 5px;color:#843e0e}
+:is(.station-coin-card,.station-honor-card) p{margin:0}
+:is(.station-coin-count,.station-honor-count){
   display:flex;align-items:center;justify-content:center;gap:9px;
   padding:5px 6px;border-radius:18px;border:2px solid #bc7127;
   background:radial-gradient(ellipse at 33% 45%,#b76522,#784022);color:#fff6a4;
   font-size:18px;line-height:22px;overflow-wrap:anywhere;box-shadow:inset 0 3px 7px #5f2f17a0
 }
-.station-coin-count:before{content:"";flex:0 0 44px;height:44px;background:url("UI/spirit-learning/coins-v1.png") center/contain no-repeat;filter:drop-shadow(0 2px 1px #5f2e05)}
-.station-coin-source{line-height:25px}
-.station-coin-wallet{display:block;font-size:15px;line-height:23px;color:#134f4f;font-variant-numeric:tabular-nums}
-.station-coin-buttons{margin:8px 0 5px;display:grid;gap:7px}
-#stationInteractionsLayer .station-coin-buttons button{
+:is(.station-coin-count,.station-honor-count):before{content:"";flex:0 0 44px;height:44px;background:center/contain no-repeat;filter:drop-shadow(0 2px 1px #5f2e05)}
+:is(.station-coin-source,.station-honor-source){line-height:25px}
+:is(.station-coin-wallet,.station-honor-wallet){display:block;font-size:15px;line-height:23px;color:#134f4f;font-variant-numeric:tabular-nums}
+:is(.station-coin-buttons,.station-honor-buttons){margin:8px 0 5px;display:grid;gap:7px}
+#stationInteractionsLayer :is(.station-coin-buttons,.station-honor-buttons) button{
   min-height:43px;border:2px solid #a06726;border-radius:13px;box-shadow:inset 0 2px #fff9d6,0 2px #976127;
   background:linear-gradient(#fff5c7,#f4c45e);font-weight:bold;font-size:16px;color:#60320b
 }
-#stationInteractionsLayer .station-coin-buttons .station-coin-confirm{color:white;background:linear-gradient(#2c897d,#1d6659);border-color:#164d44;box-shadow:inset 0 2px #7cd0c7,0 2px #144a3f}
-#stationInteractionsLayer .station-coin-buttons button:not(:disabled):hover{filter:brightness(1.07);border-color:#6f391b}
-#stationInteractionsLayer .station-coin-buttons button:disabled{opacity:.62;cursor:default}
-.station-coin-tip{min-height:42px;line-height:20px;padding-top:2px;overflow-wrap:anywhere;color:#74310b}
-.station-coin-history{border-radius:9px;background:#fff9dc;padding:4px;font-size:13px;line-height:19px;font-variant-numeric:tabular-nums}
-.station-coin-history b{display:block;color:#186458}
-.station-coin-card .station-coin-rule{font:13px/19px "Microsoft YaHei",sans-serif;text-align:left;padding-top:6px;margin-top:6px;border-top:1px dashed #b58146}
+#stationInteractionsLayer :is(.station-coin-buttons,.station-honor-buttons) :is(.station-coin-confirm,.station-honor-confirm){color:white;background:linear-gradient(#2c897d,#1d6659);border-color:#164d44;box-shadow:inset 0 2px #7cd0c7,0 2px #144a3f}
+#stationInteractionsLayer :is(.station-coin-buttons,.station-honor-buttons) button:not(:disabled):hover{filter:brightness(1.07);border-color:#6f391b}
+#stationInteractionsLayer :is(.station-coin-buttons,.station-honor-buttons) button:disabled{opacity:.62;cursor:default}
+:is(.station-coin-tip,.station-honor-tip){min-height:42px;line-height:20px;padding-top:2px;overflow-wrap:anywhere;color:#74310b}
+:is(.station-coin-history,.station-honor-history){border-radius:9px;background:#fff9dc;padding:4px;font-size:13px;line-height:19px;font-variant-numeric:tabular-nums}
+:is(.station-coin-history,.station-honor-history) b{display:block;color:#186458}
+:is(.station-coin-card,.station-honor-card) :is(.station-coin-rule,.station-honor-rule){font:13px/19px "Microsoft YaHei",sans-serif;text-align:left;padding-top:6px;margin-top:6px;border-top:1px dashed #b58146}
+.station-coin-count:before{background-image:url("UI/spirit-learning/coins-v1.png")}
+#stationInteractionsLayer .station-pickup-fold{
+  display:flex;align-items:center;justify-content:space-between;width:100%;min-height:42px;
+  padding:0 3px;background:none;border:0;border-radius:9px;color:inherit;text-shadow:inherit
+}
+.station-pickup-fold small{padding:3px 7px;font:bold 13px/20px "Microsoft YaHei",sans-serif;border:1px solid currentColor;border-radius:15px}
+.station-pickup-fold:not(:disabled):hover small{background:#fff9dc}
+#stationInteractionsLayer .station-pickup-fold:disabled{opacity:.8;cursor:default}
+/* The station has its own left pocket. Its 478 px menu stays in the
+   middle of the 1024 px screen, keeping both 240 px cards within reach. */
+.station-interaction-panel[data-honor="true"]:not(.station-hoop-panel){left:273px;top:77px}
+.station-interaction-panel[data-honor="true"] :is(.station-coin-card,.station-honor-card){padding:7px 12px 11px}
+.station-interaction-panel[data-honor="true"] :is(.station-coin-count,.station-honor-count):before{flex-basis:38px;height:38px}
+.station-interaction-panel[data-honor="true"] :is(.station-coin-buttons,.station-honor-buttons){grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+#stationInteractionsLayer [data-honor="true"] :is(.station-coin-buttons,.station-honor-buttons) button{padding:4px 2px;font-size:15px}
+.station-honor-card{
+  left:auto;right:calc(100% + 17px);border-color:#21665a;
+  background:linear-gradient(#79dcb6,#f5ffe4 26%,#d1f5cd);
+  box-shadow:inset 0 0 0 3px #bdffd6,0 4px #144d4180,0 8px 22px #144d4155
+}
+.station-honor-card h3{color:#0b504f;text-shadow:0 2px #d1f5cd}
+.station-honor-count{background:radial-gradient(ellipse at 33% 45%,#228473,#155953);border-color:#134e43;color:#fffed5}
+.station-honor-count:before{background-image:url("UI/missions/honor-60002-v1.png")}
+.station-honor-wallet,.station-honor-history{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.station-honor-wallet span,.station-honor-history span{display:block}
+.station-honor-history{background:#fffef0;font-size:12px;line-height:18px}
+.station-honor-card .station-honor-rule{border-color:#498877;color:#164e42;line-height:18px}
 .station-interaction-title{margin:0 18px 14px 0;font-size:21px;line-height:27px;font-weight:bold}
 #mapContainer img.station-interaction-panel-art{position:absolute;left:24px;top:67px;width:74px;height:100px;margin:0;object-fit:contain;pointer-events:none}
 .station-interaction-status{margin:0 0 9px;font-size:12px;line-height:20px;color:#745331}
