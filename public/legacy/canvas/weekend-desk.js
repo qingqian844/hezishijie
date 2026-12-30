@@ -164,6 +164,7 @@
       desk.append(card);
     }
     if(view.stamp)tools.append(make('span','冬日游记已留印'));
+    tool('yearEnd','跨年六场',()=>go('yearEnd'),true);
     if(view.program[1].solved===6)tool('snow','去雪山',toSnow);
     tool('reload','重读进度',()=>load());
   }

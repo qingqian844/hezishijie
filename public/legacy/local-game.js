@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxWeekendDesk','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxWeekendDesk','BoxWeekendParty','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -1644,6 +1644,7 @@
       if(['rush','course','pollen'].includes(v)){closeFrame();return openSports('wings-'+v);}
       return;
     }
+    if(rule==='weekendParty')return visitWeekendParty(v,target);
     if(rule==='weekendDesk')return visitWeekendDesk(v,target);
     if(rule==='weekends'){
       if(!journeyActor(target)||!weekendRooms.includes(scene)||!weekendRooms.includes(v)||scene===v||
@@ -4186,7 +4187,23 @@
   const weekendPage='canvas/weekends.html?v=video-644',weekendRooms=['5','volcano','4','1'];
   const guideDeskPage='canvas/guide-desk.html?v=video-646';
   const buzzPage='canvas/station-buzz.html?v=video-644';
-  const weekendDeskPage='canvas/weekend-desk.html?v=video-775';
+  const weekendPartyPage='canvas/weekend-party.html?v=video-778';
+  const partyStops={'secret-0':'7','secret-1':'treeHouse','secret-2':'midao','year-1':'1','year-3':'5'};
+  function visitWeekendParty(v,target){
+    const from=framePath();
+    if(!journeyActor(target)||!['square','1','book','snowMount','7','treeHouse','midao','5'].includes(scene)||
+      from!==weekendPartyPage&&!Object.entries(partyStops).some(([key,place])=>scene===place&&from===weekendPartyPage+'#'+key))return;
+    if(v==='desk'){
+      closeFrame();stop();
+      return topTrip('square',()=>openYinweiFrame(weekendDeskPage,'十二月周末 · 辅导员活动','square'));
+    }
+    if(!Object.hasOwn(partyStops,v))return;
+    const to=partyStops[v],reason=mapPermission(to);
+    if(reason)return modal('跨年六场',reason);
+    closeFrame();stop();
+    return topTrip(to,()=>openYinweiFrame(weekendPartyPage+'#'+v,'跨年六场 · 本机寻物',to));
+  }
+  const weekendDeskPage='canvas/weekend-desk.html?v=video-778';
   async function visitWeekendDesk(v,target){
     const actor=journeyActor(target);
     if(!actor||framePath()!==weekendDeskPage||!['1','book','square','snowMount'].includes(scene))return;
@@ -4197,6 +4214,7 @@
       if(!window.BoxStationInteractions?.openStation('station-'+v))return modal('车站取材','请等连接好后点车站里的小狗或垃圾箱。');
       return;
     }
+    if(v==='yearEnd'){closeFrame();stop();return openYinweiFrame(weekendPartyPage,'辅导员活动 · 跨年六场',scene);}
     if(v==='november'){closeFrame();stop();return visitWeekend('5');}
     if(!['1','book','square','snowMount'].includes(v))return;
     const station=v==='square'?actor.server:v==='1'?6:2;

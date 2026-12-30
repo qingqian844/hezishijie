@@ -2657,3 +2657,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用书屋投稿渠道。`filmOpen`、`filmJoin` 确认参与，`filmList`、`filmView` 区分自己的稿件和选登作品。
 - `filmCheck` 根据本人原请求号核对结果。`filmWithdraw` 只撤作品，独立私稿不随之删除。
+
+### 广场日历的跨年六场（第 778 批）
+
+- `GET /api/weekend-party` 读取当期活动与分场进度。`POST /api/weekend-party/answer` 按期次、场次、题序和在场情况核对本次选择。
+- 不同场次分别保存。旧期答卷、此前的两场十二月问答与跨年六场互不覆盖。

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1188 120" stroke-linejoin="round" stroke-linecap="round" stroke="#533446" stroke-width="3.6" fill="none">
+ <defs>
+  <linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff9260"/><stop offset="1" stop-color="#d64753"/></linearGradient>
+  <linearGradient id="ice" x2=".3" y2="1"><stop stop-color="#bffff0"/><stop offset="1" stop-color="#70bcf4"/></linearGradient>
+  <linearGradient id="blue" x2=".2" y2="1"><stop stop-color="#598ad5"/><stop offset="1" stop-color="#3c418e"/></linearGradient>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffdf0"/><stop offset="1" stop-color="#ffdda0"/></linearGradient>
+  <linearGradient id="yellow" x2="0" y2="1"><stop stop-color="#fffa94"/><stop offset="1" stop-color="#f69c2e"/></linearGradient>
+  <g id="star"><path d="M0-16 5-5 17-4 8 4 10 16 0 10-10 16-8 4-17-4-5-5Z" fill="url(#yellow)"/></g>
+  <g id="spark" stroke="#fff8c8" stroke-width="4"><path d="M-8 0H8M0-8V8"/></g>
+  <g id="disc" stroke="none">
+   <ellipse cx="67" cy="102" rx="46" ry="7" fill="#63322233"/>
+   <circle cx="65" cy="57" r="49" fill="#f9bb55"/>
+   <circle cx="65" cy="57" r="44" fill="#ffe999"/>
+   <use href="#spark" x="21" y="30"/><use href="#spark" x="112" y="78"/>
+  </g>
+  <g id="bell">
+   <circle cy="-30" r="7" fill="#ffb341"/>
+   <circle cy="24" r="8" fill="#f79425"/>
+   <path fill="url(#yellow)" d="M-21-9a21 21 0 0 1 42 0v12q0 6 6 12H-27q6-6 6-12z"/>
+   <rect x="-30" y="13" width="60" height="11" fill="#ffc644" rx="5"/>
+   <path d="M-12 1q-2-18 8-20" stroke="#fff7b4" stroke-width="5"/>
+  </g>
+  <g id="hands">
+   <path d="M-10-2q-11-6-19 2l-12 13 12 15h18l12-11" fill="#f1a36c"/>
+   <path d="M19 0q15-5 22 12L28 32H4l-13-8q-9-6 0-13l-7-5q-7-5 0-11l11 3q-4-9 2-11t10 4z" fill="#ffcf96"/>
+   <path d="M-13 5 2 13M-9 11l9 8m-4-21 9 6" stroke="#b8704c" stroke-width="2.5"/>
+   <path d="M-48 6l15-4 8 29-20 6zM48 6 33 2l-8 29 20 6z" fill="url(#red)"/>
+  </g>
+ </defs>
+ <g>
+  <use href="#disc"/>
+  <path d="M15 32q22-8 50 3 19-12 51-3v60q-21-4-49 7-32-11-52-7z" fill="url(#red)"/>
+  <path d="M20 24q23-7 46 6 20-12 44-6v57q-21-5-44 7-24-10-46-6z" fill="url(#paper)"/>
+  <path d="M66 30v57M30 41q11-3 24 3M30 53q11-3 24 3M30 65q11-3 24 3" stroke="#a97246"/>
+  <path d="M77 37h20v44L87 72 77 81z" fill="url(#red)"/>
+  <use href="#star" transform="translate(96 23) scale(.82)"/>
+ </g>
+ <g transform="translate(132)">
+  <use href="#disc"/>
+  <path d="M67 88c-2-24 30-4 39-27 13-34-44-56-76-29S9 92 38 100q29 7 29-12Z" fill="url(#paper)"/>
+  <circle cx="50" cy="82" r="8" fill="#e9b363"/>
+  <g stroke-width="2.6"><circle cx="30" cy="61" r="8" fill="#eb635d"/><circle cx="43" cy="41" r="8" fill="#53afcb"/><circle cx="65" cy="34" r="8" fill="#98c241"/></g>
+  <path d="M57 75 96 19q10-15 18-7 5 5-9 21L68 78z" fill="#f69641"/>
+  <path d="m67 58 13 10-13 15-13-10z" fill="url(#ice)"/>
+  <path d="M54 72q-12 1-14 16-1 6-12 6 33 14 39-12z" fill="url(#blue)"/>
+ </g>
+ <g transform="translate(264)">
+  <use href="#disc"/>
+  <path d="m79 70 29 21q9 11 0 15-6 4-15-3L67 78Z" fill="url(#red)"/>
+  <circle cx="56" cy="50" r="39" fill="url(#yellow)"/><circle cx="56" cy="50" r="30" fill="url(#ice)"/>
+  <path d="M35 50q2-15 16-20M40 60v1" stroke="white" stroke-width="6"/>
+  <use href="#star" transform="translate(74 55) scale(.7)"/>
+  <use href="#spark" x="101" y="24"/>
+ </g>
+ <g transform="translate(396)">
+  <use href="#disc"/>
+  <g transform="rotate(-17 65 68)">
+   <path d="M36 25h36l3 30q0 8 17 12 23 4 18 25H25l2-30z" fill="url(#red)"/>
+   <path d="M29 32q-7-4-3-14l48-1q8 7 1 16zM22 84q37 5 88-4l2 13-83 6z" fill="url(#paper)"/>
+   <path d="m62 37 14 7m-13 3 13 7m-10 2 15 6" stroke="white" stroke-width="5"/>
+   <use href="#star" transform="translate(45 64) scale(.83)"/>
+  </g>
+  <use href="#spark" x="99" y="25"/>
+ </g>
+ <g transform="translate(528)">
+  <use href="#disc"/>
+  <ellipse cx="66" cy="16" rx="10" ry="11" fill="#ffe874"/>
+  <circle cx="66" cy="64" r="44" fill="url(#yellow)"/>
+  <circle cx="66" cy="64" r="35" fill="url(#paper)"/>
+  <path d="M66 29v9m0 52v9M31 64h9m52 0h9" stroke-width="4"/>
+  <g transform="rotate(28 66 64)"><path d="M66 33 53 64h26z" fill="url(#red)"/><path d="M66 95 53 64h26z" fill="url(#blue)"/></g>
+  <circle cx="66" cy="64" r="5" fill="white"/>
+ </g>
+ <g transform="translate(660)">
+  <use href="#disc"/>
+  <circle cx="66" cy="57" r="47" fill="url(#blue)"/>
+  <path d="M12 41q-12 10 12 31t67 23q34 2 31-12l-9-10" stroke="#f59d38" stroke-width="5"/>
+  <path d="M32 54 56 33l33 1-17 34 26 8" stroke="#c4dcff" stroke-dasharray="4 6"/>
+  <use href="#star" transform="translate(55 35) scale(.7)"/><use href="#star" transform="translate(90 35) scale(.9)"/><use href="#star" transform="translate(74 68) scale(.58)"/>
+  <use href="#spark" x="37" y="57"/><use href="#spark" x="100" y="78"/>
+ </g>
+ <g transform="translate(792)">
+  <use href="#disc"/>
+  <g transform="rotate(-8 61 66)">
+   <rect x="16" y="25" width="75" height="68" rx="8" fill="url(#paper)"/>
+   <path fill="url(#red)" d="M15 46V32q0-10 12-10h54q10 0 10 11v13z"/>
+   <path d="M32 15v15m41-15v15" stroke-width="7"/>
+   <path d="m45 62 10-6v24m-10 0h20" stroke-width="6" stroke="#bf4a39"/>
+  </g>
+  <path d="M80 91q-14-23-10-26t10 4L76 52q0-9 6-5l7 14-1-19q2-5 6-2l5 20 3-14q6-6 7 3l-1 17 7-11q5-1 4 5l-7 31z" fill="#ffce8d"/>
+  <rect x="80" y="89" width="33" height="13" rx="4" fill="url(#red)"/>
+ </g>
+ <g transform="translate(924)">
+  <use href="#disc"/><use href="#bell" transform="translate(40 66) rotate(15) scale(.86)"/>
+  <use href="#bell" transform="translate(93 67) rotate(-15) scale(.87)"/>
+  <path d="M64 38Q34 47 30 27q5-26 34 2 32-29 39-3 0 20-39 12Z" fill="url(#red)"/><circle cx="66" cy="31" r="9" fill="#ff9a42"/>
+ </g>
+ <g transform="translate(1056)">
+  <use href="#disc"/>
+  <use href="#hands" transform="translate(47 32) scale(.72)"/><use href="#hands" transform="translate(79 73) scale(.76)"/>
+  <use href="#spark" x="101" y="30"/><use href="#spark" x="27" y="82"/>
+ </g>
+</svg>
