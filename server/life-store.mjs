@@ -183,7 +183,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   const activity=createFarmActivity({db,run,levelFor,now,requireProfile,requireFarmRoom});
   const helpPlant=createFarmFriendCare({db,getLiveActor});
   const friendGifts=createFarmFriendGifts({db,one,getLiveActor});
-  const pollen=createFarmPollen({db,one,run,rules:RULES,purchaseBoxCrystalItem,getBoxCrystals});
+  const pollen=createFarmPollen({db,one,run,rules:RULES,purchaseBoxCrystalItem,getBoxCrystals,wings:season?.wings});
   const lessons=createFarmLessons({db,run,addSeeds});
   const pumpkin=createPumpkinBasket({db,run,addSeeds,requireFarmRoom,isDeploymentDraining});
   const prince=createFarmPrince({db,one,run,addSeeds,grantPrinceEgg,princeEggStatus});
@@ -353,7 +353,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
       butterflies:data.butterflies.map(item=>({...item})),...(visit?{yam:visit}:{}),
       // 拜访期间只补访客本人的剩余次数，好友的花粉记录仍留在自家农场。
       ...(profile&&owner&&owner!==profile.account?{releasesLeft:pollen.left(profile.account,time),
-        waterSaving:waterSaving.view(profile.account,owner),
+        ...pollen.calendar(profile.account,time),waterSaving:waterSaving.view(profile.account,owner),
         ...(profile.scene==='farm'&&profile.visitOwner===owner&&profile.visitTeamId==null?
           {visitSun:{owner,server:profile.server,drops:sunlight.visitDrops(profile.account,owner,profile.server,time)}}:{})}:{})};
   }

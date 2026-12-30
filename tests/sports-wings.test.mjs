@@ -330,6 +330,81 @@ test('同一周的两项勇气之翼 · 个人单项独立，队伍总分和奖�
  assert.ok(view.elements.some(e=>e.isConnected&&e.textContent?.startsWith?.('30.4')));
 });
 
+test('第五季同一名队员 · 闯塔、五关试炼、换站收粉，跨周三杯共领一份冠军礼',t=>{
+ const g=fixture(t),{a,player,store,actors,account,context,week,at,finish,read,raw,tick}=g;
+ const friend=player('棉花田','farm');
+ store.respondFriend(friend.account,store.requestFriend(account,friend.account).request.id,'accept');
+ const home=(p,scene,server)=>{
+  p.visit(scene,server);actors.get(p.account).owner=p.account;
+  store.savePosition(p.account,{scene,server,visitOwner:p.account});
+ };
+ // 同一名队员沿常规动作结算三场，移动测试时钟，不写分数或奖杯。
+ finish();
+ assert.deepEqual(raw().map(r=>r.points),[104]);
+ at(week+3*day);
+ home(a,'spiritRoom',20);
+ store.chooseStarterSpirit(account,'numbMonkey');
+ const spirits=()=>store.getSpirits(account).spirits;
+ const act=b=>store.spiritAction(account,b,context);
+ for(let stage=1;stage<=5;stage++){
+  const {owned,course}=spirits(),pet=owned[0],instanceId=pet.instanceId;
+  if(pet.hp<pet.stats.maxHp||pet.mp<pet.stats.maxMp)act({action:'rest',instanceId});
+  let f=act({action:'startFight',mode:'course',instanceId,entries:course.entries,stage,day:course.day}).fight;
+  while(f.status==='active'){
+   assert.ok(f.turn<30);
+   f=act({action:'fightTurn',fightId:f.fightId,expectedTurn:f.turn,move:'element'}).spirits.fight;
+  }
+  assert.equal(f.status,'won');assert.equal(f.reward.sports.amount,20*stage);
+  if(f.reward.chest)act({action:'openCourseChest',fightId:f.fightId,choice:'spring'});
+ }
+ assert.equal(spirits().course.compass.count,5);
+ at(week+5*day);
+ home(a,'farm',1);home(friend,'farm',1);
+ const farm=(action,fields={})=>store.farmAction(account,{action,...fields},context);
+ const cropId='22000001';
+ farm('buy',{cropId,quantity:2});
+ for(const plot of [0,1])farm('sow',{plot,cropId});
+ tick(180010);
+ for(const plot of [0,1])farm('harvest',{plot});
+ const {quoteHash}=store.getFarm(account).farm.saleAllQuote;
+ farm('sellAll',{quoteHash,requestId:randomUUID()});
+ const butterflyId=farm('summonButterfly',{kind:'blue',requestId:randomUUID()}).butterfly.id;
+ const {expiresAt}=farm('butterfly',{owner:friend.account,butterflyId}).visit;
+ at(expiresAt);home(a,'farm',20);
+ // 灰蝶已经飞回，换站后仍需本人收粉，第三场尚未颁杯。
+ const before=read().wings.now.board[0];
+ assert.equal(before.points,310.4);assert.deepEqual(before.cups,[2,0,0]);
+ assert.equal(store.getFarm(account).farm.pollen.flights[0].wingUntil,week+SPORTS_WEEK);
+ const take=()=>farm('collectPollen',{butterflyId});
+ const {gains,sports}=take().pollenHarvest;
+ const n=Object.values(gains).reduce((sum,x)=>sum+x,0);
+ assert.ok(n>=2);assert.equal(sports.amount,n);assert.equal(take().replayed,true);
+ const expected=[104,200,400,600,800,1000,10*n];
+ assert.deepEqual(raw().map(r=>r.points),expected);
+ assert.ok(raw().every(r=>r.account===account&&r.week===week));
+ at(week+SPORTS_WEEK);a.visit('1');
+ const {wings,finale,prizes}=read(),team=wings.last.board[0];
+ assert.ok(wings.now.matches.every(m=>m.me.plays===0));
+ assert.deepEqual(wings.last.matches.map(m=>[m.me.points,m.me.plays]),[[10.4,1],[300,5],[n,1]]);
+ assert.equal(team.points,(3104+10*n)/10);assert.deepEqual(team.cups,[3,0,0]);
+ assert.deepEqual(wings.last.winners,[team.id]);assert.equal(finale.eligible,true);
+ assert.equal(prizes.last.champion.eligible,false);
+ // 同站同单查收据，换站需刷新。重新开一单也不能再领一次。
+ const claim={action:'claim',kind:'finale',ticket:read().ticket,week,requestId:randomUUID()};
+ const coins=a.profile().coins;
+ const gift=store.sportsAction(account,claim,context);
+ const again=store.sportsAction(account,claim,context);
+ assert.ok(again.replayed);assert.deepEqual(again.receipt,gift.receipt);
+ a.visit('1',20);
+ assert.throws(()=>store.sportsAction(account,claim,context),{code:'SPORTS_STALE'});
+ const duplicate={...claim,ticket:read().ticket,requestId:randomUUID()};
+ assert.throws(()=>store.sportsAction(account,duplicate,context),{code:'SPORTS_CLAIMED'});
+ assert.equal(a.profile().coins,coins+10000);assert.equal(read().finale.via,'finale');
+ assert.equal(spirits().eggs.filter(e=>e.eggId===gift.receipt.eggId).length,1);
+ assert.equal(store.getHome(account).home.themeInventory.filter(h=>h.id===gift.receipt.copyId).length,1);
+ assert.deepEqual(raw().map(r=>r.points),expected);
+});
+
 test('第五季公告 · 保留选中的比赛，非赛日只练习，读榜不自动报名或开打',async t=>{
  const {a,account,store,context,at,week,read,raw}=fixture(t,{offset:0});
  for(const [dayIndex,event,label,action] of [[1,'course','去试炼场闯关','course'],[3,'rush','去使命之塔','tower']]){

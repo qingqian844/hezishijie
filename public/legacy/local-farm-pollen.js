@@ -148,6 +148,47 @@
       if(match)cell.dataset.match='true';
       cell.setAttribute('aria-description',(match?'符合采粉目标，':'')+duration()+'，'+projection(kind));
     }
+    // Display the server's local replay schedule. A forecast never books a wing.
+    function windowFor(info){
+      const w=info?.wingWindow;
+      if(!w||typeof w.joined!=='boolean'||
+        ![w.week,w.opensAt,w.sendBefore,w.closesAt].every(Number.isSafeInteger)||
+        !(w.week<=w.opensAt&&w.opensAt<w.sendBefore&&w.sendBefore<w.closesAt)||
+        w.closesAt-w.sendBefore!==ui.rules.butterflyDurationMs||
+        Math.abs(w.closesAt)>8.63e15)return null;
+      return w;
+    }
+    function beijing(at){
+      const d=new Date(at+8*3600000);
+      const two=n=>String(n).padStart(2,'0');
+      return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+two(d.getUTCHours())+':'+two(d.getUTCMinutes());
+    }
+    function forecast(w){
+      const now=ui.time();
+      if(now>=w.closesAt)return ['closed','这一轮已结束','仍能正常采粉。刷新农场可看下轮赛程。'];
+      if(!w.joined)return ['outside','尚未入队','这次只收花粉。要参赛，请先报名再放飞。'];
+      if(now<w.opensAt)return ['early','本轮尚未开始','北京时间 '+beijing(w.opensAt)+' 起放飞才可参赛。'];
+      if(now>=w.sendBefore)return ['late','这次只收花粉','返程赶不上截止。已放飞的蝶仍可回家查看。'];
+      if(w.sendBefore-now<15000)return ['risky','赶赛时间很紧','须在 '+beijing(w.closesAt)+'（北京时间）前收粉，迟到只收花粉。'];
+      return ['open','预计能赶上本轮','北京时间 '+beijing(w.closesAt)+' 前回家收粉才计翼。'];
+    }
+    function showForecast(box,w){
+      const [state,title,line]=forecast(w);
+      if(box.dataset.stage===state)return;
+      box.dataset.stage=state;
+      box.replaceChildren(make('strong','','花粉大采集 · '+title),make('span','',line));
+    }
+    function showWing(mark,trip,w){
+      const now=ui.time();
+      const fits=w.joined&&now>=w.opensAt&&now<w.closesAt&&trip.wingUntil===w.closesAt&&
+        Number.isSafeInteger(trip.expiresAt)&&trip.expiresAt>=w.opensAt&&trip.expiresAt<w.closesAt;
+      const state=fits?'entered':'ordinary';
+      if(mark.dataset.stage===state)return;
+      mark.dataset.stage=state;
+      mark.textContent=fits?'可计翼':'仅收粉';
+      mark.title=fits?'北京时间 '+beijing(w.closesAt)+' 前收花粉才计勇气之翼':'这只蝶仍可正常收花粉，本轮不计翼。';
+      mark.setAttribute('aria-label',mark.title);
+    }
     function collection(panel,ledger,goal){
       const box=make('section','farm-pollen-basket');
       const heading=make('h3','','我的花粉');
@@ -186,7 +227,13 @@
         detail.append(make('b','',(kind?.name||'蝴蝶')+(v.reduced?' · 已减速':'')),
           make('span','',kind?yieldOf(kind,v.reduced):'请刷新图鉴'));
         if(kind)item.dataset.base=kind.base;
-        item.append(icon(v.kind),detail);
+        const window=windowFor(ledger);
+        if(window&&'wingUntil' in v){
+          const badge=make('div','farm-flight-entry'),mark=make('small','farm-wing-tag');
+          mark.dataset.wing=v.id;
+          showWing(mark,v,window);
+          badge.append(icon(v.kind),mark);item.append(badge,detail);
+        }else item.append(icon(v.kind),detail);
         const take=actionButton(panel,'收取第 '+(flightPage*size+i+1)+' 只'+(kind?.name||'蝴蝶')+'的花粉',v.ready?'收花粉':ui.duration(v.expiresAt-ui.time()),
           ()=>{if(v.ready)act('collectPollen',{butterflyId:v.id});});
         if(!v.ready){take.dataset.waiting=v.id;take.disabled=true;}
@@ -498,9 +545,17 @@
         make('b','',duration()+' · '+projection(kind)),
         make('p','','好友可以让蝶减速，采粉时间不变。请回自家蝴蝶之家手动收粉。'));
       if(goal)card.append(make('p','farm-flight-compare',goal.name+' · '+goalHint(goal,kind)));
+      if(q.window){
+        const notice=make('div','farm-flight-deadline');
+        showForecast(notice,q.window);card.append(notice);
+      }
       const cancel=actionButton(panel,'取消放飞','返回选蝶',()=>{launch=null;ui.paint();});
       const yes=actionButton(panel,'确认放飞','确认放飞'+kind.name,()=>{
         if(launch!==q||!here())return;
+        if(q.window&&q.initial!==forecast(q.window)[0]){
+          launch=null;ui.paint();
+          ui.message('赛段或返程时间有变化，尚未放飞。请重新核对。',true);return;
+        }
         launch=null;
         act('butterfly',{owner:q.target,butterflyId:q.id});
       });
@@ -530,6 +585,8 @@
       if(launch){
         if(launch.owner===ui.owner&&launch.id===ownedId&&launch.target===target&&here()&&
            launch.kind===kind.id&&launch.number===items.indexOf(chosen)+1&&launch.name===recipient.name){
+          const window=windowFor(own?ui.farm.pollen:resources);
+          launch.window=window;launch.initial=window?forecast(window)[0]:'';
           reviewFlight(panel,launch,here,goal);return;
         }
         launch=null;ui.message('蝴蝶、好友或次数已变化，请重新核对后再放飞。',true);
@@ -619,6 +676,13 @@
     function tick(panel){
       const until=panel?.querySelector('.farm-envoy-note')?.dataset.until;
       if(until&&ui.own()&&!ui.busy&&ui.time()>=Number(until)){ui.paint();root.BoxFarm?.refresh?.();return;}
+      const notice=panel?.querySelector('.farm-flight-deadline');
+      if(notice&&launch?.window)showForecast(notice,launch.window);
+      const window=windowFor(ui.farm?.pollen);
+      if(window)for(const mark of panel?.querySelectorAll('[data-wing]')||[]){
+        const row=flights().find(r=>r.id===mark.dataset.wing);
+        if(row)showWing(mark,row,window);
+      }
       for(const b of panel?.querySelectorAll('[data-waiting]')||[]){
         const row=flights().find(r=>r.id===b.dataset.waiting);
         if(!row||row.ready)continue;

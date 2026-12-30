@@ -1275,3 +1275,11 @@ body.box-farm-active:has(#farmLayer[data-landscape=christmas]) #mapPic{filter:sa
 .farm-tap-sign b{color:#005978;font-size:15px;line-height:19px}
 .farm-faucet[data-leaking=false] .farm-tap-sign{border-color:#5b732c;color:#495924;background:linear-gradient(#fffdeb,#dfeeb4)}
 .farm-faucet[data-leaking=false] .farm-tap-sign b{color:#40601b}
+.farm-flight-deadline{margin:8px 3px 1px;padding:6px 8px;display:grid;gap:2px;line-height:20px;border:1px solid #c67b2e;border-radius:10px;background:#ffdfac;color:#702b0d;font-size:15px}
+.farm-flight-deadline strong{font-size:16px}
+.farm-flight-deadline[data-stage=open]{border-color:#5f9e51;background:#d9f3b6;color:#174e24}
+.farm-flight-deadline[data-stage=early]{border-color:#529dab;background:#d6f4ff;color:#124960}
+.farm-flight-entry{flex:0 0 48px;display:grid;justify-items:center;gap:0}
+.farm-flight-row .farm-flight-entry .farm-butterfly-icon{width:22px;height:22px}
+.farm-wing-tag{padding:0 4px;font-size:13px;line-height:17px;border-radius:6px;color:#714014;background:#ffe2ac;font-weight:bold;white-space:nowrap}
+.farm-wing-tag[data-stage=entered]{background:#ccf09a;color:#224b0d}

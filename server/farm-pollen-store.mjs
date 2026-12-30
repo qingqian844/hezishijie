@@ -67,7 +67,7 @@ function idOf(value){
   if(typeof value!=='string'||!value||value.length>80)throw new ApiError(400,'INVALID_BUTTERFLY','请选择一只蝴蝶');
   return value;
 }
-export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBoxCrystals}){
+export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBoxCrystals,wings}){
   // Keep the existing visit ledger and harvest times intact. Flights begun
   // before the new rule still expire normally but have no retroactive reward.
   db.exec(`CREATE TABLE IF NOT EXISTS farm_pollen_trips(
@@ -121,15 +121,25 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     run('INSERT INTO farm_pollen_trips(id,kind,bonus,wing_eligible) VALUES(?,?,?,?)',butterfly.id,kind.id,bonus(),wingEligible?1:0);
     return kind;
   }
+  function calendar(account,time){
+    const wingWindow=wings?.pollenWindow?.(account,time,rules.butterflyDurationMs);
+    return wingWindow?{wingWindow}:{};
+  }
   function view(account,data,time,level,trial){
+    const schedule=calendar(account,time),window=schedule.wingWindow;
+    function wingUntil(row){
+      if(!window?.joined||time<window.opensAt||time>=window.closesAt||
+         row.created_at>time||row.expires_at>=window.closesAt)return null;
+      return wings.pollenSlot(account,row.created_at,row.wing_eligible)===window.week?window.closesAt:null;
+    }
     // Do not return the destination's identity or the bonus roll. Always
     // include the oldest unclaimed flights first so nothing times out.
-    const rows=db.prepare(`SELECT v.id,v.expires_at,p.kind,p.reduced_at
+    const rows=db.prepare(`SELECT v.id,v.created_at,v.expires_at,p.kind,p.reduced_at,p.wing_eligible
       FROM farm_butterflies v JOIN farm_pollen_trips p ON p.id=v.id
       WHERE v.sender=? AND p.collected_at IS NULL ORDER BY v.created_at,v.id LIMIT 11`).all(account);
-    return {house:butterflyHouse(data,level,trial,time),stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
+    return {...schedule,house:butterflyHouse(data,level,trial,time),stock:pollenStock(data),releasesLeft:left(account,time),more:rows.length>10,
       flights:rows.slice(0,10).map(row=>({id:row.id,kind:row.kind,reduced:row.reduced_at!==null,
-        expiresAt:row.expires_at,ready:time>=row.expires_at}))};
+        ...(window?{wingUntil:wingUntil(row)}:{}),expiresAt:row.expires_at,ready:time>=row.expires_at}))};
   }
   function visitors(account,time,identity){
     return db.prepare(`SELECT v.id,v.sender,v.created_at,v.expires_at,p.kind,p.reduced_at
@@ -178,5 +188,5 @@ export function createFarmPollen({db,one,run,rules,purchaseBoxCrystalItem,getBox
     return {replayed:false,receiptId,pollenHarvest:{id,kind:row.kind,gains,reduced,...(sports&&{sports})},
       message:kind.name+'带回了'+label+(sports?'，勇气之翼 +'+sports.amount:'')};
   }
-  return {left,depart,view,visitors,slow,collect,openSlot};
+  return {left,depart,calendar,view,visitors,slow,collect,openSlot};
 }

@@ -211,7 +211,15 @@ function createWingSeason(db,teams,membership){
     const {points,plays}=collection.get(account,week);
     return {wings:{week,total:points/10,plays}};
   }
-  return {slot:ledger.slot,standings,rush,course,pollenSlot,pollen,farm};
+  // Day boundaries come from the same local replay schedule as settlement.
+  // Arrival exactly at the end is too late, even if the player collects immediately.
+  function pollenWindow(account,time,duration){
+    const {week}=sportsClock(time,wingEvents);
+    const event=wingEvents.find(row=>row.id==='pollen');
+    const opensAt=week+event.from*day,closesAt=week+event.to*day;
+    return {week,opensAt,closesAt,sendBefore:closesAt-duration,joined:membership.get(account)?.joined<=time};
+  }
+  return {slot:ledger.slot,standings,rush,course,pollenSlot,pollen,pollenWindow,farm};
 }
 
 function createHappySeason(db,teams,membership){

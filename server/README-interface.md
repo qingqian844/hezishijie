@@ -2530,3 +2530,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/kunta/action` 增加 `useCastleCard`。校验本人、现站、确认、`rolls`、`steps`、`distance`、`price`、`balance`、`walletRevision` 和隐卫版本。`castleRoll.payment` 记录付款，旧进度缺少 `cards` 时按零张处理。
 - `checkCastleCard` 只用本人和 `requestId` 核对原卡单，返回现有 `kunta` 和 `boxCrystals`。查不到时 `castleRoll` 为空，查询不产生新扣款。
+
+### 勇气之翼采粉赶赛（第 753 批）
+
+- 本人 `farm.pollen.wingWindow` 和 `viewerResources.wingWindow` 共用 `pollenWindow`，包含 `week`、`opensAt`、`closesAt`、`sendBefore` 与 `joined`。访友只得到自己的赛程和参赛状态。
+- 采粉行程的 `wingUntil` 为本次可赶上的截止时刻或 `null`。沿用 `pollenSlot` 和实际收粉判定，未改变计分和掉落。旧环境无赛季模块时不新增窗口。
+- 三场联测保持同一账号。领取 `finale` 后同站同单返回原收据，换站后旧票不能使用，新票再领仍被拒绝。核对余额、精灵蛋和小家背景均仅增加一份。

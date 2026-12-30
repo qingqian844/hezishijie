@@ -2564,3 +2564,80 @@ test('访友阳光 · 失联只重试同一球，错主人或回执仍有原球�
     assert.match(y.e.get('.farm-notice').textContent,/还没核实/);
   }
 });
+const pollenSchedule=(extra={})=>({week:0,opensAt:90000,sendBefore:160000,closesAt:460000,joined:true,...extra});
+async function watchPollenWindow(window=pollenSchedule(),flights=[]){
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});
+  e.profile.server=20;
+  const butterfly={id:'my-trip',kind:'tiger'};
+  const farm={...makeFarm(),butterflies:[butterfly],pollen:{stock:{},flights,releasesLeft:1,wingWindow:window}};
+  await e.load(farm);e.api.showButterflies();e.requests.at(-1).resolve({friends:[{account:'2002',name:'露珠'}]});await settle();
+  return e;
+}
+test('采粉赶赛 · 自家按同一份日程提示，取消与重看不放飞，仍只提交动作、好友和蝶号',async()=>{
+  for(const [w,re] of [[{},/预计能赶上本轮/],[{joined:false},/尚未入队/],[{opensAt:100001},/尚未开始/],
+      [{sendBefore:110000,closesAt:410000},/时间很紧/],[{sendBefore:100000,closesAt:400000},/只收花粉/]]){
+    const e=await watchPollenWindow(pollenSchedule(w));
+    const count=e.requests.length;
+    const open=()=>label(e,'放飞蝴蝶到好友农场').click();
+    open();assert.match(e.get('.farm-flight-deadline').textContent,re);
+    label(e,'取消放飞').click();assert.equal(e.requests.length,count);open();
+    const send=label(e,'确认放飞');send.click();send.click();
+    assert.equal(e.requests.length,count+1);
+    assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'2002',butterflyId:'my-trip'});
+  }
+});
+test('采粉赶赛 · 确认时跨过截止区间，先返回重看再选择，仍可正常采粉',async()=>{
+  const e=await watchPollenWindow();
+  label(e,'放飞蝴蝶到好友农场').click();
+  const old=label(e,'确认放飞');
+  assert.match(e.get('.farm-flight-deadline').textContent,/08:07/);
+  e.tick(60000);await settle();
+  assert.match(e.get('.farm-flight-deadline').textContent,/只收花粉/);
+  old.click();old.click();
+  assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,0);
+  label(e,'放飞蝴蝶到好友农场').click();
+  label(e,'确认放飞').click();
+  assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,1);
+});
+test('采粉赶赛 · 每趟独立看赛段和回程，截止后改为仅收粉，按钮仍按对应蝶号',async()=>{
+  const row={id:'waiting',kind:'ring',expiresAt:200000,ready:false,wingUntil:460000};
+  const e=await watchPollenWindow(pollenSchedule(),[row,
+    {...row,id:'previous',expiresAt:99000,ready:true,wingUntil:null},
+    {...row,id:'not-yet',expiresAt:460000},
+    {...row,id:'old',wingUntil:123456}]);
+  const marks=()=>e.document.body.querySelectorAll('.farm-wing-tag').map(t=>t.textContent);
+  assert.deepEqual(marks(),['可计翼','仅收粉','仅收粉','仅收粉']);
+  e.tick(360000);await settle();
+  assert.deepEqual(marks(),Array(4).fill('仅收粉'));
+  label(e,'收取第 2 只环蝶的花粉').click();
+  assert.deepEqual({...e.requests.at(-1).options.body},{action:'collectPollen',butterflyId:'previous'});
+});
+test('采粉赶赛 · 老版本无日程、错误时长与残缺数据不臆测资格',async()=>{
+  for(const w of [null,{},pollenSchedule({closesAt:459999}),pollenSchedule({joined:'1'}),pollenSchedule({opensAt:180000})]){
+    const e=await watchPollenWindow(w);
+    label(e,'放飞蝴蝶到好友农场').click();
+    assert.equal(e.get('.farm-flight-deadline'),null);
+    label(e,'确认放飞').click();
+    assert.equal(e.requests.at(-1).options.body.action,'butterfly');
+  }
+});
+test('采粉赶赛 · 访友放飞只看访客自己那份赛程，好友入队不代表自己也入队',async()=>{
+  const friend={account:'2002',name:'露珠'};
+  for(const joined of [false,true]){
+    const e=await watchPollenWindow(pollenSchedule({joined}));
+    e.api.setOwner(friend.account);await settle();
+    const resources={butterflies:[{id:'my-trip',kind:'tiger'}],releasesLeft:2,wingWindow:pollenSchedule({joined})};
+    const other={...makeFarm(),owner:friend,pollen:{wingWindow:pollenSchedule({joined:!joined})}};
+    e.ack(e.requests.at(-1),other,{readOnly:true,viewerResources:resources});
+    await settle();label(e,'放养蝴蝶').click();
+    e.requests.at(-1).resolve({friends:[friend]});await settle();
+    assert.equal(e.get('.farm-butterfly-choice').value,'my-trip');
+    assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,false);
+    label(e,'放飞蝴蝶到好友农场').click();
+    assert.ok(e.get('.farm-flight-deadline'),e.get('#farmModal').textContent);
+    assert.equal(e.get('.farm-pollen-stock'),null);
+    assert.match(e.get('.farm-flight-deadline').textContent,joined?/预计能赶上/:/尚未入队/);
+    label(e,'确认放飞').click();
+    assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'2002',butterflyId:'my-trip'});
+  }
+});
