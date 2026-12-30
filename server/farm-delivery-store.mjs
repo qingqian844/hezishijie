@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {takeProduce} from './farm-rice.mjs';
 import {ApiError} from './auth.mjs';
 import {LIFE_RULES} from './life-catalog.mjs';
 import {FARM_DELIVERY_ORDERS as ORDERS,FARM_DELIVERY_MERCHANTS as MERCHANTS,FARM_DELIVERY_RULES as RULES} from './farm-delivery-catalog.mjs';
@@ -105,7 +106,7 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
       if(!Number.isSafeInteger(time)||time<0)fail(409,'DELIVERY_TIME_INVALID','服务器时间无效');
       const coins=order.unitPrice*amount,crystals=order.crystalsPerBatch*body.batches,id=randomUUID();
       if(farm.magicCrystals+crystals>LIFE_RULES.maxCrystals)fail(409,'CRYSTAL_CAPACITY','魔法水晶已达到上限，请先使用一些再送货');
-      farm.produce[order.cropId]-=amount;profile.coins+=coins;farm.magicCrystals+=crystals;
+      takeProduce(farm,order.cropId,amount);profile.coins+=coins;farm.magicCrystals+=crystals;
       const sale={id,requestId:body.requestId,orderId:order.id,merchantId:order.merchantId,cropId:order.cropId,batches:body.batches,quantity:amount,unitPrice:order.unitPrice,coins,crystals,favorDelta,favorBefore:before,favorAfter:after,createdAt:time};
       // Only this merchant's purchase counts. The mission may independently
       // grant more coins after the sale and its receipt have been recorded.

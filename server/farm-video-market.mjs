@@ -1,3 +1,5 @@
+import {OLD_MULTI,RICE_MULTI_ID} from './farm-rice.mjs';
+
 // Market order is independent of the product and stock-key order. The IDs in
 // these rows are the last two digits of our farm product keys. Both varieties
 // produce the same item; their prices, stock, growth clocks and XP are separate.
@@ -48,7 +50,7 @@ const shelves=[
 // Local unit prices for crops with no recorded sale. The previous indexed
 // fallbacks paid up to 132 coins per unit for 30-coin seeds. They must not
 // multiply into that scale when replacing synthetic yields with real forecasts.
-const localPrices=new Map([[3,5],[6,6],[22,10],[24,3],[25,5],[42,9],[43,65],[50,75]]);
+const localPrices=new Map([[3,5],[6,6],[22,10],[24,3],[42,9],[43,65],[50,75]]);
 const market=new Map(),productId=n=>'220000'+String(n).padStart(2,'0');
 for(const [n,key,price,mins,premium,longMins,minLevel,longLevel,name] of rows){
   const cropId=productId(n);
@@ -95,6 +97,8 @@ export function buildMarketSeeds(original,products,applyHarvest){
       source:{kind:'farmSeed',localSeedId:card.id,seedSkuRecovered:false,semanticProductMappingReconstructed:true,
         yieldForecastConfirmedByVideo:false,harvestXpConfirmedByVideo:false,unlockLevelConfirmedByVideo:false}};
     const item={...seed,name};
+    // 多产糯米沿用本机 34 经验。保本下限只作用于新播的多产种子。
+    if(card.id===RICE_MULTI_ID)Object.assign(item,OLD_MULTI);
     // Unobserved multi varieties use a conservative floor: one harvest can
     // at least pay for its jar. Never turn this into a sourced forecast.
     if(n<0 && !item.source.yieldForecastConfirmedByVideo){

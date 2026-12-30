@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {saleTerms,takeProduce} from './farm-rice.mjs';
 import {ApiError} from './auth.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -31,9 +32,10 @@ export function createFarmSaleStore({db,one,run,crops,rules}){
       if(!quantity)continue;
       const crop=catalogue.get(cropId);
       if(!crop||!Number.isSafeInteger(crop.sellPrice)||crop.sellPrice<=0)fail(409,'FARM_SALE_DATA_INVALID','收获物出售价格暂时无法确认');
-      const amount=quantity*crop.sellPrice;totalQuantity+=quantity;coins+=amount;
+      const terms=saleTerms(data,crop,quantity),amount=terms.coins;
+      totalQuantity+=quantity;coins+=amount;
       if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(totalQuantity)||!Number.isSafeInteger(coins))fail(409,'FARM_SALE_DATA_INVALID','全部出售金额超出允许范围');
-      items.push({cropId,name:crop.name,quantity,unitPrice:crop.sellPrice,coins:amount});
+      items.push({cropId,name:crop.name,quantity,unitPrice:crop.sellPrice,...terms});
     }
     const crystals=totalQuantity*rules.crystalRewards.sellPerItem;
     if(!Number.isSafeInteger(crystals)||crystals<0)fail(409,'FARM_SALE_DATA_INVALID','全部出售水晶数量超出允许范围');
@@ -41,35 +43,50 @@ export function createFarmSaleStore({db,one,run,crops,rules}){
     return {ownerAccount:profile.account,quoteHash,items,typeCount:items.length,totalQuantity,coins,crystals,
       canSellAll:viewerAccount===profile.account&&ownScene(profile)&&totalQuantity>0,reconstructed:true};
   }
-  // The same stock/price snapshot backs both windows. Check the previous
-  // receipt first: a timeout after a commit must not sell the next harvest.
-  function checkItem(profile,data,body){
+  // Only immutable request fields and the original receipt participate in a
+  // lookup. A later harvest can have an identical quote, even on another day.
+  function lookup(profile,body,all){
     const {requestId,quoteHash,cropId,quantity}=body;
+    const checking=Object.hasOwn(body,'checkOnly');
+    if(checking&&body.checkOnly!==true)fail(400,'INVALID_SALE_CHECK','请确认只核对原出售单');
     if(!ownScene(profile))fail(403,'FARM_SALE_SCENE_REQUIRED','请回到自己的农场出售收获物');
     if(typeof requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(requestId))fail(400,'INVALID_REQUEST_ID','出售请求编号无效');
     if(typeof quoteHash!=='string'||!/^[a-f0-9]{64}$/.test(quoteHash))fail(400,'INVALID_SALE_QUOTE','请重新确认收获物库存');
-    if(!Number.isSafeInteger(quantity)||quantity<1||quantity>rules.maxQuantity)fail(400,'INVALID_QUANTITY','请确认出售数量');
-    const prior=one(`SELECT id,detail FROM farm_receipts WHERE actor=? AND owner=? AND action='sell'
-      AND json_type(detail,'$.requestId')='text' AND json_extract(detail,'$.requestId')=?`,profile.account,profile.account,requestId);
-    if(prior){
-      const receipt=JSON.parse(prior.detail);
-      if(receipt.quoteHash!==quoteHash||receipt.sale.cropId!==cropId||receipt.sale.quantity!==quantity)
-        fail(409,'FARM_SALE_REQUEST_CONFLICT','这个编号已用于另一笔出售');
-      return {receiptId:prior.id,...receipt,replayed:true,message:'上次出售已成交，没有重复出售'};
+    if(!all){
+      if(typeof cropId!=='string'||!cropId)fail(400,'INVALID_SALE_CHECK','请带上原出售单的作物编号');
+      if(!Number.isSafeInteger(quantity)||quantity<1||quantity>rules.maxQuantity)fail(400,'INVALID_QUANTITY','请确认出售数量');
     }
-    if(quote(profile,data).quoteHash!==quoteHash)fail(409,'FARM_SALE_CHANGED','库存或价格已变化，请重选收获物');
+    const item=()=>one(`SELECT id,detail FROM farm_receipts WHERE actor=? AND owner=? AND action='sell'
+      AND json_type(detail,'$.requestId')='text' AND json_extract(detail,'$.requestId')=?`,profile.account,profile.account,requestId);
+    const bulk=()=>one('SELECT * FROM farm_bulk_sales WHERE account=? AND request_id=?',profile.account,requestId);
+    const prior=all?bulk():item();
+    if(!prior){
+      if(!checking)return null;
+      if(all?item():bulk())fail(409,'FARM_SALE_REQUEST_CONFLICT','原单的出售方式不符');
+      fail(409,'FARM_SALE_NOT_FOUND','未查到原单，没有重新出售');
+    }
+    const saved=JSON.parse(prior.detail);
+    if(saved?.requestId!==requestId||saved.quoteHash!==quoteHash||
+        (all?prior.quote_hash!==quoteHash||saved.id!==prior.id||saved.ownerAccount!==profile.account:
+          saved.sale?.cropId!==cropId||saved.sale.quantity!==quantity))
+      fail(409,'FARM_SALE_REQUEST_CONFLICT','这个编号已用于另一笔出售');
+    return {receiptId:prior.id,...(all?{saleAll:saved}:saved),replayed:true,...(checking?{checkOnly:true}:{}),
+      message:all?'已返回上一笔全部出售结果，没有重复出售':'上次出售已成交，没有重复出售'};
+  }
+  function check(profile,body){
+    if(body.checkOnly!==true||!['sell','sellAll'].includes(body.action))fail(400,'INVALID_SALE_CHECK','请确认只核对原出售单');
+    return lookup(profile,body,body.action==='sellAll');
+  }
+  function checkItem(profile,data,body){
+    const prior=lookup(profile,body,false);
+    if(prior)return prior;
+    if(quote(profile,data).quoteHash!==body.quoteHash)fail(409,'FARM_SALE_CHANGED','库存或价格已变化，请重选收获物');
     return null;
   }
   function sell(profile,data,body,time){
-    if(typeof body.requestId!=='string'||!/^[A-Za-z0-9_-]{8,80}$/.test(body.requestId))fail(400,'INVALID_REQUEST_ID','全部出售请求编号无效');
-    if(typeof body.quoteHash!=='string'||!/^[a-f0-9]{64}$/.test(body.quoteHash))fail(400,'INVALID_SALE_QUOTE','请重新确认全部出售的库存');
-    if(!ownScene(profile))fail(403,'FARM_SALE_SCENE_REQUIRED','请回到自己的农场出售收获物');
     if(!Number.isSafeInteger(time)||time<0)fail(409,'FARM_SALE_TIME_INVALID','服务器时间无效');
-    const prior=one('SELECT * FROM farm_bulk_sales WHERE account=? AND request_id=?',profile.account,body.requestId);
-    if(prior){
-      if(prior.quote_hash!==body.quoteHash)fail(409,'FARM_SALE_REQUEST_CONFLICT','这个编号已用于另一笔全部出售');
-      return {receiptId:prior.id,saleAll:JSON.parse(prior.detail),replayed:true,message:'已返回上一笔全部出售结果，没有重复出售'};
-    }
+    const prior=lookup(profile,body,true);
+    if(prior)return prior;
     const current=quote(profile,data);
     if(current.quoteHash!==body.quoteHash)fail(409,'FARM_SALE_CHANGED','收获物库存或价格已变化，请重新确认全部出售');
     if(!current.totalQuantity)fail(409,'FARM_SALE_EMPTY','仓库里还没有可出售的收获物');
@@ -77,11 +94,11 @@ export function createFarmSaleStore({db,one,run,crops,rules}){
     if(!Number.isSafeInteger(data.magicCrystals+current.crystals)||data.magicCrystals+current.crystals>rules.maxCrystals)fail(409,'CRYSTAL_CAPACITY','魔法水晶已达到上限');
     const id=randomUUID(),saleAll={id,requestId:body.requestId,quoteHash:body.quoteHash,ownerAccount:profile.account,
       items:current.items,typeCount:current.typeCount,totalQuantity:current.totalQuantity,coins:current.coins,crystals:current.crystals,createdAt:time};
-    for(const item of current.items)data.produce[item.cropId]=0;
+    for(const item of current.items)takeProduce(data,item.cropId,item.quantity,true);
     profile.coins+=current.coins;data.magicCrystals+=current.crystals;
     run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,profile.account,profile.account,'sellAll',current.crystals,JSON.stringify({saleAll}),time);
     run('INSERT INTO farm_bulk_sales VALUES(?,?,?,?,?,?,?,?,?)',id,profile.account,body.requestId,body.quoteHash,current.totalQuantity,current.coins,current.crystals,JSON.stringify(saleAll),time);
     return {receiptId:id,saleAll,replayed:false,message:`全部售出 ${current.typeCount} 种、${current.totalQuantity} 份收获物，获得 ${current.coins} 盒币`};
   }
-  return {quote,sell,checkItem};
+  return {quote,sell,checkItem,check};
 }

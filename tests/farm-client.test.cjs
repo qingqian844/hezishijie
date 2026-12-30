@@ -307,6 +307,134 @@ function ackItem(e,req,farm,coins,extra={}){
   e.ack(req,farm,{requestId,quoteHash,sale:{cropId,quantity,coins},receiptId:'a-real-receipt',replayed:false,
     profile:{...e.profile,coins:e.profile.coins+coins},...extra});
 }
+// 旧档与本次糯米放在同一仓格中，报价说明旧货先出，切换或重查不能改变分摊。
+const riceCatalog={...catalogue,crops:catalogue.crops.concat({
+  id:'22000025',key:'glutinous',name:'糯米',sellPrice:1,level:1,seedPrice:5,growthMs:240000,yield:10,xp:6
+})};
+function quoteRice(quantity=12,legacyQuantity=2,hash='a',other=0){
+  const common={cropId:'22000025',unitPrice:1,legacyPrice:5,legacyQuantity};
+  const produce={'22000025':quantity};
+  if(other)produce['22000002']=other;
+  const result=quoteProduce({...makeFarm(),produce,ricePrice:common},riceCatalog,hash.repeat(64));
+  const quote=result.saleAllQuote;
+  const rice=quote.items.find(i=>i.cropId===common.cropId);
+  if(rice)Object.assign(rice,common,{coins:legacyQuantity*5+(quantity-legacyQuantity)});
+  quote.coins+=legacyQuantity*4;
+  return result;
+}
+test('糯米价签 · 仓格可查价格，单卖先出旧货，跨过旧量后只加一币',async()=>{
+  const e=setup({catalog:riceCatalog});await e.load(quoteRice());e.api.showDrawer('produce');
+  const slot=label(e,'糯米，数量 12');slot.emit('focus');
+  assert.match(slot.querySelector('.farm-market-info').textContent,/出售单价：1盒币/);
+  assert.match(slot.querySelector('.farm-market-info').textContent,/先售旧货 2 份，每份 5 盒币/);
+  slot.click();
+  assert.equal(e.get('.farm-sale-total').textContent,'5');
+  label(e,'增加出售数量').click();assert.equal(e.get('.farm-sale-total').textContent,'10');
+  label(e,'增加出售数量').click();assert.equal(e.get('.farm-sale-total').textContent,'11');
+  assert.match(e.get('.farm-sale-feedback').textContent,/旧 2×5、新 1×1/);
+  label(e,'出售糯米').click();
+  quotedSale(e,e.requests[2],'22000025',3);
+  const sale={cropId:'22000025',quantity:3,coins:11,unitPrice:1,legacyQuantity:2,legacyPrice:5};
+  ackItem(e,e.requests[2],quoteRice(9,0,'b'),11,{sale});await settle();
+  assert.equal(e.get('.farm-sold-coins').textContent,'11');assert.equal(e.profile.coins,3011);
+  label(e,'知道了').click();label(e,'糯米，数量 9').click();
+  label(e,'最大出售数量').click();assert.equal(e.get('.farm-sale-total').textContent,'9');
+});
+test('糯米价签 · 旧份数、单价或总价不吻合，不能拿过时报价单卖或全部出售',async()=>{
+  for(const damage of [f=>f.ricePrice.legacyQuantity=1,f=>delete f.ricePrice,
+    f=>f.saleAllQuote.items[0].legacyQuantity=0,f=>f.saleAllQuote.items[0].legacyPrice=6,
+    f=>f.saleAllQuote.items[0].unitPrice=5,f=>f.saleAllQuote.items[0].coins=12]){
+    const e=setup({catalog:riceCatalog}),farm=quoteRice();
+    damage(farm);await e.load(farm);e.api.showDrawer('produce');
+    assert.equal(label(e,'全部出售').disabled,true);
+    label(e,'糯米，数量 12').click();
+    assert.equal(e.get('.farm-sale-input'),null);assert.equal(e.profile.coins,3000);
+    assert.equal(e.requests.some(r=>r.options?.body?.action==='sell'),false);
+  }
+});
+test('糯米价签 · 单卖回单缺少旧价数量不能入账，重查只用原价原单',async()=>{
+  const e=setup({catalog:riceCatalog});await e.load(quoteRice());e.api.showDrawer('produce');
+  label(e,'糯米，数量 12').click();label(e,'最大出售数量').click();label(e,'出售糯米').click();
+  const orig=e.requests[2],next=quoteRice(3,0,'b');
+  ackItem(e,orig,next,20);await settle();
+  assert.equal(e.profile.coins,3000);assert.equal(e.requests[3].url,'/api/farm');
+  e.ack(e.requests[3],next,{profile:{...e.profile,coins:3020}});await settle();e.api.closeModal();
+  label(e,'核对上笔出售').click();assert.equal(e.get('.farm-sale-total').textContent,'20');
+  label(e,'核对上笔糯米出售').click();const again=e.requests[4];assert.deepEqual(requestBody(again),{...requestBody(orig),checkOnly:true});
+  const sale={quantity:12,coins:20,...quoteRice().ricePrice};
+  ackItem(e,again,next,20,{sale,checkOnly:true,replayed:true,profile:{...e.profile,coins:3020}});await settle();
+  assert.equal(e.profile.coins,3020);assert.equal(e.get('.farm-sold-coins').textContent,'20');
+  assert.equal(e.get('.farm-seed-count').textContent,'3');
+});
+test('糯米价签 · 全部出售逐行列出新旧金额，回执混入另一份旧数量不能确认',async()=>{
+  for(const bad of [true,false]){
+    const e=setup({catalog:riceCatalog}),farm=quoteRice(12,2,'c',3);
+    await e.load(farm);e.api.showDrawer('produce');label(e,'全部出售').click();
+    assert.match(e.get('.farm-sale-coins').textContent,/47 盒币/);
+    assert.match(e.get('.farm-sale-items').textContent,/旧 2×5、新 10×1.*20 盒币/);
+    label(e,'确认全部出售').click();
+    const req=e.requests[2],body=req.options.body;
+    assert.equal(body.action,'sellAll');assert.equal(body.quoteHash,'c'.repeat(64));
+    const saleAll={...farm.saleAllQuote,items:farm.saleAllQuote.items.map(i=>({...i})),
+      id:'rice-bulk',requestId:body.requestId,createdAt:123456};
+    if(bad)saleAll.items.find(i=>i.cropId==='22000025').legacyQuantity++;
+    e.ack(req,quoteRice(0,0,'d'),{receiptId:'rice-bulk',saleAll,replayed:false,profile:{...e.profile,coins:3047}});
+    await settle();assert.equal(e.profile.coins,bad?3000:3047);
+    if(bad)assert.equal(e.requests[3].url,'/api/farm');
+  }
+});
+
+
+test('请求在送达前断线，单卖与整仓核对即使库存完全相同也只查原单，无单回仓后须重新确认',async()=>{
+  for(const all of [true,false]){
+    const e=setup({catalog:riceCatalog}),farm=quoteRice(10,0);
+    await e.load(farm);e.api.showDrawer('produce');
+    const start=()=>{
+      if(all)label(e,'全部出售').click();
+      else{label(e,'糯米，数量 10').click();label(e,'最大出售数量').click();}
+      label(e,all?'确认全部出售':'出售糯米').click();
+    };
+    start();
+    const sent=e.requests[2],initial=requestBody(sent);
+    assert.equal(initial.action,all?'sellAll':'sell');assert.ok(!Object.hasOwn(initial,'checkOnly'));
+    sent.reject(Error('未送达'));await settle();
+    assert.equal(e.requests[3].url,'/api/farm');e.ack(e.requests[3],farm);await settle();
+    e.api.closeModal();e.api.showDrawer('produce');
+    label(e,all?'核对上笔整仓出售':'核对上笔出售').click();
+    const check=label(e,all?'核对上笔全部出售':'核对上笔糯米出售');
+    assert.ok(check&&!check.disabled);check.click();
+    assert.deepEqual(requestBody(e.requests[4]),{...initial,checkOnly:true});
+    e.requests[4].reject(Object.assign(Error('请在自家农场核对'),{code:'FARM_SALE_ROOM',status:403}));await settle();
+    e.ack(e.requests[5],farm);await settle();
+    assert.ok(!check.disabled);check.click();
+    assert.deepEqual(requestBody(e.requests[6]),{...initial,checkOnly:true});
+    e.requests[6].reject(Object.assign(Error('未查到原单，没有重新出售'),{code:'FARM_SALE_NOT_FOUND',status:409}));await settle();
+    assert.equal(e.get('#farmModal'),null);assert.equal(e.requests[7].url,'/api/farm');
+    e.ack(e.requests[7],farm);await settle();
+    assert.equal(e.profile.coins,3000);assert.equal(e.get('.farm-sold-coins'),null);
+    check.emit('click');assert.equal(e.requests.length,8);
+    start();const fresh=requestBody(e.requests[8]);
+    assert.equal(fresh.action,initial.action);assert.notEqual(fresh.requestId,initial.requestId);
+    assert.ok(!Object.hasOwn(fresh,'checkOnly'));
+  }
+});
+
+test('第 2 集 · 六级进度按本级起点计算，保留累计读数，升级、满级和旧资料均有显示',async()=>{
+  for(const [xp,level,start,next,visible] of [[161,6,160,240,1],[167,6,160,240,7],[173,6,160,240,13],
+    [178,6,160,240,18],[240,7,240,360,0],[5200,20,5100,null,5200],[178,6,undefined,240,178]]){
+    const e=setup();
+    await e.load({...makeFarm(),level,xp,levelStartXp:start,nextLevelXp:next});
+    assert.equal(e.get('.farm-xp-value').textContent,String(visible));
+    const bar=e.get('.farm-xp');
+    assert.ok(bar.title.includes('经验 '+xp));
+    if(start&&next){
+      assert.match(bar.getAttribute('aria-label'),new RegExp('本级经验 '+visible+' / '+(next-start)+'，累计经验 '+xp));
+      assert.equal(e.get('.farm-xp-fill').style.width,visible/(next-start)*100+'%');
+    }
+    e.api.close();
+  }
+});
+
 test('single sale limits the largest batch to 99 and confirms the chosen price and stock',async()=>{
   const e=setup(),farm=quoteProduce({...makeFarm(),produce:{'22000002':250}});await e.load(farm);
   e.api.showDrawer('produce');label(e,'草莓，数量 250').click();
@@ -661,8 +789,8 @@ test('an inconsistent item receipt cannot credit the wallet and checking it late
   e.ack(e.requests[3],next,{profile:{...e.profile,coins:3072}});await settle();e.api.closeModal();
   const retry=label(e,'核对上笔出售');assert.equal(retry.disabled,false);retry.click();
   assert.equal(e.get('.farm-sale-input').disabled,true);assert.equal(e.get('.farm-sale-input').value,'8');
-  label(e,'出售草莓').click();const again=e.requests[4];assert.deepEqual(requestBody(again),requestBody(original));
-  ackItem(e,again,next,72,{replayed:true,profile:{...e.profile,coins:3072}});await settle();
+  label(e,'核对上笔草莓出售').click();const again=e.requests[4];assert.deepEqual(requestBody(again),{...requestBody(original),checkOnly:true});
+  ackItem(e,again,next,72,{checkOnly:true,replayed:true,profile:{...e.profile,coins:3072}});await settle();
   assert.equal(e.get('.farm-sold-coins').textContent,'72');assert.equal(e.profile.coins,3072);
   assert.equal(e.get('.farm-seed-count').textContent,'0');assert.equal(label(e,'草莓，数量 0').disabled,true);
   label(e,'知道了').click();assert.equal(label(e,'核对上笔出售'),undefined);

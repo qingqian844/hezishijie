@@ -123,7 +123,11 @@ test('冰淇淋球 · 旧第二页十二格未替换，雪花仍按原价与等�
   // Actual daily plot limits and level gates, no profile edits or substitute produce.
   const rice='22000025',multi='seed-e2-glutinous-multi';
   a.buy(rice,2);a.grow(rice);a.grow(rice);
-  assert.equal(a.read().level,3);
+  // 新植普通糯米各 6 经验。旧株两盆升三级的原路线另在 farm-rice.test.mjs 沿用。
+  assert.equal(a.read().level,2);assert.equal(a.read().xp,15);
+  assert.throws(()=>a.buy(multi),{code:'CROP_LEVEL_REQUIRED'});
+  a.buy(rice,3);for(let i=0;i<3;i++)a.grow(rice);
+  assert.equal(a.read().xp,33);assert.equal(a.read().level,3);
   a.buy(multi,14);for(let i=0;i<14;i++)a.grow(multi);
   assert.notEqual(a.read().sowing.day,firstDay);assert.equal(a.read().level,9);
   a.login();const balance=a.coins();

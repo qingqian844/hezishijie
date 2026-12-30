@@ -226,7 +226,13 @@ test('保留原有二十九单，克拉妈妈收气球草，旺福大叔收三�
     ['panda-guest','22000033'],['panda-guest','22000034']]);
   for(const order of d.orders.slice(2)){
     assert.equal(order.source.unitPriceConfirmedByVideo,false);
-    assert.equal(order.unitPrice,crops.find(c=>c.id===order.cropId).sellPrice+(order.merchantId==='wangfu'?2:1));
+    const warehouse=crops.find(c=>c.id===order.cropId).sellPrice;
+    if(order.cropId==='22000025'){
+      // 两份已有配送合约以旧仓价 5 为基数。仓库改价不能改写专属配送回执。
+      assert.equal(warehouse,1);
+      assert.equal(order.unitPrice,5+(order.merchantId==='wangfu'?2:1));
+      assert.ok(order.unitPrice>warehouse);
+    }else assert.equal(order.unitPrice,warehouse+(order.merchantId==='wangfu'?2:1));
     assert.equal(order.coinsPerBatch,order.batchQuantity*order.unitPrice);
     assert.equal(d.merchants.find(m=>m.id===order.merchantId).source.pageConfirmedByVideo,false);
   }

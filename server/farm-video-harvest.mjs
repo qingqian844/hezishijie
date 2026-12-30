@@ -1,3 +1,5 @@
+import {RICE_ID,RICE_PRICE} from './farm-rice.mjs';
+
 // Only the quoted totals/forecasts and XP below were visible. These are local
 // product keys, not seed SKUs. The old crop list remains available for reading
 // incomplete pre-update saves; no retroactive harvest, clock or wallet edits.
@@ -6,6 +8,7 @@ const sales = new Map([
   ['22000017', [42,84]], ['22000002', [36,72]]
 ]);
 const harvests = new Map([
+  [RICE_ID, [10,6,'episode2 25:05–25:08 / 26:05–26:11']],
   ['22000022', [10,15,'episode1 34:20']],
   ['22000024', [12,18,'episode2 20:52']],
   ['22000021', [2,36,'episode2 21:15']],
@@ -30,8 +33,14 @@ const availableBy = new Map([
 
 export function applyHarvestFootage(row) {
   const sale=sales.get(row.cropId??row.id), harvest=harvests.get(row.id), level=availableBy.get(row.id);
-  if(!sale && !harvest && !level)return row;
+  const rice=(row.cropId??row.id)===RICE_ID;
+  if(!sale && !harvest && !level && !rice)return row;
   const source={...row.source}, item={...row,source};
+  if(rice){
+    // The warehouse tooltip quotes one coin. No sale or confirmation is visible.
+    item.sellPrice=RICE_PRICE;
+    Object.assign(source,{sellPriceConfirmedByVideo:true,sellPriceVideo:'episode2 26:03',saleConfirmedByVideo:false});
+  }
   if(sale){
     const [quantity,coins]=sale;
     item.sellPrice=coins/quantity;

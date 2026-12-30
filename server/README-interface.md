@@ -2621,3 +2621,9 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm` 的 `farm.pollen.videoHouse` 含 `kinds`、`levels`、`maxLevel`、`fastSlot`、`envoySlots`、`capacity`、`overflow` 与 `ticket`，旧 `house` 保留。
 - `POST /api/farm/action` 的 `summonVideoButterfly` 复核本人、站台、蝶种、单价、快照、确认和请求号。`checkVideoButterfly` 按蝶种和原请求号查单。常规版和录像版共用库存与收据，原单辨明成交站和当时余额。
+
+### 两盆糯米与本级经验条（第 771 批）
+
+- `farm.ricePrice` 列出 `cropId`、`unitPrice`、`legacyPrice`、`legacyQuantity`。旧株另带 `riceLegacy`，旧株和新株共用产品编号 `22000025`。不拆分为两种任务物品。
+- `saleAllQuote.items`、`saleAll.items` 的糯米行和单卖 `sale` 保留总数量与实收 `coins`，另列两档单价和旧价成交份数。单卖糯米与批卖均核对原请求号和报价，旧回单按原样查回。
+- `sell` 和 `sellAll` 的核单沿用原请求参数并增加 `checkOnly: true`。仅在本人自家农场读取原单，匹配后返回 `checkOnly: true`、`replayed: true` 以及当前库存。无单返回 `409 FARM_SALE_NOT_FOUND`，无需出售、扣库、增币或计入任务。

@@ -1,5 +1,6 @@
 import {LIFE_RULES,PRINCE_SOFA} from './life-catalog.mjs';
 import {SPIRIT_SPECIES} from './spirit-catalog.mjs';
+import {takeProduce} from './farm-rice.mjs';
 import {ApiError} from './auth.mjs';
 
 // 7k7k 178142 specifies bamboo and sticky rice, with a double portion
@@ -62,7 +63,7 @@ export function createFarmPrince({db,one,run,addSeeds,grantPrinceEgg,princeEggSt
       const n=data.produce[id]??0;
       if(!Number.isSafeInteger(n)||n<quantity)fail('PRINCE_MATERIALS','请先在农场收获足够的糯米和竹材');
     }
-    for(const {id,quantity} of materials)data.produce[id]-=quantity;
+    for(const {id,quantity} of materials)takeProduce(data,id,quantity);
   }
   // 7k7k 178292 specifies one date with the extra gift. Linking that
   // gift to the pumpkin coach in 178164 is a local reconstruction.

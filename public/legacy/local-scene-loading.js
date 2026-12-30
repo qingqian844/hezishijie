@@ -109,7 +109,7 @@
         loadActivity('local-farm-yam.js?v=video-571','createFarmYam','迷路的地瓜',null),
         loadActivity('local-farm-green.js?v=video-588','createFarmGreen','绿色小能手',null),
         loadActivity('local-farm-deer.js?v=video-536','createFarmDeer','麋鹿的心愿',null)
-      ]).then(()=>loadActivity('local-farm.js?v=video-770','BoxFarm','农场','init'));
+      ]).then(()=>loadActivity('local-farm.js?v=video-771','BoxFarm','农场','init'));
       const add=(src,key,title)=>Promise.all([loadActivity(src,key,title,'init'),core]).then(()=>initFarm(root[key]));
       jobs.push(add('local-farm-guide.js?v=video-36','BoxFarmGuide','农场攻略'),
         add('local-farm-delivery.js?v=video-734','BoxFarmDelivery','农场送货'),

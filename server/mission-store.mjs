@@ -1,3 +1,4 @@
+import {addProduce} from './farm-rice.mjs';
 import {verifyMarketQuote} from './garage-expo.mjs';
 import {cabinSeed} from './farm-deer.mjs';
 import {fortuneSeed} from './farm-fortune.mjs';
@@ -255,7 +256,7 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
     if(!one("SELECT name FROM sqlite_master WHERE type='table' AND name='farms'"))fail(503,'MISSION_REWARD_UNAVAILABLE','农场奖励模块尚未就绪，请稍后领取');
     const row=one('SELECT data FROM farms WHERE account=?',profile.account);if(!row)fail(409,'MISSION_FARM_REQUIRED','请先完成农场种植步骤再领取');
     const farm=JSON.parse(row.data),count=farm.produce?.[reward.id]||0;if(!Number.isSafeInteger(count)||count+reward.quantity>9999)fail(409,'PRODUCE_CAPACITY','农产品仓库已满，请先出售');
-    farm.produce??={};farm.produce[reward.id]=count+reward.quantity;run('UPDATE farms SET data=?,updated_at=? WHERE account=?',JSON.stringify(farm),now(),profile.account);
+    farm.produce??={};addProduce(farm,reward.id,reward.quantity);run('UPDATE farms SET data=?,updated_at=? WHERE account=?',JSON.stringify(farm),now(),profile.account);
   }
   function validateBookRead(profile,payload,data){
     const receiptId=key(payload.receiptId),exists=one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='library_read_receipts'");

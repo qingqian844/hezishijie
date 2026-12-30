@@ -1,3 +1,4 @@
+import {takeProduce} from './farm-rice.mjs';
 import {ApiError} from './auth.mjs';
 import {FARM_SEEDS,LIFE_RULES,SEED_RECIPES} from './life-catalog.mjs';
 import {farmRecipeQuotes} from './farm-balance-catalog.mjs';
@@ -90,7 +91,7 @@ export function createSeedCenter({db}){
       if(goods<p.produce)fail('SEED_STUDY_PRODUCE','请先收获清单上的作物。');
       if(data.magicCrystals<p.crystals)fail('CRYSTALS_REQUIRED','研发所需的魔法水晶不足。');
       if(profile.coins<p.coins)fail('INSUFFICIENT_FUNDS','研发所需的盒币不足。');
-      data.produce[p.produceId]=goods-p.produce;
+      takeProduce(data,p.produceId,p.produce);
       data.magicCrystals-=p.crystals;profile.coins-=p.coins;
       const job={id:receiptId,version,startedAt:time,readyAt,exchanged:0};
       if(scoop)data.scoopStudy=job;

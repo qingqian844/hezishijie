@@ -17,9 +17,12 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 async function fixture(t){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'farm-bulk-natural-')),filename=join(directory,'world.sqlite');
-  let number=8960000;const store=createStore({filename,accountNumber:()=>String(++number)}),api=createApi({store,rateLimits:false}),instances=[store];
+  const live=new Map();
+  let number=8960000;const store=createStore({filename,accountNumber:()=>String(++number),
+    getLiveActor:(id,ctx)=>live.get(id)?.sessionId===ctx?.sessionId?live.get(id):null}),api=createApi({store,rateLimits:false}),instances=[store];
   const server=createServer((req,res)=>api(req,res).then(handled=>{if(!handled){res.writeHead(404);res.end();}}));server.listen(0,'127.0.0.1');await once(server,'listening');const origin='http://127.0.0.1:'+server.address().port;
-  const user=name=>{const p=store.createUser({name,passwordHash:'scrypt$isolated-farm-bulk-not-login'}),s=store.createSession(p.account);store.savePosition(p.account,{scene:'farm',x:440,y:440});return {account:p.account,cookie:'box_session='+s.token};};
+  const user=name=>{const p=store.createUser({name,passwordHash:'scrypt$isolated-farm-bulk-not-login'}),s=store.createSession(p.account);store.savePosition(p.account,{scene:'farm',server:1,visitOwner:p.account,x:440,y:440});
+    live.set(p.account,{scene:'farm',server:1,owner:p.account,sessionId:s.sessionId});return {account:p.account,cookie:'box_session='+s.token};};
   const a=user('自然生长全售甲'),b=user('自然生长全售乙');
   async function request(user,path='/api/farm',{method='GET',body,headers={}}={}){
     const reply=await fetch(origin+path,{method,headers:{...(user?{Cookie:user.cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -84,7 +87,12 @@ test('natural HTTP crops, current-client confirmation, atomic rollback and indep
     const e=setup({catalog:lifeCatalog()});e.setProfile(owned.profile);await e.load(owned.farm);e.api.showDrawer('produce');e.get('.farm-bulk-sell').click();
     assert.match(e.get('.farm-sale-summary').textContent,new RegExp(String(q.totalQuantity)));assert.match(e.get('.farm-sale-coins').textContent,new RegExp(String(q.coins)));assert.equal(e.get('.farm-sale-items').children.length,2);e.get('.farm-bulk-cancel').click();assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);assert.deepEqual(x.state(x.a),initial);
     e.get('.farm-bulk-sell').click();const confirm=e.get('.farm-bulk-confirm');confirm.click();confirm.click();const posts=e.requests.filter(r=>r.options?.method==='POST');assert.equal(posts.length,1);assert.deepEqual(Object.keys(posts[0].options.body).sort(),['action','quoteHash','requestId']);assert.equal(posts[0].options.body.quoteHash,q.quoteHash);assert.equal(e.profile.coins,owned.profile.coins);
-    posts[0].reject(Error('isolated delivery lost before submission'));await settle();const reload=e.requests.at(-1);e.ack(reload,owned.farm,{profile:owned.profile});await settle();e.get('.farm-bulk-confirm').click();assert.equal(e.requests.filter(r=>r.options?.method==='POST').at(-1).options.body.requestId,posts[0].options.body.requestId);e.scene('home');assert.equal(e.api.active,false);
+    posts[0].reject(Error('isolated delivery lost before submission'));await settle();const reload=e.requests.at(-1);e.ack(reload,owned.farm,{profile:owned.profile});await settle();e.get('.farm-bulk-confirm').click();const check=e.requests.filter(r=>r.options?.method==='POST').at(-1).options.body;
+    assert.equal(check.requestId,posts[0].options.body.requestId);
+    assert.deepEqual({...check},{...posts[0].options.body,checkOnly:true});
+    const unseen=await x.action(x.a,check);
+    assert.equal(unseen.status,409);assert.equal(unseen.body.code,'FARM_SALE_NOT_FOUND');
+    assert.deepEqual(x.state(x.a),initial);e.scene('home');assert.equal(e.api.active,false);
   });
 
   await t.test('failed receipt or profile persistence rolls back every item, wallet, crystals and receipt',async()=>{
@@ -118,7 +126,9 @@ test('natural HTTP crops, current-client confirmation, atomic rollback and indep
     // The formal client supplied the nonce used by the concurrent real sale.
     // Drop only delivery of that response, then feed unchanged real GET/replay
     // replies through its normal reconciliation and retry paths.
-    submitted.reject(Error('isolated transport lost the committed HTTP response'));await settle();const reload=client.requests.at(-1),fresh=await x.ok(x.a);client.ack(reload,fresh.farm,fresh);await settle();assert.equal(client.profile.coins,actual.body.profile.coins);assert.ok(client.get('.farm-bulk-confirm'));client.get('.farm-bulk-confirm').click();const retry=client.requests.at(-1);assert.equal(retry.options.body.requestId,body.requestId);const matching=await x.action(x.a,retry.options.body);assert.equal(matching.status,200);assert.equal(matching.body.replayed,true);assert.equal(matching.body.receiptId,result.receiptId);client.ack(retry,matching.body.farm,matching.body);await settle();assert.equal(client.profile.coins,actual.body.profile.coins);assert.equal(client.get('.farm-bulk-confirm'),null);assert.equal(client.get('.farm-bulk-sell').disabled,true);assert.deepEqual(x.state(x.a),after);client.scene('home');
+    submitted.reject(Error('isolated transport lost the committed HTTP response'));await settle();const reload=client.requests.at(-1),fresh=await x.ok(x.a);client.ack(reload,fresh.farm,fresh);await settle();assert.equal(client.profile.coins,actual.body.profile.coins);assert.ok(client.get('.farm-bulk-confirm'));client.get('.farm-bulk-confirm').click();const retry=client.requests.at(-1);assert.equal(retry.options.body.requestId,body.requestId);
+    assert.deepEqual({...retry.options.body},{...body,checkOnly:true});
+    const matching=await x.action(x.a,retry.options.body);assert.equal(matching.status,200);assert.equal(matching.body.checkOnly,true);assert.equal(matching.body.replayed,true);assert.equal(matching.body.receiptId,result.receiptId);client.ack(retry,matching.body.farm,matching.body);await settle();assert.equal(client.profile.coins,actual.body.profile.coins);assert.equal(client.get('.farm-bulk-confirm'),null);assert.equal(client.get('.farm-bulk-sell').disabled,true);assert.deepEqual(x.state(x.a),after);client.scene('home');
   });
 
   // Remaining crop is unwatered ordinary cotton: wait its actual three minutes.
