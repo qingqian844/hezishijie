@@ -4,6 +4,7 @@ import {snowModel,researchSnow} from './garage-snow.mjs';
 import {transportOffer} from './garage-transports.mjs';
 import {classicCar} from './garage-models.mjs';
 import {advancePaint,createGarageSprays,SPRAY_FIELDS} from './garage-spray.mjs';
+import {createGarageGuns} from './garage-guns.mjs';
 import {machineView,collectMachine} from './garage-machines.mjs';
 import {stationBook,enterStation,recordStation} from './garage-stations.mjs';
 import {roadItems,collectRoadItem,payRoadItems} from './garage-road.mjs';
@@ -24,7 +25,7 @@ const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const initial=()=>({version:1,cars:[],selectedCarId:null,xp:0,energy:0,wrenches:0,toolboxes:0,eggCrystals:0,equipment:null,training:null,race:null,tutorial:{dialogueIndex:0,claimed:false,trained:false,raced:false,skipped:false},dailyRace:{day:0,count:0}});
 const fields=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'GARAGE_FIELDS','车库请求包含不允许修改的字段');};
 const initialTasks=()=>({version:1,activeId:GARAGE_TASKS[0].id,progress:0,claims:[]});
-export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,newCarClock,friendResearch,pairResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
+export function createGarageStore({talent,readWallet,pay,drawGarageGun,dropMapPiece,season,iceCreamStock,blocked,reserved,isDeploymentDraining,db,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,partRuns=()=>[],friendCharmCase=()=>readCharmCase([]),countGarageRaces=()=>0,isGaragePkBusy=()=>false,isGarageWorkshopBusy=()=>false,newCarClock,friendResearch,pairResearch,getLiveActor,recordSceneStep,sceneStepKey,uuid=randomUUID,random=randomInt}={}){
  db.exec('CREATE TABLE IF NOT EXISTS garage_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;');
  const diamonds=season?.diamonds;
  db.exec(`CREATE TABLE IF NOT EXISTS garage_training_results(
@@ -79,6 +80,8 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  const claim=account=>!!one('SELECT claim FROM claims WHERE account=? AND claim=?',account,'garage-starter');
  const icy=id=>ICE_CREAM_CARS.find(c=>c.id===id);
  const model=id=>classicCar(id)??icy(id)??snowModel(id)??transportOffer(id);
+ const guns=createGarageGuns({db,read,write,readWallet,pay,now,requireIdle,countGarageRaces,
+  supports:car=>[S.car.id,'41000001'].includes(car.id)||!!model(car.id),isDeploymentDraining,drawGarageGun});
  const enrich=({diagramTier,...car})=>({
   // Series and quality are legible at 12:39. Do not derive a power
   // measurement or a medal counter from unrelated racing stats.
@@ -502,6 +505,15 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
   return {replayed:false,car:enrich(car)};
  }
  function garageAction(account,body,context){
+  if(typeof body?.action==='string'&&Object.hasOwn(guns.actions,body.action)){
+   fields(body,['action','server','owner',...guns.actions[body.action]]);
+   return transaction(()=>{
+    const profile=requireProfile(account),data=read(account);
+    expire(data);
+    const order=guns.handle(profile,data,body,atOwnGarage(profile,context));
+    return response(profile,data,order);
+   });
+  }
   const allowed={sprayCar:SPRAY_FIELDS,claimMeetHat:['action','start','rankServer','hat','rank','points','confirmed'],
    claimEvening:['action','day','rankServer','rank','points','confirmed'],
    flowerVisibility:['action','rankServer','start','version','visible'],researchSnow:['action','server','instanceId','fromId','toId','previousTier','requestId','confirmed'],
@@ -691,5 +703,5 @@ export function createGarageStore({talent,readWallet,pay,dropMapPiece,season,ice
  }
  const garageWorkshopBridge=Object.freeze({read,write,view,claimed:claim,requireIdle,friendCharmCase,isGaragePkBusy,
   takeMachine:(data,body,time)=>collectMachine(data,body,time,random,recordProduction)});
- return{grantGarageGift,garageCatalog,getGarage,getGarageRanks,getGarageHeroes,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge,garagePkBridge:Object.freeze({read,write})};
+ return{grantGarageGift,garageCatalog,getGarage,getGarageRanks,getGarageHeroes,garageAction,getGarageCarSnapshot,requireGaragePkIdle,garageWorkshopBridge,garagePkBridge:Object.freeze({read,write,finishGuns:guns.finishPk})};
 }

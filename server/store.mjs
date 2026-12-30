@@ -218,7 +218,7 @@ export function defaultProfile(account, name) {
   return {account,name,revision:0,skin:'lightblue',server:1,scene:'coffee2',x:512,y:400,direction:5,coins:3000,bankCoins:0,
     inventory:{caps:[],transports:[],items:[],furniture:[],photos:[],gems:[],spirits:[]},outfit:{hat:'default'},spirit:null,sound:true};
 }
-export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted,drawDreamFlight,drawSpiritAura,drawGrowthStar,drawCastle} = {}) {
+export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted,drawDreamFlight,drawSpiritAura,drawGrowthStar,drawGarageGun,drawCastle} = {}) {
   if (!filename) throw new TypeError('createStore requires filename');
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), {recursive:true});
   const db = new DatabaseSync(filename, {timeout:5000});
@@ -702,7 +702,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args)});
   let garagePk,garageWorkshop;
-  const {grantGarageGift,...garage}=createGarageStore({talent,dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
+  const {grantGarageGift,...garage}=createGarageStore({talent,drawGarageGun,dropMapPiece,season,iceCreamStock,blocked:social.isSocialBlocked,isDeploymentDraining,
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     reserved:(a,id)=>flea.isFleaReserved(a,'caps',id),db,one,run,transaction,now,requireProfile,persist,getLiveActor,recordSceneStep,sceneStepKey,resolveVisit:social.resolveVisit,partRuns:account=>garagePk?.partRuns(account)??[],friendCharmCase:account=>garagePk?.friendCharmCase(account),countGarageRaces:account=>garagePk?.completedFriendRaces(account)??0,isGaragePkBusy:(account,exceptPkId)=>garagePk?.isGaragePkBusy(account,exceptPkId)||false,isGarageWorkshopBusy:(account,allowShared)=>garageWorkshop?.isGarageWorkshopBusy(account,allowShared)||false,newCarClock:account=>garageWorkshop?.newCarClock(account),friendResearch:(...args)=>garageWorkshop?.friendResearch(...args),pairResearch:(...args)=>garageWorkshop?.pairResearch(...args)});

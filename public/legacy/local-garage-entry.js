@@ -16,14 +16,14 @@
     leaf:['e1ffb3','6bd248','258045',64],orange:['ffe6a8','ff8728','c74409',-20],
     rose:['ffe4f4','ff88ba','bb3168',-81],mint:['c1fff1','34dabe','0e837a',113],
     ocean:['beebff','329cf4','1c549c',165],berry:['ffc9b1','ed3947','ae1231',-51],
-    grape:['f2d9ff','ac6af0','622aa7',223]
+    grape:['f2d9ff','ac6af0','622aa7',223],cocoa:['ffe3b4','a86b4a','60321f',-21]
   };
   const shells=new Map(),apples=new Map();
   function tintClassic(source,colors){
-    const stops=source.match(/<radialGradient id="(?:paint|shell)"[^>]*>[\s\S]*?<\/radialGradient>/)?.[0];
+    const stops=source.match(/<radialGradient id="(?:paint|shell|gelato)"[^>]*>[\s\S]*?<\/radialGradient>/)?.[0];
     if(!stops)return '';
     const list=colors.slice(0,3);
-    if(stops.includes('id="shell"'))list.unshift('fff8ec');
+    if(stops.includes('id="shell"')||stops.match(/stop-color=/g)?.length===4)list.unshift('fff8ec');
     if(stops.match(/stop-color="#[\da-f]{6}"/gi)?.length!==list.length)return '';
     const shell=stops.replace(/stop-color="#[\da-f]{6}"/gi,()=>('stop-color="#'+list.shift()+'"'));
     return 'data:image/svg+xml,'+encodeURIComponent(source.replace(stops,()=>shell));
@@ -54,7 +54,8 @@
     const apple=/^(?:\/legacy\/)?UI\/garage\/native-reference\/apple-car-v1\.png$/.test(path);
     const model=/^\/legacy\/UI\/garage\/classic\/(410000\d{2}|local-cake)-v1\.svg$/.test(path);
     const vehicle=/^\/legacy\/UI\/garage\/transport\/410000(?:5[5-9]|60)-v1\.svg$/.test(path);
-    if(!apple&&!model&&!vehicle)return;
+    const seasonal=/^\/legacy\/UI\/garage\/(?:icecream\/41000(?:099|10[0-3])|snow\/4100004[1-5])-v1\.svg$/.test(path);
+    if(!apple&&!model&&!vehicle&&!seasonal)return;
     const colors=pigments[id];
     // Short fallback during decoding or when a canvas isn't available.
     base.style.filter=id==='gray'?'grayscale(1)':'grayscale(1) sepia(1) saturate(4) hue-rotate('+colors[3]+'deg)';

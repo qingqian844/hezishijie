@@ -201,7 +201,7 @@ test('变色喷枪 · 13 款车身渐变逐款替换 9 色，保留车窗、轮�
   assert.equal(variants.size,9);
  }
  assert.equal(calls.length,13);
- const unknown=d.createElement('img');unknown.src='/legacy/UI/garage/icecream/41000099-v1.svg';unknown.dataset.paint='ocean';
+ const unknown=d.createElement('img');unknown.src='/legacy/UI/garage/icecream/41000104-v1.svg';unknown.dataset.paint='ocean';
  w.BoxGarageEntry.dressCar(unknown);await settle();assert.equal(calls.length,13);assert.equal(unknown.style.filter,undefined);
 });
 test('变色喷枪 · 苹果车同一像素亮度有层次，窗、叶、透明边和原画保留',()=>{

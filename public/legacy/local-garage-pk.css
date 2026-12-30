@@ -50,6 +50,13 @@
    exception to visitor read-only browsing: it opens an invitation chooser. */
 #garageGrowthLayer .garage-car-detail-pk{position:absolute;left:36.3%;top:77.5%;width:23.4%;height:10.3%;padding:0;border:0;background:transparent;box-shadow:none;font:bold 21px 'Microsoft YaHei',sans-serif;color:#344e24;text-shadow:0 1px #d7eca5;cursor:pointer}
 
+#garagePKLayer .garage-pk-gun{
+ position:absolute;left:21px;right:8px;top:-45px;margin:0;padding:6px 4px;
+ font:bold 19px/23px 'Microsoft YaHei',sans-serif;color:#effaff;background:#193957;
+ border:3px solid #68cce1;border-radius:20px;box-shadow:0 3px #0e2135
+}
+#garagePKLayer .garage-pk-gun[data-granted=true]{color:#ffe36b;border-color:#ffcf58}
+#garagePKLayer .garage-pk-gun small{display:block;font:15px/20px 'Microsoft YaHei',sans-serif;color:white}
 #garagePKLayer .garage-pk-paint-note{position:absolute;left:33px;right:20px;top:235px;margin:0;color:#18445b;font:bold 15px/20px 'Microsoft YaHei',sans-serif;text-shadow:0 1px #ffffff88}
 
 /* Keep the two bubbles outside their lanes, clear of the car names. */

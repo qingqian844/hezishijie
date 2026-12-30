@@ -1,3 +1,4 @@
+@import url('canvas/garage-guns/market.css?v=video-784');
 #garageWorkshopLayer{position:absolute;inset:0;z-index:770;background:#001e3b55;color:#143d60;font:16px 'Microsoft YaHei',sans-serif}
 #garageWorkshopLayer .garage-workshop-panel{position:absolute;left:192px;top:48px;width:640px;height:514px;box-sizing:border-box;background:url('UI/garage/car-browser/cars-shell-v1.png') center/100% 100% no-repeat;outline:none}
 #garageWorkshopLayer .garage-workshop-research{top:60px;height:493px;background-image:url('UI/garage/car-browser/detail-shell-v1.png')}
@@ -175,6 +176,8 @@
 #garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab){left:142px}
 #garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab) .garage-market-tab{width:80px;padding-inline:0;font-size:17px}
 #garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab) :is(.garage-trick-tab,.garage-vehicle-tab){width:102px}
+#garageWorkshopLayer .garage-market-tabs:has(.garage-gun-tab){left:114px}
+#garageWorkshopLayer .garage-market-tab.garage-gun-tab{color:#553957;background:linear-gradient(#ffedfa,#e0affa);text-shadow:0 1px white}
 #garageWorkshopLayer .garage-market-tab.garage-trick-tab{color:#743b17;background:linear-gradient(#fff9c3,#ffbc63)}
 #garageWorkshopLayer [data-market-tab=transport] .gtSingle{height:100%;width:100%;object-fit:contain}
 .gtRoster{display:grid;grid-template-rows:32px repeat(5,minmax(0,1fr));gap:8px;background:#15476c;

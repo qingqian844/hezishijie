@@ -1,0 +1,131 @@
+/* Controls are laid out on the garage's 1024 × 630 stage. */
+#garageGunLayer{
+ position:absolute;inset:0;z-index:785;color:#123b59;background:#031d3d80;
+ font:bold 18px/1.35 'Microsoft YaHei','PingFang SC',sans-serif;text-align:center
+}
+#garageGunLayer *{box-sizing:border-box}
+#garageGunLayer>section{
+ position:absolute;left:49px;top:28px;width:926px;height:552px;display:grid;
+ grid-template-rows:84px 390px 64px;outline:none;padding:0 18px;
+ border:7px solid #143552;border-radius:33px;box-shadow:0 8px #091c31,0 21px 38px #02163075,inset 0 0 0 4px #7fdaeb;
+ background:linear-gradient(145deg,#27789b 0,#16557e 47%,#113257 95%)
+}
+#garageGunLayer :is(h2,h3,p){margin:0}
+#garageGunLayer button{
+ position:relative;min-width:0;padding:0;border:0;cursor:pointer;
+ font:inherit;line-height:1.3;color:inherit;white-space:nowrap;
+ touch-action:manipulation;transition:filter .1s,transform .1s
+}
+#garageGunLayer button:disabled{filter:grayscale(.85);cursor:default;opacity:.64}
+#garageGunLayer button:enabled:hover{filter:brightness(1.09)}
+#garageGunLayer button:enabled:active{transform:translateY(2px)}
+#garageGunLayer button:focus-visible{outline:4px solid #ff9c28;outline-offset:2px}
+#garageGunLayer .ggClose{
+ position:absolute;top:0;right:0;width:49px;height:49px;
+ background:linear-gradient(#ffba86,#fb6337 70%);border:4px solid #fff1c6;
+ border-radius:50%;font-size:0;box-shadow:0 4px #a64328
+}
+#garageGunLayer .ggClose:after{content:'×';font:bold 35px/36px Arial,sans-serif;color:#fff;text-shadow:0 2px #9c3e21}
+#garageGunLayer :is(.ggActions,.ggTabs,.ggTop,.ggBottom){display:flex;align-items:center;justify-content:center;gap:12px}
+#garageGunLayer .ggTop{justify-content:space-between;margin:0 34px 0 11px}
+#garageGunLayer .ggTitle{position:relative;padding-left:59px;text-align:left;color:#fff}
+#garageGunLayer .ggTitle:before{
+ content:'';position:absolute;left:5px;top:7px;width:41px;height:39px;
+ background:repeating-conic-gradient(#f9f4db 0% 25%,#1e304e 0% 50%) 50%/20px 20px;
+ border:3px solid #c5eefa;transform:skew(-9deg);border-radius:8px;box-shadow:0 4px #16375b
+}
+#garageGunLayer .ggTitle small{display:block;font-size:14px;letter-spacing:1px;color:#bff5ff}
+#garageGunLayer h2{font-size:29px;line-height:34px;letter-spacing:3px;color:#ffea76;text-shadow:0 3px #99501f}
+#garageGunLayer .ggTab,#garageGunLayer .ggGo,#garageGunLayer .ggPlain,#garageGunLayer .ggArrow{
+ height:48px;min-width:118px;padding:0 14px;border-radius:18px;
+ color:#154265;border:3px solid #17395b;background:linear-gradient(#fff,#a3e3f5);
+ box-shadow:0 3px #103658,inset 0 -4px #7bc4d7,inset 0 3px white;text-shadow:0 1px #fff
+}
+#garageGunLayer .ggTab[aria-pressed=true],#garageGunLayer .ggGo{
+ color:#77350c;background:linear-gradient(#fff5a8,#ffbb3c);box-shadow:0 3px #123759,inset 0 -4px #ed8e2a,inset 0 3px #fffde4
+}
+#garageGunLayer .ggWallet{
+ min-width:136px;color:#ffea77;background:#103758;border-radius:23px;
+ padding:5px 12px;box-shadow:inset 0 3px 5px #04223c,0 2px #4982a2
+}
+#garageGunLayer .ggWallet small{display:block;font-size:14px;color:#b0eaff}
+#garageGunLayer .ggWallet strong{display:block;font-size:20px;line-height:24px}
+#garageGunLayer .ggBody{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+#garageGunLayer .ggBody[data-mode=shop]{grid-template-columns:526px 1fr}
+#garageGunLayer .ggBody[data-mode=stock]{grid-template-columns:395px 1fr}
+#garageGunLayer .ggBody>section{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;min-width:0;
+ padding:14px 13px;border:4px solid #123959;border-radius:24px;
+ background:linear-gradient(#edfdff,#c4e9f0);box-shadow:inset 0 0 0 3px #fff,0 2px #4f99af
+}
+#garageGunLayer .ggBody :is(.ggShow,.ggFit,.ggConfirm){
+ background:radial-gradient(ellipse at 50% 17%,#fffcdf,#fff2bc 74%);box-shadow:inset 0 0 0 3px #fffdf3,0 2px #4f99af
+}
+#garageGunLayer .ggHead{color:#123b60;font-size:23px;line-height:30px;letter-spacing:1px}
+#garageGunLayer .ggCopy{font-size:20px;color:#864219}
+#garageGunLayer .ggNote{font-size:16px;line-height:1.45;font-weight:bold;color:#275771;max-width:100%}
+#garageGunLayer .ggShow{gap:10px}
+#garageGunLayer .ggShow .ggNote{max-width:268px}
+#garageGunLayer .ggConfirm .ggNote,#garageGunLayer .ggVerify .ggNote{max-width:335px;font-size:18px}
+#garageGunLayer .ggStatus{flex:1;color:#d8f3fc;font-size:16px}
+#garageGunLayer .ggStatus[role=alert]{color:#ffed86}
+#garageGunLayer .ggBack{
+ min-width:121px;height:43px;border:2px solid #70d4ea;border-radius:18px;
+ background:#0e365a;color:#efffff;font-size:17px
+}
+#garageGunLayer .ggBottom{padding:0 7px}
+#garageGunLayer .ggRack{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:10px 7px
+}
+#garageGunLayer .ggItem{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ height:110px;border:3px solid #7bb9cc;border-radius:15px;background:#f4feff;
+ box-shadow:0 3px #437f92,inset 0 3px white;font-size:17px;line-height:22px
+}
+#garageGunLayer .ggItem[aria-pressed=true]{
+ border-color:#e47c20;background:#fff8dd;box-shadow:0 3px #a95817,inset 0 0 0 3px #ffda60
+}
+#garageGunLayer .ggItem small{font-size:15px;color:#71511a}
+#garageGunLayer .ggStock .ggNote{font-size:15px;max-width:440px}
+#garageGunLayer .ggBox .ggRack{
+ grid-template-columns:repeat(4,minmax(0,1fr));max-height:193px;
+ overflow-y:auto;scrollbar-width:thin;padding:3px 2px 7px;align-self:stretch
+}
+#garageGunLayer .ggBox .ggItem{height:89px;font-size:16px;line-height:18px}
+#garageGunLayer .ggBox .ggRack[data-size='1']{grid-template-columns:144px;justify-content:center}
+#garageGunLayer .ggBox .ggRack[data-size='1'] .ggItem{height:124px;line-height:20px;font-size:18px}
+#garageGunLayer .ggOdds{background:#0e4e70;border-radius:14px;color:#fff297;padding:9px 10px}
+#garageGunLayer .ggOdds .ggNote{color:#ecfbff;font-size:15px}
+#garageGunLayer .ggArrow{min-width:78px;height:42px;font-size:16px;padding:0 8px}
+#garageGunLayer .ggFit h3{font-size:20px;max-width:225px;letter-spacing:0}
+#garageGunLayer .ggPair{display:flex;justify-content:center;gap:13px}
+#garageGunLayer .ggSide{
+ display:grid;justify-items:center;align-content:center;gap:8px;width:176px;height:181px;
+ background:linear-gradient(#236887,#163b5e);border:3px solid #102e4e;border-radius:20px;
+ box-shadow:inset 0 0 0 3px #4d91ab;color:#fcf5aa;font-size:17px
+}
+#garageGunLayer .ggAuto,#garageGunLayer .ggMystery{
+ position:relative;display:block;width:148px;height:122px;object-fit:contain;
+ filter:drop-shadow(2px 5px 2px #0f213c40)
+}
+#garageGunLayer .ggAuto .garage-painted-base{width:100%;height:100%;object-fit:contain}
+#garageGunLayer .ggAuto .garage-car-charm{position:absolute;width:37%;height:39%;right:7%;top:0;object-fit:contain}
+#garageGunLayer .ggMystery{
+ font:bold 105px/122px Georgia,serif;color:#ffee74;text-shadow:0 4px #ba5227,0 0 18px #fff8896b
+}
+#garageGunLayer .ggConfirm .ggAuto{height:85px;width:104px}
+#garageGunLayer .ggBody .ggWait{grid-column:1/-1}
+/* A small, newly drawn toy spray gun. The canister mirrors the car pigment. */
+#garageGunLayer .ggGun{position:relative;display:block;width:8em;height:5.2em;font-size:21px;transform:rotate(-8deg);filter:drop-shadow(0 .19em 0 #09294533)}
+#garageGunLayer .ggItem .ggGun{font-size:9.4px}
+#garageGunLayer .ggBox .ggItem .ggGun{font-size:7px}
+#garageGunLayer .ggBox .ggRack[data-size='1'] .ggGun{font-size:12px}
+#garageGunLayer .ggGun i{position:absolute;display:block;border:.17em solid #142f4e;background:#e9f6fa;box-shadow:inset .17em .16em #ffffff8c,inset 0 -.19em #04244326}
+#garageGunLayer .ggGun .ggGrip{top:2.9em;left:5.05em;width:1.45em;height:2.1em;border-radius:.25em;transform:skew(-16deg);background:repeating-linear-gradient(#295374 0 .22em,#406588 .22em .4em)}
+#garageGunLayer .ggTrigger{left:4em;top:3em;width:1.35em;height:1.2em;transform:skew(-20deg);border-radius:0 0 0 .7em}
+#garageGunLayer .ggTip{left:2.15em;top:1.94em;width:1.05em;height:1.35em;border-radius:.28em}
+#garageGunLayer .ggGun .ggReservoir{left:4.1em;top:.25em;width:2.65em;height:1.95em;border-radius:.55em .55em .7em .7em;background:var(--tone)}
+#garageGunLayer .ggGun .ggBarrel{left:2.94em;top:1.8em;width:4.35em;height:1.78em;border-radius:.45em .92em .92em .45em;background:var(--tone)}
+#garageGunLayer .ggGun .ggCap{left:4em;top:.04em;width:2.84em;height:.58em;border-radius:.22em}
+#garageGunLayer .ggGun .ggMist{left:.87em;top:2.41em;width:.54em;height:.54em;border:0;border-radius:50%;background:var(--tone);box-shadow:-.63em -.64em 0 -.06em var(--tone),-.52em .72em 0 -.03em var(--tone),.53em .38em 0 -.11em var(--tone)}
+#garageGunLayer .ggGun[data-shade=wild] :is(.ggReservoir,.ggBarrel){background:linear-gradient(110deg,#ffa76c 16%,#ffe663 33%,#5adf96 51%,#45b5ed 68%,#cc83df 82%)}

@@ -1729,7 +1729,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/dream/action'){throttle(`dream:${account}`,{limit:120,windowMs:60000});result=store.dreamAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/garage/action'){
-        if(body?.action==='sprayCar'&&new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','喷枪操作不接受查询参数');
+        if((body?.action==='sprayCar'||typeof body?.action==='string'&&body.action.startsWith('gun'))&&new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','喷枪操作不接受查询参数');
         throttle(`garage:${account}`,{limit:120,windowMs:60000});result=store.garageAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/garage/workshop/action'){throttle(`garage-workshop:${account}`,{limit:120,windowMs:60000});result=store.garageWorkshopAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/flea/action'){throttle(`flea:${account}`,{limit:120,windowMs:60000});result=store.fleaAction(account,body);socialNotify(result.notifyAccounts);delete result.notifyAccounts;}

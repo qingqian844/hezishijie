@@ -309,6 +309,14 @@
     const line=root.BoxGarageEntry.summerRaceLine(r.summer,mine.place===1,r.completedAt);
     if(line)sheet.append(node('p','garage-pk-summer',line));
    }
+   const gun=pk.receipt.gun;
+   if(gun&&typeof gun.won==='boolean'&&Number.isSafeInteger(gun.level)&&Number.isSafeInteger(gun.otherLevel)&&
+      gun.chance===(gun.otherLevel>gun.level?50:25)){
+    const line=node('p','garage-pk-gun',gun.won?'百变喷枪 +1 · 市场 → 喷枪 → 仓库':'这次没有抽到百变喷枪');
+    line.dataset.granted=String(gun.won);
+    line.append(node('small','','车库 LV'+gun.level+' · 对方 LV'+gun.otherLevel+' · 本机机会 '+gun.chance+'%'));
+    sheet.append(line);
+   }
    const prize=pk.receipt.charm?.name;
    sheet.append(node('p','garage-pk-paint-note',prize?'获得'+prize+'！装饰查看涂装和车饰':'回车库点赛车，装饰查看涂装，改装查看零件'));
   }

@@ -581,6 +581,16 @@
    if(live()){transportDesk=null;marketTab='cars';fail(Error('交通工具资料暂未就绪，请重新打开车车商城。'));}
   }
  }
+ async function openGunRack(instanceId,ready,leave,onError){
+  const expected=scope();
+  try{
+   const {openGuns}=await import('./canvas/garage-guns/view.mjs?v=video-784');
+   if(!ready()||!equal(expected,scope())||expected.actor!==expected.owner||expected.scene!=='garage')return;
+   leave();
+   openGuns({root,owner:expected.actor,server:expected.server,instanceId,
+    here:()=>equal(expected,scope()),market:openMarket});
+  }catch(e){if(ready())onError(Error('喷枪仓库未能打开，请稍后重试。'));}
+ }
  function marketTabs(){
   const nav=node('nav','garage-market-tabs');
   nav.setAttribute('aria-label','车车商城');
@@ -597,6 +607,10 @@
    const tab=button('garage-market-tab garage-trick-tab','搞怪系列',()=>openTransport('41000056',true),!!confirmation||exchanging||!marketOpened);
    tab.setAttribute('aria-pressed','false');nav.append(tab);
   }
+  const gen=scopeGeneration,view=viewGeneration;
+  nav.append(button('garage-market-tab garage-gun-tab','喷枪',()=>openGunRack('',
+    ()=>valid(gen,view)&&!writeBusy&&!confirmation&&!exchanging&&marketOpened,close,fail),
+    !!confirmation||exchanging||!marketOpened));
   panel.append(nav);
   if(root.BoxGarageGrowth?.openEquipment)panel.append(button('garage-workshop-devices','设备',()=>{
    if(writeBusy||confirmation||!valid())return;
@@ -1004,5 +1018,5 @@
   await open('market','cars');
   if(mode==='market'&&equal(here,scope())&&valid()&&marketTab==='cars')await openTransport(carId);
  }
- const api={init,openVehicle,openResearch,openMarket,openParkingCards,openMachines,refresh,setOwner,onProfile,close,sceneChanged:close,get visible(){return opened;},get mode(){return mode;},get state(){return data;},get garage(){return garage;}};root.BoxGarageWorkshop=api;
+ const api={init,openVehicle,openResearch,openMarket,openGunRack,openParkingCards,openMachines,refresh,setOwner,onProfile,close,sceneChanged:close,get visible(){return opened;},get mode(){return mode;},get state(){return data;},get garage(){return garage;}};root.BoxGarageWorkshop=api;
 })(window);

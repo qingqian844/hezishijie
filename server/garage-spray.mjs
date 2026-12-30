@@ -35,7 +35,7 @@ export function createGarageSprays(db){
         typeof body.owner!=='string'||!/^[1-9]\d{6}$/.test(body.owner)||
         typeof body.instanceId!=='string'||!body.instanceId.trim()||body.instanceId.length>160||/[\u0000-\u001f\u007f]/.test(body.instanceId)||
         !Number.isSafeInteger(body.server)||body.server<1||!Number.isSafeInteger(body.version)||body.version<0||
-        !ids.has(body.paintId)||!ids.has(body.previousPaintId)||
+        !ids.has(body.paintId)||(!ids.has(body.previousPaintId)&&body.previousPaintId!=='cocoa')||
         typeof body.requestId!=='string'||!orderId.test(body.requestId))
       fail(400,'FIELDS','请重新核对赛车、颜色与喷枪确认单。');
     if(!here||body.owner!==account)fail(409,'ROOM','请回到自己的车库，等场景同步后再查看。');

@@ -1510,8 +1510,8 @@
  // exact car, previous paint and version shown before confirmation.
  const sprayIds=['gray','sun','leaf','orange','rose','mint','ocean','berry','grape'];
  const sprayFields=['action','owner','server','instanceId','paintId','previousPaintId','version','requestId','confirmed'];
- const sprayCode=value=>value===''||sprayIds.includes(value);
- const sprayName=id=>id?catalog?.sprayPaints?.find(p=>p.id===id)?.name||'未知颜色':'原画';
+ const sprayCode=value=>value===''||value==='cocoa'||sprayIds.includes(value);
+ const sprayName=id=>id==='cocoa'?'可可棕':id?catalog?.sprayPaints?.find(p=>p.id===id)?.name||'未知颜色':'原画';
  const sprayVersion=row=>row?.paintVersion===undefined?0:row.paintVersion;
  const sprayOrderId=id=>typeof id==='string'&&/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(id);
  const sprayModel=(row,book=catalog)=>!!row&&(transportRacer(row)||['appleCar','41000001'].includes(row.id)||
@@ -1528,7 +1528,7 @@
   Object.keys(b).length===9&&sprayFields.every(key=>Object.hasOwn(b,key))&&
   Number.isSafeInteger(b.server)&&b.server>0&&sprayOrderId(b.requestId)&&
   typeof b.instanceId==='string'&&b.instanceId.trim()&&b.instanceId.length<=160&&!/[\x00-\x1f\x7f]/.test(b.instanceId)&&
-  Number.isSafeInteger(b.version)&&b.version>=0&&sprayCode(b.paintId)&&sprayCode(b.previousPaintId)&&b.paintId!==b.previousPaintId;
+  Number.isSafeInteger(b.version)&&b.version>=0&&b.paintId!=='cocoa'&&sprayCode(b.paintId)&&sprayCode(b.previousPaintId)&&b.paintId!==b.previousPaintId;
  const sprayBags=new Map();
  const sprayKey=()=> 'box-garage-spray-v1:'+profile.account;
  // Only unresolved user confirmations survive a same-tab reload. No other
@@ -1578,6 +1578,11 @@
      car&&(!sprayModel(car,result.catalog)||old&&old.id!==car.id||!Number.isSafeInteger(version)||version<expected||
       version<sprayVersion(old)||!sprayCode(car.paintId??'')||version===expected&&(car.paintId??'')!==b.paintId))
     throw Error('未能核准这辆车和喷枪回单，请按原单重试。');
+ }
+ async function openFreePaint(id){
+  if(!atOwnGarage()||viewBusy())return;
+  const owner=profile.account,server=profile.server,result=await reload();
+  if(!layer&&result&&result.garage===state&&owner===profile.account&&server===profile.server)openSpray(id,true);
  }
  function openSpray(id,floor=false){
   if(!atOwnGarage()||viewBusy()||!sprayPalette())return;
@@ -1683,6 +1688,10 @@
    }
    note=sprayIdle()?'好友 PK 已完赛 '+count+' 场 · 试色不保存，下一步再确认。':'请先结束训练、比赛或研发并收车。';
    control('恢复原画',()=>{s.choice='';errorText='';render();},!s.choice);
+   if(root.BoxGarageWorkshop?.openGunRack)control('喷枪仓库',()=>{
+    if(sprayDesk===s&&atOwnGarage()&&!viewBusy())
+     root.BoxGarageWorkshop.openGunRack(s.id,()=>sprayDesk===s&&!s.confirm&&atOwnGarage()&&!viewBusy(),close,error);
+   });
    control('下一步',()=>{if(s.choice!==s.before&&sprayIdle()){s.confirm=true;render();panel?.focus();}},
     s.choice===s.before||!sprayIdle());
   }else{
@@ -3585,5 +3594,5 @@
   // reward animations and lap timers when only position or revision changed.
   if(refresh)render();}
  function init(options={}){settings=options;const incoming=options.profile||root.BoxAPI?.getProfile?.()||{};if(profile.account&&incoming.account!==profile.account)onProfile(incoming);else profile=incoming;if(!ready){ready=true;root.addEventListener('pagehide',()=>{writeVersion++;busy=false;close();clearLot();});root.addEventListener('box:profile',e=>onProfile(e.detail?.profile||e.detail));root.addEventListener('box:scenechange',()=>{close();clearLot();});root.addEventListener('box:scenechanged',garageArrival);if(root.BoxScenes?.current==='garage'&&!layer)garageArrival({detail:{id:'garage'}});}return api;}
- const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openNewDiscard,openCars,openGarageFriends,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
+ const api={init,get initialized(){return ready;},dressCar,open,openExchange,openParking,openNewDiscard,openCars,openFreePaint,openGarageFriends,openCarDetails,openGuide,openIntro,openModes,openRaceGuide,openRally,openChallenge,openRaceTutorial,openTasks,openEquipment,setOwner,onProfile,onWorkshopUpdate,sceneChanged:close,close,refresh:reload,get visible(){return!!layer;},get mode(){return mode;},get state(){return state;},get raceDemo(){return raceDemo?{phase:raceDemo.phase,completed:raceDemoDone}:null;}};root.BoxGarageGrowth=api;
 })(window);

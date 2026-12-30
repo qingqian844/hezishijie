@@ -56,6 +56,7 @@ export function createGaragePkStore({talent,garage,db,one,run,transaction,requir
     Object.assign(receipt,settleContest(garage,account,row.challenger,outcome));
    // The private draw is committed atomically with both racers' receipts.
    receipt.charm=drawFriendCharm(friendCharmCase(account));
+   if(garage?.finishGuns)receipt.gun=garage.finishGuns(receipt);
    const meet=heroFlowers(time,receipt.reward);
    if(meet)receipt.heroFlowers=meet;
    const flowers=drawRaceFlowers(time);

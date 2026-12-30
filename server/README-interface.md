@@ -2687,3 +2687,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/raft-duel` 读本站可加入房间或本人场况。席位、船位与就位状态公开，对方锁定的角度和物品只在齐发后显示。
 - `POST /api/raft-duel/action` 使用 `create`、`join`、`ready`、`row`、`aim` 和 `leave`。准备核对 `lineup`，操作核对 `round`，离席核对 `stage`。同一 `requestId` 原样重发返回原单和当前场况。
+
+### 喷枪工坊、十色试喷与百变喷枪（第 784 批）
+
+- `POST /api/garage/action` 新增 `gunOpen`、`gunBuy`、`gunUse`。购买核对单价与余额，使用核对枪号、车辆实例、空闲状态、原色与涂装版本。
+- `gunCheck` 可在新站查看旧单。没有到账的请求可用 `gunClose` 关闭，迟来的原请求不会再扣款或用枪。已经办结时仍返回原单。

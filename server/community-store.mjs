@@ -81,7 +81,7 @@ export function createCommunityStore({db,one,run,transaction,now=Date.now,requir
     const garage=stored?recoverWrenches(JSON.parse(stored.data),now(),stored.updated_at):null;
     const car=Array.isArray(garage?.cars)?garage.cars.find(row=>row?.instanceId&&row.instanceId===garage.selectedCarId):null;
     const model=['41000001','appleCar'].includes(car?.id)?GARAGE_STARTER.car:classicCar(car?.id)??ICE_CREAM_CARS.find(row=>row.id===car?.id)??transportOffer(car?.id);
-    const vehicle=model?{name:model.name,image:model.image,paintId:GARAGE_SPRAY_PAINTS.find(row=>row.id===car.paintId)?.id??null,...(ALL_CHARMS.some(c=>c.id===car.charmId)&&{charmId:car.charmId})}:null;
+    const vehicle=model?{name:model.name,image:model.image,paintId:car.paintId==='cocoa'?'cocoa':GARAGE_SPRAY_PAINTS.find(row=>row.id===car.paintId)?.id??null,...(ALL_CHARMS.some(c=>c.id===car.charmId)&&{charmId:car.charmId})}:null;
     // 0 (还差9小时升级) and 12 (还差1小时升级) are visible in E1.
     // Reuse confirmed connected play from the daily ledger, never client uptime.
     const floor=CITIZEN_LEVEL_XP[c.level-1];
