@@ -631,7 +631,21 @@
       headAnchor:{space:'frame-pixels-before-mirror',source:[198,147],target:[x,y],sheetSource:[627,1071],
         kind:'measured-image-contact',placementAlreadyApplied:true}};
   }
+  // Club colours in config.xml 443–449 use the white headband's native
+  // views. Tint only the hat layer so dark seams and the wearer stay intact.
+  const scarfTones=[[12,3.2,1.43],[75,3.1,1.12],[181,5.9,.97],[209,13.2,.9],[348,3.9,1.06],[310,8.8,.94]]
+    .map(([angle,saturation,light])=>'grayscale(1) brightness(.48) sepia(1) hue-rotate('+angle+'deg) saturate('+saturation+') brightness('+light+')');
+  scarfTones.push('grayscale(1) brightness(.19)');
+  const scarfRGB=[[255,217,36],[69,205,72],[65,142,254],[171,71,242],[255,134,31],[241,41,47],[48,48,48]];
+  function scarfFilter(id){
+    return /^(?:10199|1020[0-5])$/.test(String(id))?scarfTones[Number(id)-10199]:'';
+  }
   function describeHat(id, direction = 0) {
+    const scarfDye=scarfFilter(id);
+    if(scarfDye){
+      const white=describeHat('scarfw',direction);
+      return white?{...white,id:String(id),scarfDye,scarfRGB:scarfRGB[Number(id)-10199].slice()}:null;
+    }
     if(String(id)==='10034')return owlMask(direction);
     if(String(id)==='10269')return hunterHat(direction);
     if(paperHat(id)||Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
@@ -753,7 +767,7 @@
       {...art, src:new URL(art.src, document.baseURI).href} : art;
     fitPhoto(sprite,cfg);
     if(paint==null&&cfg?.attachmentRole==='vehicle'&&(['move','bpAvatar','appearancePortraitAvatar'].includes(sprite.id)||sprite.classList?.contains?.('garage-avatar-copy')))paint=ownPaint(cfg.id);
-    layer.style.filter=cfg?.id==='10273'?purpleTint:cfg?.attachmentRole==='vehicle'?paintFilter(paint):'';
+    layer.style.filter=cfg?.scarfDye||(cfg?.id==='10273'?purpleTint:cfg?.attachmentRole==='vehicle'?paintFilter(paint):'');
     if(cfg?.id==='10273')sprite.dataset.purpleWhistle='1';else delete sprite.dataset.purpleWhistle;
     if(cfg?.attachmentRole){sprite.dataset.attachmentRole=cfg.attachmentRole;layer.dataset.attachmentRole=cfg.attachmentRole;}
     else{delete sprite.dataset.attachmentRole;delete layer.dataset.attachmentRole;}
@@ -815,7 +829,7 @@
       return null;
     }
     const changingHat = cfg.attachmentRole === 'head' && layer.dataset.localHat !== cfg.id &&
-      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10213'||layer.dataset.localHat==='10028'||layer.dataset.localHat==='10035'||paperHat(layer.dataset.localHat)||Object.hasOwn(eventHats,layer.dataset.localHat));
+      (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10213'||layer.dataset.localHat==='10028'||scarfFilter(layer.dataset.localHat)||layer.dataset.localHat==='10035'||paperHat(layer.dataset.localHat)||Object.hasOwn(eventHats,layer.dataset.localHat));
     layer.dataset.localHat = cfg.id;
     Object.assign(layer.style, {width:cfg.width + 'px', height:cfg.height ? cfg.height + 'px' : 'auto',
       marginTop:cfg.top + 'px', marginLeft:cfg.left + 'px', backgroundImage:'none',
@@ -1011,6 +1025,7 @@
           item.rentedUntil=value[3];item.cloak=true;
         }
       }
+      if(kind==='caps'&&scarfFilter(id))item.description='堂员头巾 · 本机按白头巾染色，离堂后仍可戴。';
       if(kind==='caps'&&id==='10318'){
         item.name='小帮工';
         item.description=window.BoxVideoWear?.description?.(id)||'厨房里的小帮工，还要加油啊。';
@@ -1102,7 +1117,7 @@
     const packId = PACK_ALIASES[alias] || alias, pack = PACK_IDS.has(packId) && window.CAP_PACKS?.[packId];
     if (packId==='kucha') return ASSET+'wear/custom/kucha/sw.png';
     if (pack) return ASSET + 'wear/custom/' + packId + '/' + (pack.icon || pack.dirs?.[0]?.f || 's.png');
-    if (row.id==='10028'||row.id==='scarfw') return ASSET+'wear/scarfw.png';
+    if (row.id==='10028'||row.id==='scarfw'||scarfFilter(row.id)) return ASSET+'wear/scarfw.png';
     if (row.kind==='caps'&&paperHat(row.id))return paperPrint(row.id);
     if (Object.hasOwn(eventHats,row.id)) return eventHats[row.id].still||eventHats[row.id].prefix+'0.svg'+(eventHats[row.id].version||'');
     if (row.id==='10080') return 'UI/avatar/10080.svg';
@@ -1171,6 +1186,7 @@
     el.className = className;
     if(cfg?.attachmentRole==='vehicle')el.style.filter=paintFilter(ownPaint(cfg.id));
     if(cfg?.id==='10273')el.style.filter=purpleTint;
+    if(cfg?.scarfDye)el.style.filter=cfg.scarfDye;
     if (src) { el.src = src; el.alt = row.name; }
     if(row.page==='paint')el.dataset.paint=row.id;
     else { el.textContent = row.name.slice(0, 2); el.setAttribute('aria-label', row.name); }
@@ -1527,6 +1543,6 @@
     return api;
   }
 
-  const api = {init, refresh, locateHat, locateItem, locateMedicine, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
+  const api = {init, refresh, locateHat, locateItem, locateMedicine, stockChanged, materialPicture:(id,name)=>makePicture({id,name,kind:'items'},'inventory-icon'), portraitScale, carPreview, vehiclePaint, paintFilter, scarfFilter, describeHat, applyHat, coversBox, motionFor, usesSpring, ready, get category() { return category; }, get page() { return page; }};
   window.BoxInventory = api;
 })();

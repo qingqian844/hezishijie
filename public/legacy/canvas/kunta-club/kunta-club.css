@@ -13,6 +13,27 @@ main{width:802px;height:534px;background:linear-gradient(103deg,#ffe4a7,#fff8d6 
 .chapter button{margin-right:10px;min-width:140px}
 .chapter strong:not(:first-child){border-top:1px dashed #b47c49;margin-top:17px;padding-top:11px}
 #rules{color:#70421b}
+.stamp:has(.scarf-link){gap:5px;padding:6px 14px}
+.stamp:has(.scarf-link) img{height:56px}
+.stamp:has(.scarf-link) button{min-width:176px;min-height:43px;touch-action:manipulation}
+.scarf-link{color:#fff8df;background:linear-gradient(#a7555b,#94323a);border-color:#712329}
+.scarf-rack{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ grid-template-rows:34px repeat(2,minmax(120px,1fr));gap:7px 10px;padding:2px 3px 5px;min-width:0}
+.scarf-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;grid-column:1/-1;
+ padding:0 14px;background:#753835;color:#fff0bd;border-radius:10px;font-size:15px}
+.scarf-heading strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scarf-heading span{flex:none}
+.scarf-tile{display:grid;grid-template-columns:55px minmax(0,1fr);grid-template-rows:1fr auto;align-items:center;
+ background:linear-gradient(120deg,#fffcf1,#ffe9b8);border:2px solid #cd944e;border-radius:14px;
+ padding:6px 10px 9px;gap:4px 9px;box-shadow:0 2px 1px #89471540}
+.scarf-on{border-color:#257460;background:#e4f6d4}
+.scarf-tile img{width:54px;height:46px;object-fit:contain}
+.scarf-tile strong,.scarf-tile small{display:block;white-space:nowrap}
+.scarf-tile small{font-size:14px;color:#7b4619}
+.scarf-tile button{grid-column:1/-1;padding:5px 4px;min-height:43px;border-radius:11px;touch-action:manipulation}
+.scarf-tile button:disabled{opacity:1;color:#765634;background:#efdfc3;border-color:#ba976c;box-shadow:none;filter:none}
+#list:has(.scarf-rack){overscroll-behavior:contain}
+
 .stamp:has(.club-credit-link) img{height:76px}
 .club-credit-link,.club-actions button{min-height:43px;touch-action:manipulation}
 .club-totals,.club-tonic{border-radius:18px;padding:12px 18px;border:2px solid #be8043;min-width:0;

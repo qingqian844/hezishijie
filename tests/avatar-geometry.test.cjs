@@ -134,6 +134,30 @@ test('pagehide/destroy removes listeners, observer, footer and active RAF; re-in
 
 function seat(s){return s.box.querySelector('.native-avatar-wear-layer');}
 function seatImage(s){return seat(s)?.querySelector('image');}
+test('堂员头巾 · 七色跟随实际渲染的原生头巾图层，换回白巾无残色',()=>{
+  const s=sprite(3),f=fixture([s],true),styles=new Set();
+  for(const id of ['10199','10200','10201','10202','10203','10204','10205','scarfw']){
+    const cfg=f.root.BoxInventory.applyHat(s.el,id,0);f.mutate();
+    const img=seatImage(s);
+    assert.equal(seat(s).getAttribute('data-local-hat'),id);
+    const colour=img.getAttribute('filter')||'';
+    const tint=s.box.querySelector('filter');
+    if(id==='scarfw')assert.ok(!tint);
+    else{
+      assert.equal(colour,'url(#'+tint.getAttribute('id')+')');
+      const weights=tint.firstChild.getAttribute('values').split(' ').map(Number);
+      assert.deepEqual([weights[0],weights[6],weights[12]].map(v=>Math.round(v*255)),Array.from(cfg.scarfRGB));
+      assert.equal(weights[18],1);
+    }
+    assert.equal(Boolean(colour),id!=='scarfw');
+    styles.add(tint?.firstChild.getAttribute('values')||'');
+    assert.ok(!s.body.style.filter);
+    s.el.classList.add('walkani');f.mutate();
+    assert.equal(seatImage(s).getAttribute('filter')||'',colour);
+    s.el.classList.remove('walkani');f.mutate();
+  }
+  assert.equal(styles.size,8);
+});
 function matrix(s){return seat(s).getAttribute('transform').match(/[-+]?\d*\.?\d+(?:e[-+]?\d+)?/gi).map(Number);}
 function cloneSprite(s){const el=s.el.cloneNode(true);return {el,box:el.querySelector('.box'),body:el.querySelector('.native-avatar'),bank:el.querySelector('.native-avatar-foot-bank'),hat:el.querySelector('.wearBox'),foot:el.querySelector('.foot')};}
 

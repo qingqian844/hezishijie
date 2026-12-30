@@ -2395,6 +2395,11 @@
     }
     if(rule==='kuntaLessons'||rule==='saga')return leaveLesson(v,target,rule==='saga');
     if(rule==='kuntaClub'){
+      if(/^(?:10199|1020[0-5])$/.test(v)){
+        if(!journeyActor(target,true)||!framePath()?.startsWith('canvas/kunta-club/index.html?')||
+           !window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>Array.isArray(row)&&String(row[0])===v))return;
+        return locatePurchasedHat(v);
+      }
       const war=/^war-([1-9]\d{0,14})$/.exec(v);
       if(war||v==='pack'){
         const actor=journeyActor(target,true);
@@ -3878,7 +3883,7 @@
     if(credit&&scene!=='9'&&!window.BoxAPI.getProfile()?.inventory?.items?.some(row=>
        Array.isArray(row)&&String(row[1])==='12067'&&(row[3]===undefined||Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1000000)))
       return topTrip('9',()=>openKuntaClub('contribution'));
-    stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-717'+(credit?'#contribution':''),'昆塔手册',scene);
+    stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-718'+(credit?'#contribution':''),'昆塔手册',scene);
   }
   const marbleUrl='canvas/marbles/index.html?v=video-211';
   function openMarbles(){

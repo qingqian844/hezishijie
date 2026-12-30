@@ -3,6 +3,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
   let code=['scene-counter.js',app+'/'+(app==='water-mirror'?'journal':app)+'.js'].map(f=>fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas',f),'utf8')).join('\n');
   if(app==='homework'||app==='teachers-day'||app==='help-desk')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/school-notebook.js'),'utf8')+'\n'+code;
   if(app==='kunta-club')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/kunta-club/contribution.js'),'utf8')+'\n'+code;
+  if(app==='kunta-club')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/kunta-club/scarves.js'),'utf8')+'\n'+code;
   if(app==='looking-glass')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/looking-glass/chapters.js'),'utf8')+'\n'+code;
   if(app==='gratitude')code=code.replace("import {printPortrait} from '../moodnote/print.js?v=video-226';","const {printPortrait}=window;");
  if(app==='bulls')code=fs.readFileSync(path.join(__dirname,'../../public/legacy/canvas/bulls/moon.js'),'utf8')+'\n'+code;
@@ -53,7 +54,7 @@ module.exports=function counter(app,scene,hash='',extra={},initial){
       if(listeners&&listeners.delete(fn)&&!listeners.size)delete events[n];
     },postMessage:msg=>messages.push(msg)};
   if(app==='sports'||app==='dream-map'||app==='fortune'||app==='sun-ritual')host.BoxCrystals=extra.BoxCrystals;
-  if(app==='car-paint')host.BoxInventory=extra.BoxInventory;
+  if(app==='car-paint'||app==='kunta-club')host.BoxInventory=extra.BoxInventory;
   if(app==='playhouse')host.BoxGame=extra.BoxGame;
   const document={body:{},getElementById:byId,createElement:t=>new Element(t)};
   const root={parent:host,addEventListener:host.addEventListener,removeEventListener:host.removeEventListener,

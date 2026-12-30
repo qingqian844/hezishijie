@@ -1331,6 +1331,37 @@ test('爱牙日 · 利牙八哥在背包手动佩戴，五张补绘图按八向�
   e.requests[0].resolve(true);await settle();
 });
 
+test('堂员头巾 · 七色复用白巾的八个方向及帽结，数值旧帽定位后只在手动点击时戴上',async()=>{
+  const dyes=new Set();
+  for(const [i,s] of Array.from('黄绿蓝紫橙红黑').entries()){
+    const id=String(10199+i),name=s+'色头巾',caps=[[10028,'白头巾'],[i%2===0?Number(id):id,name,0,'Infinity']];
+    const before=JSON.stringify(caps),e=setup({caps},{hat:'10028'},true);await settle();
+    assert.equal(e.api.locateHat([id]),true);
+    const slot=e.nodes.get('#bpList').children[0],dye=e.api.scarfFilter(id);
+    assert.ok(dye);dyes.add(dye);
+    assert.equal(slot.dataset.inventoryFound,id);
+    assert.equal(slot.children[0].src,'canvas/mall/assets/wear/scarfw.png');
+    assert.equal(slot.children[0].style.filter,dye);
+    const sprite=e.nodes.get('#bpAvatar'),layer=e.context.document.createElement('div');
+    sprite.querySelector=key=>key==='.wearBox'?layer:null;
+    for(let d=0;d<8;d++){
+      const white=e.api.describeHat('10028',d),hat=e.api.applyHat(sprite,id,d);
+      assert.ok(white.seatFit&&white.attachmentRole==='head');
+      const expected=[[255,217,36],[69,205,72],[65,142,254],[171,71,242],[255,134,31],[241,41,47],[48,48,48]];
+      assert.deepEqual({...hat,scarfRGB:Array.from(hat.scarfRGB)},{...white,id,scarfDye:dye,scarfRGB:expected[i]});
+      assert.ok(fs.existsSync(path.join(__dirname,'../public/legacy',hat.src)));
+      assert.equal(layer.style.filter,dye);assert.equal(layer.children[0].src,white.src);
+    }
+    e.api.applyHat(sprite,'scarfw',0);assert.equal(layer.style.filter,'');
+    assert.equal(e.requests.length,0);slot.click();await settle();
+    assert.equal(e.requests.length,1);assert.equal(e.requests[0].id,id);
+    e.requests[0].resolve(true);await settle();
+    assert.equal(JSON.stringify(caps),before);
+    for(const key of ['10028','10198','10206','10200.0','scarfw','constructor','10200 '])assert.equal(e.api.scarfFilter(key),'');
+  }
+  assert.equal(dyes.size,7);
+});
+
 test('攻略团帽 · 五张补绘图覆盖八向，背包与角色共用盒盖锚点',async()=>{
   const unique=new Set();
   for(const id of ['10262']){

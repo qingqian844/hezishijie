@@ -76,6 +76,17 @@
       attr(image,'width',cfg.frame.sheetWidth);attr(image,'height',cfg.frame.sheetHeight);
       view.appendChild(image);
     }
+    // The HTML fallback is hidden on native avatars. WebKit also needs
+    // SVG filter primitives on the mounted image to tint the scarf alone.
+    if(part==='head'&&cfg.scarfRGB){
+      const key=record.key+'-scarf',filter=svg('filter'),matrix=svg('feColorMatrix');
+      const [r,g,b]=cfg.scarfRGB.map(v=>v/255);
+      attr(filter,'id',key);attr(filter,'color-interpolation-filters','sRGB');
+      attr(matrix,'type','matrix');
+      attr(matrix,'values',[r,0,0,0,0, 0,g,0,0,0, 0,0,b,0,0, 0,0,0,1,0].join(' '));
+      filter.appendChild(matrix);record.defs.appendChild(filter);
+      attr(image,'filter','url(#'+key+')');
+    }
     group.appendChild(view);placeArt(group,cfg);
     // An HTML Image used to probe the file is not the SVG image on screen.
     // Until *this* image loads leave the fallback visible and the body intact.

@@ -2355,3 +2355,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 堂战的 `combat.war.myContribution` 返回本人当局结算记录。`GET /api/kunta-club` 的 `club.contribution` 包含本次入堂累计、已用、可用、当日已记及上限、最近堂战和换药回单，换药凭据与入会凭据分开。
 - `POST /api/kunta-club/action` 的 `exchangeTonic` 核对本人、堂、道具、价格、确认、凭据及请求号。原单带 `check:true` 只核对，不补扣。回执和现存道具分开显示。
+
+### 昆塔手册与七色头巾（第 718 批）
+
+- `GET /api/kunta-club` 增加 `club.scarves`，以当次入堂、累计贡献、背包余位、已有头饰、寄售及历史发放记录计算各色状态。白头巾原有入会流程保留。
+- `POST /api/kunta-club/action` 的 `claimScarf` 用堂、物品、本人凭据及请求号确认。原单带 `check:true` 只查历史回执，不能借查询领取。换站重读时以当前背包和佩戴状态为准。

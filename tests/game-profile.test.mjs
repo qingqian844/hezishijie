@@ -201,6 +201,23 @@ async function contributionPage(){
  return {e,scope,frame,p,w,send};
 }
 
+test('堂员变色头巾 · 仅从当前手册定位本人的实物，换号、错站和借用旧窗口均不穿戴',async()=>{
+ for(const late of [false,true]){
+  const {e,w,scope,frame,p,send}=await contributionPage(),seen=[];
+  p.inventory.caps.push([10199,'黄色头巾'],['10206','无关帽子']);
+  e.node('#backpack').click=()=>seen.push('open');
+  w.BoxInventory={locateHat(ids){seen.push(...ids);}};
+  send('10199',{server:6});send('10206');send('10199',{scene:'9'});send('10205');
+  assert.deepEqual(seen,[]);assert.equal(scope.frame(),frame);
+  send('10199');
+  if(late)e.adopt({...p,account:'7880123'});
+  await flush();
+  assert.deepEqual(seen,late?['open']:['open','10199']);
+  send('10199');await flush();assert.equal(e.requests.length,1);
+  assert.equal(p.outfit.hat,'default');
+ }
+});
+
 test('手册换药 · 只让当前窗口转到道场行囊，先确认站台位置，绝不替用道具',async()=>{
  const {e,scope,frame,p,send}=await contributionPage();
  send('pack',{server:5});send('war-8',{account:'7300011'});send('war-NaN');
@@ -961,7 +978,7 @@ test('顶栏 · 无令牌先去山洞，有令牌原地打开；堂、秘籍与�
   const {e,open,click,confirm}=toolbarGame();
   if(has)e.serverProfile.inventory.items.push(['昆塔会令牌','12067','',1]);
   open('tbTower');click('昆塔手册');
-  await confirm(has?'coffee2':'9','kunta-club/index.html?v=video-717');
+  await confirm(has?'coffee2':'9','kunta-club/index.html?v=video-718');
  }
  const k=toolbarGame();k.open('tbTower');k.click('昆塔秘籍');await k.confirm('coffee2','yinwei/index.html?view=lessons');
  for(const [label,to,file] of [
