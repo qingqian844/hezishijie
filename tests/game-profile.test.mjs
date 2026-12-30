@@ -188,6 +188,49 @@ function yinweiScene(e,{ready=false}={}){
   return {frame:()=>e.ctx.document.querySelector('#game2 iframe'),signal:()=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:online-count',{detail:{}})),saved:()=>({...e.serverProfile,scene:'meditationRoom',revision:2})};
 }
 
+async function contributionPage(){
+ const e=setup(),scope=yinweiScene(e,{ready:true}),w=e.ctx,p=scope.saved();
+ p.inventory={...p.inventory,items:[['昆塔会令牌','12067',3]]};e.adopt(p);
+ const visible=w.BoxGame.openKuntaClub('contribution');assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:p});await visible;await flush();
+ const frame=scope.frame();assert.match(frame.src,/^canvas\/kunta-club\/index\.html\?v=video-\d+#contribution$/);
+ frame.setAttribute('src',frame.src);frame.contentWindow={};
+ const send=(destination,patch={})=>w.dispatchEvent(new w.CustomEvent('message',{
+  origin:w.location.origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule:'kuntaClub',destination,
+   target:{account:p.account,server:p.server,scene:p.scene,...patch}}}));
+ return {e,scope,frame,p,w,send};
+}
+
+test('手册换药 · 只让当前窗口转到道场行囊，先确认站台位置，绝不替用道具',async()=>{
+ const {e,scope,frame,p,send}=await contributionPage();
+ send('pack',{server:5});send('war-8',{account:'7300011'});send('war-NaN');
+ assert.equal(scope.frame(),frame);assert.equal(e.requests.length,1);
+ send('pack');assert.equal(e.requests.length,2);assert.equal(e.requests[1].path,'/api/session');
+ e.requests[1].resolve({profile:p});await flush();
+ assert.match(scope.frame().src,/^canvas\/yinwei\/training\.html\?view=pack/);
+ send('war-8');assert.equal(e.requests.length,2);
+});
+
+test('手册换药 · 先到本人所属堂的驻地确认在线位置，再打开堂战，离场或换人不续开',async()=>{
+ for(const state of ['ready','away','changed']){
+  const {p,w,e,send}=await contributionPage(),seen=[];
+  w.BoxTeams={room:null,close(){},ownerForScene(){return this.room?.owner;},
+   async visit(id,current){
+    assert.ok(current());seen.push(id);this.room={scene:'tang',owner:p.account,teamId:id};
+    w.BoxScenes.load('tang');w.BoxOnline.room={...this.room,server:p.server};return true;
+   },
+   openCombat(current){assert.ok(current());seen.push('war');return true;}};
+  w.BoxOnline.ensureSceneProfile=async({isCurrent})=>{
+   assert.ok(isCurrent());e.adopt({...p,scene:'tang',visitTeamId:7,visitOwner:p.account,revision:3});
+   if(state==='away')w.BoxScenes.load('9');
+   if(state==='changed')e.adopt({...p,account:'7123456'});
+  };
+  send('war-7');await flush();
+  assert.deepEqual(seen,state==='ready'?[7,'war']:[7]);
+  assert.equal(e.requests.length,1);
+ }
+});
+
 test('飞船美容器 · 等本人同步，连按只读一次，离船不带回旧窗口',async()=>{
  for(const leave of [false,true]){
   const e=setup(),scope=yinweiScene(e,{ready:true}),tap=()=>e.ctx.onSceneHotspot('shipCarPaint');
@@ -918,7 +961,7 @@ test('顶栏 · 无令牌先去山洞，有令牌原地打开；堂、秘籍与�
   const {e,open,click,confirm}=toolbarGame();
   if(has)e.serverProfile.inventory.items.push(['昆塔会令牌','12067','',1]);
   open('tbTower');click('昆塔手册');
-  await confirm(has?'coffee2':'9','kunta-club/index.html?v=video-200');
+  await confirm(has?'coffee2':'9','kunta-club/index.html?v=video-717');
  }
  const k=toolbarGame();k.open('tbTower');k.click('昆塔秘籍');await k.confirm('coffee2','yinwei/index.html?view=lessons');
  for(const [label,to,file] of [

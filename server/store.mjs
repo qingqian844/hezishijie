@@ -587,7 +587,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     blocked:social.isSocialBlocked,isDeploymentDraining});
   const tigerCat=createTigerCatStore({db,one,run,requireProfile,transaction,now,getLiveActor});
   const kungFu=createKungFuStore({db,one,run,requireProfile,transaction,now,getLiveActor});
-  const kuntaClub=createKuntaClubStore({db,one,run,requireProfile,persist,transaction,getLiveActor,
+  const kuntaClub=createKuntaClubStore({db,one,run,requireProfile,persist,transaction,getLiveActor,now,isDeploymentDraining,
     getGuard:account=>kunta.getPublicKunta(account),isListed:(account,id)=>flea.isFleaPropListed(account,id),
     hatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {springGreeting,springSummary,footballPair,...hatSkills}=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});

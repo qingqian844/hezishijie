@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createClubContribution} from './team-contribution.mjs';
 import {propUnits} from './magic-catalog.mjs';
 
 const fail=(code,message,status=409)=>{throw new ApiError(status,'CLUB_'+code,message);};
@@ -9,11 +10,12 @@ const ticket=(...a)=>createHash('sha256').update(JSON.stringify(a)).digest('hex'
 // The legacy club pass isn't enrollment in the guard lessons or membership
 // of a particular hall. Neither of those records is changed by this desk.
 export function createKuntaClubStore({db,one,run,requireProfile,persist,transaction,getLiveActor,
-  getGuard,isListed,hatReserved}){
+  getGuard,isListed,hatReserved,now=Date.now,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS kunta_club(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     receipt TEXT NOT NULL CHECK(json_valid(receipt))
   ) STRICT;`);
+  const tonic=createClubContribution({db,one,run,now,transaction,isDeploymentDraining,current,view,persist,ticket,fail});
   function current(account,ctx){
     const p=requireProfile(account),q=ctx?.sessionId&&getLiveActor(account,{sessionId:ctx.sessionId});
     if(!q||p.scene!==q.scene||p.server!==q.server||['dada','divingroom'].includes(p.scene)||
@@ -21,19 +23,21 @@ export function createKuntaClubStore({db,one,run,requireProfile,persist,transact
       fail('SCOPE','请在当前场景连线后再打开手册。');
     return p;
   }
-  function view(p){
+  function view(p,ctx,time=now()){
     const {account,scene,server,inventory}=p;
     const member=inventory.items.some(row=>Array.isArray(row)&&String(row[1])==='12067'&&propUnits(row)>0);
     if(!member&&scene!=='9')fail('PASS','请先找昆塔山洞的锦囊入会。');
     const scarf=inventory.caps.some(r=>headbands.includes(String(r[0])));
     const guard=getGuard(account);
     return {account,scene,server,member,scarf,guard:guard?{level:guard.level,lessons:guard.completedLessons}:null,
+      contribution:member?tonic.read(p,ctx,time):null,
       ticket:ticket('kunta-club',account,scene,server,member,scarf)};
   }
   function getKuntaClub(account,ctx){
-    const profile=current(account,ctx);return {profile,club:view(profile)};
+    const profile=current(account,ctx);return {profile,club:view(profile,ctx)};
   }
   function kuntaClubAction(account,body,ctx){
+    if(body?.action==='exchangeTonic')return tonic.exchange(account,body,ctx);
     const {requestId,action,ticket}=body||{};
     if(action!=='join'||Array.isArray(body)||Object.keys(body).length!==3||
       typeof ticket!=='string'||!/^[0-9a-f]{32}$/.test(ticket)||
@@ -43,7 +47,8 @@ export function createKuntaClubStore({db,one,run,requireProfile,persist,transact
       const profile=current(account,ctx);
       if(profile.scene!=='9'||profile.visitOwner||profile.visitTeamId)
         fail('ROOM','请回昆塔山洞找锦囊。');
-      const club=view(profile),last=one('SELECT receipt FROM kunta_club WHERE account=?',account);
+      if(tonic.old(account,requestId))fail('CONFLICT','此编号已用于换药。');
+      const club=view(profile,ctx),last=one('SELECT receipt FROM kunta_club WHERE account=?',account);
       const old=last&&JSON.parse(last.receipt);
       if(old?.requestId===requestId){
         if(old.ticket!==ticket||old.server!==profile.server||!club.member)fail('CONFLICT','请重新查看手册。');
@@ -60,7 +65,7 @@ export function createKuntaClubStore({db,one,run,requireProfile,persist,transact
       const receipt={requestId,action,ticket,server:profile.server,changed:true,addedHat:!club.scarf};
       persist(profile);
       run('INSERT INTO kunta_club VALUES(?,?)',account,JSON.stringify(receipt));
-      return {profile,club:view(profile),receipt,replayed:false};
+      return {profile,club:view(profile,ctx),receipt,replayed:false};
     });
   }
   return {getKuntaClub,kuntaClubAction};

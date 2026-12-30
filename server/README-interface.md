@@ -2350,3 +2350,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用同场 `gift-pair`，以 `op: 'dragon'` 邀请，受邀者手动接受或谢绝。`dragonPick` 仅提交局号与本人手势。房间、站台、帽子和双方状态由服务端核验。
 - 首位提交者收到自己的 `locked`，改手势无效。双手齐备才各自收到 `done`。平局重邀另开局号。退出只通知结束，不留下战果或扣款。
+
+### 堂战贡献与昆塔手册换药（第 717 批）
+
+- 堂战的 `combat.war.myContribution` 返回本人当局结算记录。`GET /api/kunta-club` 的 `club.contribution` 包含本次入堂累计、已用、可用、当日已记及上限、最近堂战和换药回单，换药凭据与入会凭据分开。
+- `POST /api/kunta-club/action` 的 `exchangeTonic` 核对本人、堂、道具、价格、确认、凭据及请求号。原单带 `check:true` 只核对，不补扣。回执和现存道具分开显示。

@@ -40,6 +40,11 @@
 .teams-addon-body button:focus-visible,.teams-addon-body input:focus-visible,.teams-addon-body textarea:focus-visible,.teams-addon-nav button:focus-visible{outline:3px solid #62a7d5;outline-offset:2px}
 .teams-combat{font:13px SimSun,serif;line-height:1.6;color:#62411d;padding:10px 14px;box-sizing:border-box}.teams-combat h4{margin:16px 0 4px;border-bottom:1px solid #bca063}.teams-combat .teams-button{margin:4px 8px 4px 0}.teams-combat-hp{width:240px;height:18px;vertical-align:middle;accent-color:#ad442c}.teams-combat-fighter{display:flex;justify-content:space-between;align-items:center;padding:5px;border-bottom:1px dotted #b59b6f}.teams-war-rival{padding:5px;max-width:250px;background:#fff3cd;border:1px solid #a87d3d;color:#62411d}.teams-combat-replay{background:#fff3cd;padding:8px;margin:10px 0;user-select:text}.teams-combat-replay p{margin:4px;overflow-wrap:anywhere}
 .teams-combat-back{position:absolute;left:16px;top:13px;z-index:2}
+.teams-combat .club-war-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;
+ margin:7px 0;padding:5px 10px;background:#fff1c7;border:1px solid #c69445;border-radius:10px;color:#6c431c}
+.club-war-entry .teams-button{min-height:40px;touch-action:manipulation;white-space:nowrap;flex:none}
+.club-war-entry strong{display:block;color:#295d35;font:700 15px/22px "Microsoft YaHei",sans-serif}
+.club-war-entry small{font:13px/20px "Microsoft YaHei",sans-serif}
 
 /* 第一集 48:04–49:02。右侧卷页，堂等级与堂器等级分开显示。 */
 .teams-badge{padding:0;font-weight:bold!important;color:#35164d;text-shadow:1px 0 #fff1ff,-1px 0 #fff1ff,0 1px #fff1ff,0 -1px #fff1ff,1px 2px #23083f;background:radial-gradient(ellipse,#ec8ecd,#cc46b4 59%,#ac39aa 60%,#722763 88%);box-shadow:inset 0 0 0 3px #ef97ea,inset 0 0 0 5px #97228f,0 1px 1px #925415}

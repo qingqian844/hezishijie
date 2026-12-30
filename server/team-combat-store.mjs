@@ -1,6 +1,7 @@
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
 import {ApiError,requireAccount} from './auth.mjs';
 import {TEAM_COMBAT_RULES as R,teamRelicDefinition,TEAM_RELIC_ART} from './team-combat-catalog.mjs';
+import {createWarContribution} from './team-contribution.mjs';
 import {applyTeamRelic,simulateTeamWar} from './team-combat-engine.mjs';
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);},copy=v=>structuredClone(v),digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v)&&[Object.prototype,null].includes(Object.getPrototypeOf(v));
@@ -27,6 +28,7 @@ export function createTeamCombatStore({db,one,run,transaction,now=Date.now,requi
   DELETE FROM team_combat_relic_equipment WHERE account=OLD.account; DELETE FROM team_combat_locks WHERE account=OLD.account;
   INSERT INTO team_combat_membership_epoch VALUES(OLD.account,1) ON CONFLICT(account) DO UPDATE SET serial=serial+1;
  END;`);
+ const credits=createWarContribution({db,one,run});
  const all=(q,...args)=>db.prepare(q).all(...args),actor=account=>{requireAccount(account);const p=requireProfile(account);if(p?.account!==account)fail(403,'TEAM_COMBAT_ACCOUNT','只能使用本人账号');return p;};
  // Project only settled outcomes, never roster, treasury, report or mere declarations.
  // Reading the receipt instead of maintaining counters also covers old saves and retries.
@@ -71,14 +73,16 @@ export function createTeamCombatStore({db,one,run,transaction,now=Date.now,requi
    const rosters=w.data.rosters.map((r,index)=>r.filter(f=>membership(f.account)?.team_id===ids[index]&&f.membershipEpoch===membershipEpoch(f.account)));const report=simulateTeamWar(rosters,w.data.seed);let amount=0;
    if(report.winner!==null&&rosters.every(r=>r.length)){const loser=1-report.winner,loserGold=ownGrowth(ids[loser]).gold,winnerGold=ownGrowth(ids[report.winner]).gold;amount=Math.min(R.stakeMax,loserGold,R.maxBalance-winnerGold);if(amount){treasury(ids[loser],-amount,time);treasury(ids[report.winner],amount,time);}states[loser].losses++;}
    w.status='completed';w.data.report=report;w.data.outcome={winner:report.winner===null?null:ids[report.winner],gold:amount,reason:report.reason};
-  }w.data.endedAt=time;w.data.outcome.receiptId='team-war:'+w.id;run('INSERT INTO team_combat_war_settlements VALUES(?,?,?,?,?)',w.id,w.data.outcome.receiptId,digest(w.data.report||w.data.outcome),JSON.stringify(w.data.outcome),time);for(let i=0;i<2;i++){states[i].lastWarId=w.id;writeState(ids[i],states[i],time);}warWrite(w,time);run('DELETE FROM team_combat_war_halls WHERE war_id=?',w.id);run('DELETE FROM team_combat_locks WHERE object_id=?',w.id);}
+  }w.data.endedAt=time;w.data.outcome.receiptId='team-war:'+w.id;run('INSERT INTO team_combat_war_settlements VALUES(?,?,?,?,?)',w.id,w.data.outcome.receiptId,digest(w.data.report||w.data.outcome),JSON.stringify(w.data.outcome),time);
+  credits.settle(w,time);
+  for(let i=0;i<2;i++){states[i].lastWarId=w.id;writeState(ids[i],states[i],time);}warWrite(w,time);run('DELETE FROM team_combat_war_halls WHERE war_id=?',w.id);run('DELETE FROM team_combat_locks WHERE object_id=?',w.id);}
  function advance(id,time){const w=activeWar(id);if(w&&![w.attacker,w.defender].every(tid=>one('SELECT 1 FROM teams WHERE id=? AND active=1',tid))){finishWar(w,time,{expired:true});return true;}if(w?.status==='waiting'&&time>=w.data.acceptUntil){finishWar(w,time,{expired:true});return true;}if(w?.status==='registration'&&time>=w.data.signupUntil){finishWar(w,time);return true;}return false;}
  function sweepTeamCombat(){return transaction(()=>{const time=clock(),notify=new Set(),settledWarIds=[];for(const w of all("SELECT id,attacker,defender FROM team_combat_wars WHERE status IN('waiting','registration')"))if(advance(w.attacker,time)){settledWarIds.push(w.id);[...recipients(w.attacker),...recipients(w.defender)].forEach(a=>notify.add(a));}run("DELETE FROM team_combat_locks WHERE kind='boss' AND expires_at<=?",time);return {notifyAccounts:[...notify],settledWarIds};});}
  function admission(context){if(context?.draining===true)fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再进入战斗');}
- function warView(w){if(!w)return null;return {id:w.id,status:w.status,attacker:w.attacker,defender:w.defender,...copy(w.data)};}
+ function warView(w,account){if(!w)return null;return {id:w.id,status:w.status,attacker:w.attacker,defender:w.defender,...copy(w.data),myContribution:credits.read(account,w)};}
  function bossView(id,time){const eventId='team-boss:'+id+':'+day(time),row=one('SELECT data FROM team_combat_bosses WHERE event_id=?',eventId),g=ownGrowth(id),b=row?JSON.parse(row.data):{eventId,day:day(time),maxHp:R.bossBaseHp+g.level*R.bossHpPerLevel,hp:R.bossBaseHp+g.level*R.bossHpPerLevel,level:g.level,participants:{},defeatedAt:null};return {...b,open:hour(time)>=R.bossStartHour&&hour(time)<R.bossEndHour,participants:Object.values(b.participants),itemRulesRecovered:false};}
  function view(account,context={}){const p=actor(account),m=membership(account),time=clock();if(!m)return {profile:p,combat:null,serverTime:time};advance(m.team_id,time);const s=state(m.team_id,time),current=activeWar(m.team_id),last=!current&&s.lastWarId?warRead(s.lastWarId):null;
-  return {profile:p,combat:{team:{id:m.team_id,name:m.name,owner:m.owner},...s,rules:R,rank:getTeamRank(account),relic:relicView(account),war:warView(current||last),boss:bossView(m.team_id,time),rivals:all('SELECT id,name,owner,created_at FROM teams WHERE active=1 AND id<>? ORDER BY id LIMIT 100',m.team_id).map(t=>({id:t.id,name:t.name,level:ownGrowth(t.id).level,newProtection:day(t.created_at)===day(time),truceUntil:state(t.id,time).truceUntil,busy:!!activeWar(t.id)})),busy:isTeamCombatBusy(account)},serverTime:time};}
+  return {profile:p,combat:{team:{id:m.team_id,name:m.name,owner:m.owner},...s,rules:R,rank:getTeamRank(account),relic:relicView(account),war:warView(current||last,account),boss:bossView(m.team_id,time),rivals:all('SELECT id,name,owner,created_at FROM teams WHERE active=1 AND id<>? ORDER BY id LIMIT 100',m.team_id).map(t=>({id:t.id,name:t.name,level:ownGrowth(t.id).level,newProtection:day(t.created_at)===day(time),truceUntil:state(t.id,time).truceUntil,busy:!!activeWar(t.id)})),busy:isTeamCombatBusy(account)},serverTime:time};}
  function getTeamCombat(account,context={}){return transaction(()=>view(account,context));}
  function teamCombatAction(account,body,context={}){
   const extra={equipRelic:['equipped'],declare:['rivalTeamId'],accept:['warId'],join:['warId'],out:['warId','target'],settle:['warId'],truce:[],bossHit:['eventId']};

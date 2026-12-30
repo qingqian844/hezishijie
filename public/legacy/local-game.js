@@ -2395,6 +2395,16 @@
     }
     if(rule==='kuntaLessons'||rule==='saga')return leaveLesson(v,target,rule==='saga');
     if(rule==='kuntaClub'){
+      const war=/^war-([1-9]\d{0,14})$/.exec(v);
+      if(war||v==='pack'){
+        const actor=journeyActor(target,true);
+        if(!actor||!framePath()?.startsWith('canvas/kunta-club/index.html?'))return;
+        closeFrame();stop();
+        const denied=mapPermission(war?'tang':'meditationRoom');
+        if(denied)return modal('昆塔手册',denied);
+        if(war)return clubWar(actor,Number(war[1]));
+        return topTrip('meditationRoom',()=>openYinweiFrame('canvas/yinwei/training.html?view=pack','我的道场 · 行囊','meditationRoom'));
+      }
       const src=framePath();
       if(!src?.startsWith('canvas/kunta-club/index.html?')||
         !['post','teams','bag','guard','dojo','whisper','lessons'].includes(v))return;
@@ -3830,10 +3840,45 @@
   function openClubLessons(){
     stop();return openYinweiFrame(lessonPage+'#club','昆塔秘籍',scene);
   }
-  function openKuntaClub(){
+  // The reader never joins a team, declares war or takes a tonic for the player.
+  async function clubWar(actor,id){
+    const teams=window.BoxTeams,identity=npcIdentityEpoch,epoch=frameEpoch;
+    const mine=()=>{
+      const a=npcSyncIdentity();
+      return !npcPageHidden&&identity===npcIdentityEpoch&&a.account===actor.account&&a.server===actor.server&&!$('#game2 iframe');
+    };
+    const here=()=>mine()&&frameEpoch===epoch&&npcSameContext(actor,npcSyncIdentity());
+    if(!here())return;
+    if(scene!=='tang'||actor.teamId!==id){
+      const moved=await teams?.visit?.(id,here);
+      if(!moved){
+        if(here())modal('堂战','暂时没能进入本堂驻地，请从堂花名册核对堂籍。');
+        return;
+      }
+    }
+    const arrived=frameEpoch,room=()=>mine()&&frameEpoch===arrived&&scene==='tang'&&
+      window.BoxScenes?.current==='tang'&&teams?.room?.teamId===id;
+    if(!room())return;
+    const ready=()=>{
+      const p=window.BoxAPI.getProfile(),live=window.BoxOnline?.room;
+      return room()&&window.BoxOnline?.ready&&live?.scene==='tang'&&live.server===actor.server&&
+        live.teamId===id&&live.owner===teams.room.owner&&p.scene==='tang'&&p.visitTeamId===id&&p.visitOwner===live.owner;
+    };
+    try{
+      await window.BoxOnline?.ensureSceneProfile?.({isCurrent:room});
+      if(!room())return;
+      if(ready()&&await teams.openCombat(ready))return;
+    }catch{}
+    if(room())modal('堂战','驻地尚未连好。请稍后点本堂驻地的「堂战」。');
+  }
+  function openKuntaClub(section){
     const denied=mapPermission('9');
     if(denied)return modal('昆塔手册',denied);
-    stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-200','昆塔手册',scene);
+    const credit=section==='contribution';
+    if(credit&&scene!=='9'&&!window.BoxAPI.getProfile()?.inventory?.items?.some(row=>
+       Array.isArray(row)&&String(row[1])==='12067'&&(row[3]===undefined||Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1000000)))
+      return topTrip('9',()=>openKuntaClub('contribution'));
+    stop();return openYinweiFrame('canvas/kunta-club/index.html?v=video-717'+(credit?'#contribution':''),'昆塔手册',scene);
   }
   const marbleUrl='canvas/marbles/index.html?v=video-211';
   function openMarbles(){

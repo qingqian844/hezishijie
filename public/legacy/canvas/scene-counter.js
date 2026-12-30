@@ -3,7 +3,7 @@
    unconfirmed profile. Render callbacks get a fresh view for every reply. */
 (function(root){
   'use strict';
-  root.BoxCounter=function({path,draw,verify,changes,receiptCheck,onLoad,keepWhileSending=false,watch=p=>p.inventory?.items}){
+  root.BoxCounter=function({path,draw,verify,changes,receiptCheck,onLoad,onReject,keepWhileSending=false,watch=p=>p.inventory?.items}){
     const host=root.parent,start=host!==root&&host.BoxAPI?.getProfile?.();
     const anchor=start&&{account:start.account,server:start.server,scene:start.scene};
     const $=id=>document.getElementById(id),list=$('list'),nav=$('nav'),hint=$('hint');
@@ -83,7 +83,7 @@
         list.replaceChildren();nav.replaceChildren();
       }
       try{
-        onLoad?.();
+        onLoad?.(body);
         const data=await root.BoxAPI.request(path+(body?'/action':''),{
           method:body?'POST':'GET',signal:controller.signal,body,adoptProfile:false
         });
@@ -98,6 +98,7 @@
       }catch(e){
         queued=false;
         if(!relevant())return;
+        onReject?.(e,body);
         note(e.message||'请检查连接。',true);
         awaitingReceipt=!!body&&(!e.status||e.status>=500);
         const lookup=awaitingReceipt&&receiptCheck?.(body);
@@ -114,6 +115,8 @@
       list.replaceChildren();nav.replaceChildren();
       const snapshot=source;
       draw({$,source,body,scene:anchor.scene,list,nav,note,button,el,go,check,send,
+        // Only a panel's designated read-only receipt check may reuse an old key.
+        lookup:b=>{const q=receiptCheck?.(b)?.body;if(q?.check===true&&q.requestId)return load(q);},
         refresh:()=>load(),poll:compare=>poll(snapshot,compare),redisplay:()=>render()});
       if(keep)note(keep);
     }
