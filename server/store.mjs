@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import {replay as replayBuns,FPS as BUN_FPS} from '../public/legacy/canvas/dumplings/bun-round.mjs';
 import {createBankInterest} from './bank-interest.mjs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -227,6 +228,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL) STRICT;
     CREATE INDEX IF NOT EXISTS sessions_account ON sessions(account);
     CREATE TABLE IF NOT EXISTS reward_tickets(token_hash TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,game_id TEXT NOT NULL,started_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,claimed_at INTEGER,score INTEGER,reward INTEGER) STRICT;
+    CREATE TABLE IF NOT EXISTS bun_kitchen(
+      ticket_hash TEXT PRIMARY KEY REFERENCES reward_tickets(token_hash) ON DELETE CASCADE,
+      seed INTEGER NOT NULL
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS reward_account ON reward_tickets(account,claimed_at);
     CREATE TABLE IF NOT EXISTS claims(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,claim TEXT NOT NULL,claimed_at INTEGER NOT NULL,PRIMARY KEY(account,claim)) STRICT;
     CREATE TABLE IF NOT EXISTS saves(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,slot TEXT NOT NULL,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL,PRIMARY KEY(account,slot)) STRICT;`);
@@ -458,6 +463,10 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     return mutate(account,p=>{const from=action==='deposit'?'coins':'bankCoins',to=action==='deposit'?'bankCoins':'coins';if(p[from]<amount)throw new ApiError(409,'INSUFFICIENT_FUNDS','可用余额不足');interestTransfer(p,action,amount);p[from]-=amount;p[to]+=amount;missions.missionHooks.bankAction(p,{action,amount,receiptId:randomUUID()});}).profile;
   }
   function startReward(account,gameId,context) {
+    const native=context?.kitchen===true;
+    if(context?.kitchen!==undefined&&(!native||gameId!=='dumplings')){
+      throw new ApiError(400,'BUN_MODE','请从包一笼的怀旧厨房开局。');
+    }
     if(gameId==='24point')throw new ApiError(403,'SERVER_GAME_REQUIRED','24 点请从咖啡馆牌桌开始。');
     if(gameId==='gomoku')throw new ApiError(403,'SERVER_GAME_REQUIRED','五子棋改由真实棋局自动结算，请重新进入游戏');
     if(typeof gameId!=='string'||!Object.hasOwn(REWARD_RULES,gameId))throw new ApiError(400,'UNSUPPORTED_GAME','这个游戏暂不提供服务器奖励');const rule=REWARD_RULES[gameId];cleanup();
@@ -472,6 +481,11 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       markSagaGame(p,gameId,hashToken(ticket));
       if(gameId==='gotomouth')pandaTrip.begin(p,hashToken(ticket),time,context);
       scores.mark(p,gameId,hashToken(ticket),context,time);
+      if(native){
+        const seed=randomInt(0x100000000);
+        run('INSERT INTO bun_kitchen(ticket_hash,seed) VALUES(?,?)',hashToken(ticket),seed);
+        return {ticket,gameId,seed,minDurationMs:rule.minDurationMs,expiresAt};
+      }
       return {ticket,gameId,minDurationMs:rule.minDurationMs,expiresAt};});
   }
   function claimReward(account,ticket,score,context) {
@@ -480,13 +494,38 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       if(row.game_id==='24point')throw new ApiError(403,'SERVER_GAME_REQUIRED','24 点请从咖啡馆牌桌提交算式。');
       if(row.game_id==='gomoku')throw new ApiError(403,'SERVER_GAME_REQUIRED','五子棋改由真实棋局自动结算，请重新进入游戏');
       if(context?.zumaRun!==undefined)validateZumaRun(row.game_id,context.zumaRun);
+      const moves=context?.bunMoves;
+      if(row.game_id==='dumplings'||moves!==undefined){
+        const game=one('SELECT seed FROM bun_kitchen WHERE ticket_hash=?',row.token_hash);
+        if(game||moves!==undefined){
+          const result=game&&row.game_id==='dumplings'&&replayBuns(game.seed,moves);
+          if(!result||result.score!==score){
+            throw new ApiError(400,'BUN_REPLAY','接包子的过程和分数对不上。');
+          }
+          if((time-row.started_at)*BUN_FPS<result.frames*1000){
+            throw new ApiError(409,'ROUND_TOO_SHORT','这局还没有到结算时间。');
+          }
+        }
+      }
       return settleReward(p,row,score,time,context);
     });
+  }
+  function readBunReward(account,ticket){
+    if(typeof ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(ticket)){
+      throw new ApiError(400,'INVALID_REWARD','请用本次开局单号核对。');
+    }
+    const row=one(`SELECT score,reward,claimed_at FROM reward_tickets
+      JOIN bun_kitchen ON ticket_hash=token_hash
+      WHERE token_hash=? AND account=? AND game_id='dumplings'`,hashToken(ticket),account);
+    if(!row)throw new ApiError(404,'TICKET_NOT_FOUND','没有找到这局接包子。');
+    return row.claimed_at===null?{settled:false}:
+      {settled:true,score:row.score,coins:row.reward,profile:getProfile(account)};
   }
   function settleReward(p,row,score,time,context) {
       const account=p.account;
       const rule=REWARD_RULES[row.game_id];if(!rule)throw new ApiError(400,'UNSUPPORTED_GAME','请从当前场景进入游戏，旧挖矿票据已停用');if(time-row.started_at<rule.minDurationMs)throw new ApiError(409,'ROUND_TOO_SHORT','游戏时间过短，暂不能结算');if(score>rule.maxScore||(rule.allowedScores&&!rule.allowedScores.includes(score)))throw new ApiError(400,'SCORE_LIMIT','成绩超出该游戏允许范围');
       let coins=Math.min(rule.maxCoins,Math[rule.rounding](score/rule.scoreDivisor));
+      if(row.game_id==='dumplings'&&score<2000)coins=Math.min(coins,rule.maxCoins-1);
       const day=Math.floor(time/86400000)*86400000,earned=one('SELECT COALESCE(SUM(reward),0) AS total FROM reward_tickets WHERE account=? AND claimed_at>=?',account,day).total;
       if(earned+(gomoku?.getGomokuDailyReward(account,time)||0)+coins>5000)throw new ApiError(429,'DAILY_REWARD_LIMIT','今天的游戏奖励已达到上限');
       const assembly=row.game_id==='assemble_no7'&&score>=rule.requiredScore?galaxy.consumeGalaxyParts(p,{ticketHash:row.token_hash,time}):null;
@@ -865,5 +904,5 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const doodles=createDoodleGallery({db,transaction,requireProfile,getLiveActor,isDeploymentDraining});
   const artistTalk=createArtistTalk({db,persist,transaction,requireProfile,getLiveActor,now,isDeploymentDraining,
     assertCanSpeak:moderation.assertCanSpeak});
-  return {readSessionValidity,...bankInterest,...newcomer,...kitchen,...ghostParty,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getPuzzle:puzzle.getPuzzle,puzzleAction:puzzle.puzzleAction,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...tuitui,templateAction,...scoreTopics,...coffeeQuiz,...coffeeRally,...oasisHatQuiz,...weekends,...weekendDesk,...weekendParty,...stationBuzz,...scienceWeek,...dragonHats,...guideDesk,...themeDesk,...topicStream,themePayAction,...charts,...themeHonors,...doodles,...artistTalk,...meeting,...juniors,...juniorJune,...teacherTopic,...homework,...recruitment,...maskTopic,...tales,...hotPosts,...dedications,...spiritTopic,...skillTopic,...familyTopic,...autumnTopics,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...summerDesign,...readers,...topic,recordDrawGuessRound,...postal,...postalRelay,...social,...reports,...feedback,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...marbles,...whisper,...beeKing,...cherry,...medals,...memory,...rally,...energy,...rallyMail,...ring,...jurassic,...dragonContest,...auction,getRedFlag:flags.getRedFlag,redFlagAction:flags.redFlagAction,...jumpRope,...aguaJump,...boxRecord,...dreamWar,...duelBlocks,...fatherGift,...blessings,...mariana,...summer,...summerSale,...starRain,...gratitudePackets,...lemonHats,...summerStars,...sports,...sunRitual,...dreamMap,...schoolStories,...beanStory,...trial,...pandaEggs,...winterEggs,...stationTree,...stationBasket,...castle,...cupid,sleepAction:sleep.sleepAction,...envoy,...envoySale,...magicBottle,...colourStory,...caterpillar,...demonSeal,...honeyStory,...otterStory,...dreamMonster,...yardStories,...reporters,getSprint:sprint.getSprint,sprintAction:sprint.sprintAction,...sprint.awards,...sprintFive,...waterMirror,...lightyear,...gratitude,...phantom,...dart,...homeTree,...tigerCat,...kungFu,...ironPalm,...kuntaClub,...festival,...dream,...yard,...garage,...garageNeighbors,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,getOasisFinds:oasis.getOasisFinds,oasisFindAction:oasis.oasisFindAction,...teams,...community,...creativeCup,...theater,...knowledge,...knowledgeBoard,...birth,...craft,...homeVisitors,...roomFair,...homeNotes,...oaths,...parties,...onlineGifts,...stationSweet,...eastSeeds,...magicBeans,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,getScoreboard:scores.get,getDragonTopic:dragonTopic.getDragonTopic,dragonTopicAction:dragonTopic.dragonTopicAction,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
+  return {readSessionValidity,...bankInterest,...newcomer,...kitchen,...ghostParty,...magic,...camera,...knights,...quay,...music,...gomoku,...gomokuRooms,...echoes,getPuzzle:puzzle.getPuzzle,puzzleAction:puzzle.puzzleAction,getRafts:rafts.getRafts,raftAction:rafts.raftAction,...moodBread,...tuitui,templateAction,...scoreTopics,...coffeeQuiz,...coffeeRally,...oasisHatQuiz,...weekends,...weekendDesk,...weekendParty,...stationBuzz,...scienceWeek,...dragonHats,...guideDesk,...themeDesk,...topicStream,themePayAction,...charts,...themeHonors,...doodles,...artistTalk,...meeting,...juniors,...juniorJune,...teacherTopic,...homework,...recruitment,...maskTopic,...tales,...hotPosts,...dedications,...spiritTopic,...skillTopic,...familyTopic,...autumnTopics,...moderation,submitModeratedText,createModeratedUser,...life,farmDeliveryAction,...stationInteractions,...library,...studio,...summerDesign,...readers,...topic,recordDrawGuessRound,...postal,...postalRelay,...social,...reports,...feedback,...driving,getCharge:transport.getCharge,chargeAction:transport.chargeAction,recordDrive:transport.recordDrive,...privateChats,...missions,...spirits,...treasure,...professions,...hatSkills,...point24,...redRun,...marbles,...whisper,...beeKing,...cherry,...medals,...memory,...rally,...energy,...rallyMail,...ring,...jurassic,...dragonContest,...auction,getRedFlag:flags.getRedFlag,redFlagAction:flags.redFlagAction,...jumpRope,...aguaJump,...boxRecord,...dreamWar,...duelBlocks,...fatherGift,...blessings,...mariana,...summer,...summerSale,...starRain,...gratitudePackets,...lemonHats,...summerStars,...sports,...sunRitual,...dreamMap,...schoolStories,...beanStory,...trial,...pandaEggs,...winterEggs,...stationTree,...stationBasket,...castle,...cupid,sleepAction:sleep.sleepAction,...envoy,...envoySale,...magicBottle,...colourStory,...caterpillar,...demonSeal,...honeyStory,...otterStory,...dreamMonster,...yardStories,...reporters,getSprint:sprint.getSprint,sprintAction:sprint.sprintAction,...sprint.awards,...sprintFive,...waterMirror,...lightyear,...gratitude,...phantom,...dart,...homeTree,...tigerCat,...kungFu,...ironPalm,...kuntaClub,...festival,...dream,...yard,...garage,...garageNeighbors,...garagePk,...garageWorkshop,...flea,...mining,...island,...growth,...ball,...arcade,...pearls,getOasis:oasis.getOasis,oasisAction:oasis.oasisAction,getOasisFinds:oasis.getOasisFinds,oasisFindAction:oasis.oasisFindAction,...teams,...community,...creativeCup,...theater,...knowledge,...knowledgeBoard,...birth,...craft,...homeVisitors,...roomFair,...homeNotes,...oaths,...parties,...onlineGifts,...stationSweet,...eastSeeds,...magicBeans,...sceneGifts,...timedEvents,...spiritLearning,...yinweiMissions,...kunta,...alchemy,...antguard,...bhcatch,...worldBattles,...teamCombat,getBoxCrystals:boxCrystals.getBoxCrystals,exchangeBoxCrystals:boxCrystals.exchangeBoxCrystals,galaxyCatalog:galaxy.galaxyCatalog,getGalaxyParts:galaxy.getGalaxyParts,pickGalaxyPart:galaxy.pickGalaxyPart,createUser,findAuth:account=>one('SELECT account,password_hash FROM users WHERE account=?',account)||null,createSession,resolveSession,getSession:req=>resolveSession(req?.headers?.cookie||''),deleteSession,resetPassword,subscribeSessionRevoked(fn){revokedListeners.add(fn);return()=>revokedListeners.delete(fn)},getProfile,updateProfile,chooseStarterSpirit,changeSkin,savePosition,purchase,claimGift,bank,startReward,claimReward,readBunReward,getScoreboard:scores.get,getDragonTopic:dragonTopic.getDragonTopic,dragonTopicAction:dragonTopic.dragonTopicAction,getSave,setSave,close:()=>{revokedListeners.clear();if(db.isOpen){onlineGifts.closeOnlinePresence();teams.closeTeamOnlinePresence?.();db.close();}}};
 }

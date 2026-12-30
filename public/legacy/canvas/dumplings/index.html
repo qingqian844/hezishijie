@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>包一笼的包子铺 · 接包子（怀旧版）</title>
+  <link rel="stylesheet" href="kitchen.css?v=video-779">
+  <script src="/legacy/local-api.js"></script>
+  <script type="module" src="kitchen.mjs?v=video-779"></script>
+</head>
+<body>
+  <main id="kitchen" data-phase="intro" aria-label="包一笼的包子铺">
+    <canvas id="floor" width="1365" height="840" tabindex="0" aria-label="按左右方向键或在地板上拖动托盘接包子，按空格暂停"></canvas>
+    <div id="board">
+      <div id="tally"><span>得分</span> <b id="points">0</b></div>
+      <div id="hearts" aria-label="剩余五颗心"><i>♥</i><i>♥</i><i>♥</i><i>♥</i><i>♥</i></div>
+    </div>
+    <div id="watch">
+      <span id="heat">第 1 档</span>
+      <span id="seconds">80 秒</span>
+      <button id="pause" hidden>暂停</button>
+    </div>
+    <progress id="clock" aria-label="时间剩余" max="1920" value="1920"></progress>
+    <span id="goal" hidden>2000 分可拿满盒币</span>
+    <div id="veil">
+      <section id="card" aria-labelledby="title">
+        <div id="ribbon">包一笼的包子铺</div>
+        <h1 id="title">接包子</h1>
+        <div id="rules">
+          <div class="goods">
+            <div class="bun"><img src="../catchbaozi/images/1.svg" alt="">包子 <b>+100 分</b></div>
+            <div class="tools">
+              <div><img src="../catchbaozi/images/3.svg" alt="">碗</div>
+              <div><img src="../catchbaozi/images/4.svg" alt="">竹束</div>
+              <div><img src="../catchbaozi/images/2.svg" alt="">擀面杖</div>
+              <b>撞到少一颗心</b>
+            </div>
+          </div>
+          <p>按 <kbd>←</kbd> <kbd>→</kbd> 或拖动地板来接。80 秒内越掉越快！</p>
+          <p>时间到，每颗余心加 10 分。2000 分可拿满盒币。</p>
+          <small>怀旧版 · 本机每 20 分约 1 盒币，最多 100 枚。未满 15 秒只练习。</small>
+        </div>
+        <p id="result" hidden></p>
+        <p id="message" role="status">包子正在出笼…</p>
+        <div class="actions">
+          <button id="verify" hidden>核对本局</button>
+          <button id="play" disabled>开始接包子</button>
+          <button id="back" hidden>回包子铺</button>
+        </div>
+      </section>
+    </div>
+    <div id="ready" role="status" hidden></div>
+  </main>
+</body>
+</html>

@@ -137,7 +137,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         json(res,registration?201:200,{profile},{'Set-Cookie':sessionCookie(session.token,{secure:secureCookies})});return true;
       }
       if(path==='/api/logout'&&method==='POST'){store.deleteSession(req.headers.cookie);json(res,200,{ok:true},{'Set-Cookie':sessionCookie('',{secure:secureCookies,clear:true})});return true;}
-      const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/activity':['GET'],'/api/farm/neighbors':['GET','POST'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
+      const routes={'/api/moderation/status':['GET'],'/api/session':['GET'],'/api/profile':['PATCH'],'/api/appearance/color':['POST'],'/api/spirits/starter':['POST'],'/api/station':['POST'],'/api/claims':['POST'],'/api/handbook/map':['POST'],'/api/handbook/practice':['POST'],'/api/quay/rent':['POST'],'/api/shop/purchase':['POST'],'/api/bank':['POST'],'/api/rewards/start':['POST'],'/api/rewards/claim':['POST'],'/api/rewards/bun-receipt':['POST'],'/api/register':['POST'],'/api/login':['POST'],'/api/logout':['POST'],'/api/catalog':['GET'],'/api/life/catalog':['GET'],'/api/life/users':['GET'],'/api/farm':['GET'],'/api/farm/activity':['GET'],'/api/farm/neighbors':['GET','POST'],'/api/farm/action':['POST'],'/api/home':['GET'],'/api/home/action':['POST'],'/api/home/gift':['POST'],'/api/home/inbox':['GET'],'/api/home/inbox/read':['POST']};
       Object.assign(routes,{'/api/yard':['GET'],'/api/yard/hive':['GET'],'/api/yard/action':['POST']});
       Object.assign(routes,{'/api/home/fair/cute':['GET'],'/api/home/fair/cute/action':['POST']});
       Object.assign(routes,{'/api/home/fair':['GET'],'/api/home/fair/action':['POST']});
@@ -1808,8 +1808,13 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         result=store.bankInterestAction(account,body,{sessionId:session.sessionId});
       }
       else if(path==='/api/bank'){only(body,['action','amount']);result={profile:store.bank(account,body.action,body.amount)};}
-      else if(path==='/api/rewards/start'){only(body,['gameId']);throttle(`reward-start:${account}`,{limit:60,windowMs:60000});result=store.startReward(account,body.gameId,{sessionId:session.sessionId});}
-      else if(path==='/api/rewards/claim'){only(body,['ticket','score','zumaRun']);throttle(`reward-claim:${account}`,{limit:60,windowMs:60000});result=store.claimReward(account,body.ticket,body.score,{sessionId:session.sessionId,zumaRun:body.zumaRun});}
+      else if(path==='/api/rewards/start'){only(body,['gameId','kitchen']);throttle(`reward-start:${account}`,{limit:60,windowMs:60000});result=store.startReward(account,body.gameId,{sessionId:session.sessionId,kitchen:body.kitchen});}
+      else if(path==='/api/rewards/bun-receipt'){
+        only(body,['ticket']);
+        throttle(`reward-read:${account}`,{limit:60,windowMs:60000});
+        result=store.readBunReward(account,body.ticket);
+      }
+      else if(path==='/api/rewards/claim'){only(body,['ticket','score','zumaRun','bunMoves']);throttle(`reward-claim:${account}`,{limit:60,windowMs:60000});result=store.claimReward(account,body.ticket,body.score,{sessionId:session.sessionId,zumaRun:body.zumaRun,bunMoves:body.bunMoves});}
       else if(path==='/api/garage/neighbors'){result=store.garageNeighborAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/neighbors'){result=store.farmNeighborAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/action'){throttle(`farm:${account}`,{limit:120,windowMs:60000});result=store.farmAction(account,body,{sessionId:session.sessionId});}

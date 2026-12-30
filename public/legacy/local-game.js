@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxWeekendDesk','BoxWeekendParty','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxBunKitchen','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxWeekendDesk','BoxWeekendParty','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -3887,7 +3887,7 @@
     tetris:['俄罗斯方块','tetris','是否要玩俄罗斯方块？'],
     parkCar:['倒车游戏','park_car','玩倒车游戏，测试一下自己的倒车水平吧。'],
     baozi2:['接包子','catchbaozi','包一笼师傅的包子真美味！一起来帮忙接包子吧！(盒币版)'],
-    dumplings:['接包子（怀旧版）','swf/index.html?game=dumplings','包一笼师傅的包子真美味！一起来帮忙接包子吧！'],
+    dumplings:['接包子（怀旧版）','dumplings/index.html?v=video-779','包一笼师傅的包子真美味！一起来帮忙接包子吧！'],
     capmatching:['盒子连连看','swf/index.html?game=capmatching','盒子连连看！'],
     mailhelper:['邮局小帮手','swf/index.html?game=mailhelper','伊妹妹忙坏了！快来争做邮局小帮手吧！'],
     frogJump2:['蛤蟆跳绳','swf/index.html?game=frogjump','阿瓜好寂寞哦！快陪阿瓜一起跳绳吧！'],

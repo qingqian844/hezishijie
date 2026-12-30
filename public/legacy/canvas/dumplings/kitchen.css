@@ -1,0 +1,54 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;overflow:hidden;margin:0}
+body{color:#613017;font:700 23px/1.35 "PingFang SC","Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none}
+main{position:relative;isolation:isolate;background:#50311b url(../catchbaozi/images/bj.jpg) center/100% 100%;width:1024px;height:630px;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#kitchen[data-phase="intro"] canvas,#kitchen[data-phase="opening"] canvas{visibility:hidden}
+button{font:inherit;color:#64330d;border:3px solid #88430e;border-radius:22px;padding:8px 25px;background:linear-gradient(#fffcbb,#ffd64f 56%,#ffb12d 57%,#ffd850);box-shadow:0 4px #853e14,inset 0 3px #fff9c7;cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 4px #cd691e6b}
+button:focus-visible{outline:4px solid #1683a6;outline-offset:3px}
+button:disabled{cursor:wait;filter:grayscale(.65);opacity:.77}
+#board,#watch,#goal,#clock{position:absolute;pointer-events:none}
+#board{left:0;top:0;width:218px;height:80px;padding:7px 10px 4px 65px;background:linear-gradient(110deg,#ffc964,#fff8c1);border:3px solid #7c390f;border-top:0;border-left:0;border-radius:0 0 26px 0;box-shadow:0 4px #41150852}
+#board::before{content:"";position:absolute;inset:6px auto auto 6px;width:62px;height:67px;background:url(../catchbaozi/images/player.png) center/contain no-repeat}
+#tally{display:flex;align-items:center;justify-content:space-evenly;font-size:20px}
+#points{font:900 29px/1.1 "Arial Rounded MT Bold",Arial,sans-serif;color:#a13a06;text-align:center;min-width:76px;background:#fff;border-radius:16px;box-shadow:inset 0 2px 2px #83421556}
+#hearts{display:flex;justify-content:center;line-height:27px;padding-top:3px}
+#hearts i{color:#ed245f;text-shadow:0 2px #932233;font:26px/1 Arial,sans-serif;width:25px;text-align:center}
+#hearts .empty{color:#926846;text-shadow:0 2px #fff}
+#watch{right:65px;top:13px;display:flex;align-items:center;gap:14px;padding:3px 6px 6px 18px;background:#653016f5;border:3px solid #ffda80;border-radius:32px;color:white;text-shadow:0 2px #703115;font-size:22px;min-height:54px}
+/* 手机全屏的退出按钮位于缩放后的 1024×630 舞台上方。触屏把暂停移出这块区域。 */
+@media (any-pointer:coarse){#watch{right:184px}}
+#pause{pointer-events:auto;font-size:21px;padding:3px 16px;border-width:2px}
+#seconds{color:#ffd55f;font-size:26px;font-variant-numeric:tabular-nums;min-width:76px;text-align:center}
+#clock{bottom:5px;left:1%;width:98%;height:15px;appearance:none;-webkit-appearance:none;border:2px solid #522609;background:#2a190e;border-radius:9px;overflow:hidden}
+#clock::-webkit-progress-bar{background:#2a190e}
+#clock::-webkit-progress-value{background:linear-gradient(#fff594,#fbab28);border-radius:9px}
+#clock::-moz-progress-bar{background:#fbab28}
+#kitchen.last #clock::-webkit-progress-value{background:#ff513e}
+#kitchen.last #seconds{color:#ffbda7}
+#goal{left:13px;top:89px;border-radius:18px;padding:4px 15px;color:#fff0bd;background:#361909dd;font-size:19px}
+#veil,#ready{position:absolute;inset:0;display:grid;place-items:center;background:#35130252}
+#card{position:relative;width:703px;min-height:229px;margin-top:26px;text-align:center;padding:30px 22px 23px;border-radius:34px;background:linear-gradient(#fff7cf,#ffe39f);border:7px solid #a65118;box-shadow:0 0 0 4px #5d2a10,inset 0 0 0 4px #ffbf42,0 11px 0 #55240f,0 22px 32px #17070470}
+#ribbon{position:absolute;top:-31px;left:50%;transform:translateX(-50%) rotate(-2deg);background:linear-gradient(#f55b38,#bd2513);padding:6px 38px;border-radius:10px;color:#fff2be;border:3px solid #972a14;box-shadow:0 2px #ffb03a,inset 0 2px #ff9876;font-size:23px;letter-spacing:3px;white-space:nowrap}
+h1{margin:0 0 10px;letter-spacing:4px;color:#97390c;font-size:46px;line-height:1.16;text-shadow:0 3px #ffbf50,0 6px white}
+.goods{display:flex;justify-content:center;gap:17px;margin:15px auto 12px}
+.bun,.tools{display:grid;border:3px solid #efbe52;border-radius:23px;padding:9px 15px;background:#fffcec;place-items:center;font-size:20px}
+.bun{width:174px;grid-template-columns:1fr 1fr}
+.bun img{width:73px;height:60px}
+.bun b,.tools b{grid-column:1/-1}
+.bun b{font-size:24px;color:#2f7731}
+.tools{width:376px;grid-template-columns:repeat(3,1fr)}
+.tools img{display:block;height:45px;width:94px;object-fit:contain}
+.tools b{font-size:21px;color:#b5311f}
+p{margin:5px auto}
+kbd{font:900 24px/1.1 Arial,sans-serif;background:#fffce5;border:2px solid #d9973e;border-radius:7px;padding:0 6px}
+small{font-size:18px;font-weight:600}
+#message{color:#94340b;font-size:21px;min-height:26px;margin:9px auto 5px}
+.actions{display:flex;gap:16px;justify-content:center;align-items:center;margin-top:8px}
+#play{background:linear-gradient(#e7ff8a,#b9f84e 50%,#89d833 51%,#aded42);font-size:26px;border-color:#547c17;box-shadow:inset 0 3px #faffc9,0 4px #3f6a0c;color:#244a15;padding:8px 40px;border-radius:29px}
+#verify{background:#fff3cf}
+#ready{color:#fff4be;font-size:110px;text-shadow:0 6px #c03e0a,0 12px #77290d;pointer-events:none}
+@media(prefers-reduced-motion:reduce){button:active:not(:disabled){transform:none}}

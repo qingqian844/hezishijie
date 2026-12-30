@@ -196,7 +196,7 @@ test('actual NPC controls trap keyboard focus, isolate movement and close access
 test('existing NPC game routes open normally but stale asynchronous confirmations cannot open a frame', async () => {
   const e = environment(); e.open(); e.control('event1').click();
   assert.equal(e.prompts.length, 1); assert.equal(frame(e), null); e.prompts[0].resolve(true); await flush();
-  assert.equal(frame(e).src, 'canvas/swf/index.html?game=dumplings');
+  assert.equal(frame(e).src, 'canvas/dumplings/index.html?v=video-779');
   const iron = environment(); iron.open('ironGuard', { name: '铁盒卫士', portrait: '/legacy/map/npc/ironGuard.png', text: '已有入口', buttons: [] });
   iron.control('event1').click(); assert.equal(frame(iron).src, 'canvas/yinwei/index.html?view=missions');
   for (const change of [e => e.ctx.BoxGame.closePanels(), e => e.open(), e => e.ctx.BoxGame.show('news'), e => e.ctx.BoxScenes.load('mail'), e => e.adoptReal({ ...e.profile(), account: '2002', revision: 1 })]) {

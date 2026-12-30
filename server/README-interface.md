@@ -2662,3 +2662,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/weekend-party` 读取当期活动与分场进度。`POST /api/weekend-party/answer` 按期次、场次、题序和在场情况核对本次选择。
 - 不同场次分别保存。旧期答卷、此前的两场十二月问答与跨年六场互不覆盖。
+
+### 包一笼的接包子怀旧版（第 779 批）
+
+- `dumplings` 厨房按 24 帧节拍重放 `bunMoves`，核对种子、成绩、结束原因与局票。分数由服务端复算，同票只结算一次。
+- `POST /api/rewards/bun-receipt` 核对本人本局。已入账显示原回单，查询失败不补扣或重发。确认尚未结算后可用原票和相同轨迹重交。
