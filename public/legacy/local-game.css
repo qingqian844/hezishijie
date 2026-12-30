@@ -781,6 +781,10 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #castleBook::after,#castleGate::after{content:"利齿书怪";position:absolute;bottom:1px;left:2px;right:2px;text-align:center;
  color:#fff4bd;background:linear-gradient(#884997,#44316c);border:2px solid #ffd573;box-shadow:0 2px #431b3c;border-radius:17px;font:900 16px/23px "Microsoft YaHei",sans-serif}
 #castleGate::after{content:"幽灵古堡"}
+#mapContainer>#boxRecord{position:absolute;z-index:184;cursor:pointer;filter:drop-shadow(0 3px 2px #44251155);touch-action:manipulation}
+#boxRecord::before{content:"";position:absolute;inset:-9px 0 15px;background:url("canvas/box-record/host.svg?v=video-755") center bottom/contain no-repeat}
+#boxRecord::after{content:"乐翻翻";position:absolute;bottom:0;left:16px;right:16px;border:2px solid #fff9c7;border-radius:14px;text-align:center;color:white;background:#a53c14;font:bold 16px/21px sans-serif}
+#mapContainer>#boxRecord:is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 4px #fff681)}
 #topBar #tbCastle:is(:hover,:focus-visible),#mapContainer>:is(#castleBook,#castleGate):is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 4px #ffe76d)}
 /* 2012-11 island appeal, immediately below the top gift. */
 #topBar #tbRescue{

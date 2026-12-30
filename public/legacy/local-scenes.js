@@ -31,6 +31,7 @@
   for(const [room,rect] of Object.entries(castlePlaces)){
     SCENES[room].ops.push({op:'sign',type:0,rect,id:room==='1'?'castleGate':'castleBook',label:room==='1'?'幽灵古堡':'利齿书怪'});
   }
+  SCENES['2'].ops.push({op:'sign',id:'boxRecord',type:0,label:'乐翻翻',rect:[592,363,112,88]});
   const counters={'3':'lu88West',matou:'lu88Pier',beach:'lu88Beach'};
   function updateMerchant(time){
     const el=get(counters[current]);
@@ -490,7 +491,7 @@
         el.className=(op.type===1||op.type===2?'door':'flag')+(op.type>1?' game-cursor':'');
         const hint=()=>op.floorDial&&el.dataset.towerState?el.getAttribute('aria-label'):op.path?.kind?.startsWith('mos')?'':(counter||op.id==='frogPond')?el.getAttribute('aria-label'):tooltipLabel;
         if(op.towerRect||op.floorDial)towerPiece(el,op);
-        if(op.id==='castleGate'||op.id==='castleBook')Object.assign(el.style,bounds(op.rect));
+        if(op.id==='castleGate'||op.id==='castleBook'||op.id==='boxRecord')Object.assign(el.style,bounds(op.rect));
         if(op.id==='healthEgg'||op.id==='winterSnowman'||op.id==='wisdomEgg'||op.id==='luckyEgg')Object.assign(el.style,bounds(op.rect));
         if(['stationEgg','villageEgg','wetlandEgg'].includes(op.id)){
           Object.assign(el.style,bounds(op.rect));el.classList.add('winter-egg');

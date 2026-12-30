@@ -49,7 +49,9 @@
     score = Number(score); if (!Number.isFinite(score) || score < 0) throw Object.assign(new Error('分数不正确。'),{code:'bad_score'});
     claiming = true; const current = ticket;
     try {
-      const data = await api().request('/api/rewards/claim',{method:'POST',body:{ticket:current.ticket,score:score}});
+      const body={ticket:current.ticket,score};
+      if(current.gameId==='zuma'&&options.zumaRun)body.zumaRun=options.zumaRun;
+      const data = await api().request('/api/rewards/claim',{method:'POST',body});
       accept(data.profile); lastReward = data.reward || {coins:0,items:[]}; ticket=null;
       if (data.taskAdvanced && ['24point','jiaozi','catchbaozi'].includes(current.gameId)) notice('公民任务已更新，打开任务书看看吧！');
       if (options.renew !== false && !rules[current.gameId].entryCost) begin(current.gameId).catch(()=>{});

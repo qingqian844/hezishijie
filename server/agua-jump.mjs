@@ -28,7 +28,7 @@ function receipt(row){
     result:row.action==='finish'?judge(beatsFor(row.seed),JSON.parse(row.offsets)):null};
 }
 
-export function createAguaJump({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining}){
+export function createAguaJump({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,recordJump}){
   db.exec(`CREATE TABLE IF NOT EXISTS agua_jumps(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL,round_id TEXT NOT NULL,action TEXT NOT NULL CHECK(action IN ('start','cancel','finish')),
@@ -96,6 +96,7 @@ export function createAguaJump({db,transaction,requireProfile,now,getLiveActor,i
       const next=view(account,ctx,time);
       if(next.jump.last?.requestId!==requestId||next.jump.version!==version+1||
         action==='finish'&&next.jump.last.result?.score!==score)fail('WRITE','跳绳结果不一致，请核对。');
+      recordJump?.(next.jump.last,ctx);
       return {...next,replayed:false,receipt:next.jump.last};
     });
   }

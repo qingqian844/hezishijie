@@ -9,7 +9,7 @@ const rooms={
 
 // 俄罗斯方块和人工降雨仅使用同场开局和结算校验，不加入七项排行榜。
 const venues={...rooms,tetris:'gamehall',rainmaking:'7'};
-export function createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint,dragon}){
+export function createScoreboardStore({db,requireProfile,getLiveActor,flags,sprint,dragon,recordScores}){
   db.exec(`CREATE TABLE IF NOT EXISTS score_starts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     game TEXT NOT NULL, round TEXT NOT NULL, server INTEGER NOT NULL,
@@ -59,6 +59,7 @@ export function createScoreboardStore({db,requireProfile,getLiveActor,flags,spri
     flags?.mark(p.account,game,round);
     sprint?.mark(p,game,round);
     dragon?.mark(p,game,round,ctx,time);
+    if(game==='zuma')recordScores?.mark(p,round,ctx);
   }
   function settle(p,game,round,score,time,ctx){
     if(!Object.hasOwn(venues,game))return;
@@ -68,13 +69,16 @@ export function createScoreboardStore({db,requireProfile,getLiveActor,flags,spri
       flags?.settle(p.account,game,round);
       sprint?.settle(p,game,round,score,time);
       dragon?.settle(p,game,round,score,time,ctx);
+      if(game==='zuma')recordScores?.settle(p,round,score,time,ctx);
     }else if(start){
       flags?.discard(p.account,game,round);
       dragon?.discard(p.account,game,round);
+      if(game==='zuma')recordScores?.discard(p.account);
     }
   }
   function depart(p,saved){
     if(saved&&(p.server!==saved.server||p.scene!==saved.scene||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)){
+      recordScores?.discard(p.account);
       if(forget.run(p.account).changes){
         flags?.depart(p.account);
         dragon?.depart(p.account);

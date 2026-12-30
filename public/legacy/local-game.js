@@ -1153,6 +1153,23 @@
         return locatePurchasedHat(v);
       return;
     }
+    if(rule==='boxRecord'){
+      const src=framePath();
+      if(!journeyActor(target))return;
+      if(v==='board'){
+        const jump=scene==='7'&&src==='canvas/agua-jump/index.html?v=video-754';
+        const zuma=scene==='pyramid'&&src==='canvas/zuma/index.html';
+        if(!jump&&!zuma)return;
+        closeFrame();stop();return topTrip('2',openBoxRecord);
+      }
+      if(src!==boxRecordUrl||scene!=='2')return;
+      if(v==='jump'){closeFrame();stop();return topTrip('7',openAguaJump);}
+      if(v==='zuma'){
+        closeFrame();stop();
+        return topTrip('pyramid',()=>openYinweiFrame('canvas/zuma/index.html','赛特的魔球','pyramid'));
+      }
+      return;
+    }
     if(rule==='ghostCastle'){
       const from=framePath();
       if(!journeyActor(target)||![castleUrl,castleBookUrl,clockPage].includes(from))return;
@@ -4166,6 +4183,10 @@
     if(!['book','mayor','louis','spinach'].includes(entry))return;
     stop();return openYinweiFrame('canvas/crater/index.html?v=video-490#'+entry,'远方的问候 · 巨坑之谜',scene);
   }
+  const boxRecordUrl='canvas/box-record/index.html?v=video-755';
+  function openBoxRecord(){
+    stop();return openYinweiFrame(boxRecordUrl,'乐翻翻 · 盒子吉尼斯','2');
+  }
   function openAguaJump(){
     stop();return openYinweiFrame('canvas/agua-jump/index.html?v=video-754','阿瓜 · 蛤蟆跳绳','7');
   }
@@ -4254,6 +4275,7 @@
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
+    if(id==='boxRecord'&&scene==='2')return openBoxRecord();
     if(id==='castleGate'&&scene==='1')return openGhostCastle();
     if(id==='castleBook')return openGhostCastle(true);
     if(id==='eastCampus'&&scene==='4')return openCampus();

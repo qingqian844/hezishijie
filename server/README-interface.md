@@ -2541,3 +2541,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/agua-jump` 返回本人的在场信息、票据、开局时间、节拍和最好成绩。`POST /api/agua-jump/action` 接受 `start`、`cancel`、`finish` 和 `check`。
 - `finish` 核对开局站台、时长与 `roundId`，用 `beats.mjs` 重新判定 `offsets`。查询原单只返回已成功的操作。
+
+### 乐翻翻的盒子吉尼斯（第 755 批）
+
+- `GET /api/box-record` 给出 `record.step`、`goals`、`progress`、`series`、`openThrough` 和操作记录。`POST /api/box-record/action` 接受 `enroll` 和 `check`。
+- 湿地成绩在跳绳结算时更新。魔球用 `zumaRun.runId` 关联每关的有效分数，逐关核对同站同局和原始游戏票据。

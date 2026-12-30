@@ -469,6 +469,11 @@
         "id": "parkDuty",
         "type": 0,
         "label": "轮值板"
+      },
+      {
+        "id": "boxRecord",
+        "type": 0,
+        "label": "乐翻翻"
       }
     ],
     "doors": [

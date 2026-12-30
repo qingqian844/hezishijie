@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>乐翻翻 · 盒子吉尼斯</title>
+  <link rel="stylesheet" href="record.css?v=video-755">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="record.mjs?v=video-755"></script>
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header><h1 id="title">盒子吉尼斯</h1><p id="stamp">BOX 乐园 · 乐翻翻</p></header>
+    <nav id="tasks" aria-label="挑战进度"></nav>
+    <section id="card" aria-label="本关详情">
+      <img width="142" height="124" src="host.svg?v=video-755" alt="乐翻翻 · 本机绘制">
+      <div id="speech">
+        <small id="label">乐翻翻</small>
+        <h2 id="name">正在查看挑战记录…</h2>
+      </div>
+      <p id="info"></p>
+      <p id="result" role="status"></p>
+      <div id="actions"></div>
+    </section>
+    <footer><p id="history">本机重温 · 任务书只记录本人完成的挑战</p><button type="button" id="refresh">刷新进度</button><button type="button" id="exit">返回乐园</button></footer>
+  </main>
+</body>
+</html>

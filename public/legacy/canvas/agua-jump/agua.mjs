@@ -60,6 +60,9 @@ function lobby(receipt,checked=false){
   const result=r?.result;
   const play=[back,[record.version?'再跳一次':'开始挑战',()=>send('start'),'primary']];
   if(result){
+    play.splice(1,0,['去乐翻翻',()=>host.postMessage({
+      type:'box-world:journey-go',rule:'boxRecord',destination:'board',target:owner
+    },location.origin)]);
     const prefix=checked?'原单已核对 · ':'';
     const detail='第 '+r.server+' 站 · 跳对 '+result.hits+' 次，共 '+result.score+' 分。';
     show(prefix+(result.cleared?'达到 1000 分啦！':'再接再厉！'),detail+'\n'+(result.cleared?'达标了，要试试满分 1200 吗？':'一局内跳对 20 次就能达标。'),play,result);

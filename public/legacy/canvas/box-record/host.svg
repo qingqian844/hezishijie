@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 148">
+  <title>乐翻翻 · 本机绘制的挑战簿</title>
+  <defs>
+    <linearGradient id="cover" x2=".25" y2="1"><stop stop-color="#60d8ed"/><stop offset="1" stop-color="#1586ac"/></linearGradient>
+    <linearGradient id="red" x2=".25" y2="1"><stop stop-color="#ff9664"/><stop offset="1" stop-color="#df4729"/></linearGradient>
+  </defs>
+  <ellipse fill="#532d2138" cx="86" cy="136" rx="68" ry="8"/>
+  <g stroke="#713016" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M59 113L51 127C22 126 20 141 58 136L68 117M109 113L119 128C149 124 148 141 112 136L100 117" fill="url(#red)"/>
+    <path d="M37 90L13 66L10 69C0 59 6 50 18 54L21 61L42 75M131 85L153 60L164 69L136 101" fill="#f8b22a"/>
+    <g transform="rotate(-6 79 72)">
+      <rect x="28" y="26" rx="14" width="113" height="97" fill="url(#cover)"/>
+      <path d="M36 44L129 43V106L49 116L41 112Z" fill="#ffc663"/>
+      <path d="M34 43Q84 34 135 43L129 88L112 106L37 109Z" fill="#fff9ca"/>
+      <path d="M112 106L109 89L129 88" fill="#f6d66c"/>
+      <rect x="29" y="21" rx="11" width="111" height="28" fill="url(#red)"/>
+      <rect x="49" y="10" width="12" height="23" rx="6" fill="#fff3a8"/>
+      <rect x="107" y="10" width="12" height="23" rx="6" fill="#fff3a8"/>
+      <path d="M51 71Q58 57 65 69M95 68Q103 53 111 68" fill="none" stroke-width="6"/>
+      <path d="M67 78Q83 84 98 77Q83 109 67 78Z" fill="#f76a55" stroke-width="3"/>
+      <path d="M45 81L56 81M108 79L118 78" stroke="#ff9570" stroke-width="7"/>
+    </g>
+    <path d="M147 25L153 38L165 39L155 49L158 63L146 56L133 62L135 48L126 39L141 37Z" fill="#ffd536" stroke-width="3"/>
+  </g>
+</svg>
