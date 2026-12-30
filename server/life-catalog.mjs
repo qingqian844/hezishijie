@@ -11,6 +11,7 @@ import {FARM_POLLEN} from './farm-pollen-store.mjs';
 import {SPRING_FURNITURE} from './spring-furniture.mjs';
 import {GALA_SET,GALA_EXTRAS} from './gala-furniture.mjs';
 import {SPRINT_CUPS,SPRINT_FIVE_CUP} from './sprint-cups.mjs';
+import {BOX_RECORD_PRIZE} from './box-record-prize.mjs';
 import {PATTERN_FURNITURE} from './home-model-catalog.mjs';
 import {ROOM_FURNITURE,FOREST_FURNITURE,wallMinimum} from './room-furniture.mjs';
 import {VIDEO_FURNITURE,SHOWROOM_PREVIEWS,ENVOY_DECORATIONS} from './video-furniture.mjs';
@@ -191,8 +192,8 @@ export const PRINCE_SOFA=Object.freeze({id:'30030001',name:'南瓜车沙发',cat
 // This piece is only awarded at the station, never sold as retail stock.
 export const SWEET_VANITY=Object.freeze({id:'14138',name:'甜心梳妆台',category:'cabinet',
   width:148,height:182,souvenir:true,reconstructed:true,image:'/legacy/life/showroom/sweet-vanity.svg'});
-const placeable=new Map([...FURNITURE,...PATTERN_FURNITURE,...SPRINT_CUPS,SPRINT_FIVE_CUP,...GALA_SET,...GALA_EXTRAS,...SPRING_FURNITURE,
+const placeable=new Map([...FURNITURE,...PATTERN_FURNITURE,...SPRINT_CUPS,SPRINT_FIVE_CUP,BOX_RECORD_PRIZE,...GALA_SET,...GALA_EXTRAS,...SPRING_FURNITURE,
   PRINCE_SOFA,PANDA_SOFA,SWEET_VANITY,...SHOWROOM_PREVIEWS,...ENVOY_DECORATIONS].map(item=>[item.id,item]));
 export const placeableFurniture=id=>placeable.get(id);
 
-export const lifeCatalog = () => ({cabinSeed:CABIN_SEED,fortuneSeeds:FORTUNE_SEEDS,talentSeeds:TALENT_SEEDS,pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,sprintFivePrize:SPRINT_FIVE_CUP,souvenirs:GALA_SET,stationSouvenirs:GALA_EXTRAS,springFurniture:SPRING_FURNITURE,princeFurniture:PRINCE_SOFA,pandaFurniture:PANDA_SOFA,sweetVanity:SWEET_VANITY,showroomPreviews:SHOWROOM_PREVIEWS,envoyDecorations:ENVOY_DECORATIONS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});
+export const lifeCatalog = () => ({cabinSeed:CABIN_SEED,fortuneSeeds:FORTUNE_SEEDS,talentSeeds:TALENT_SEEDS,pollen:FARM_POLLEN,crops:CROPS,seeds:FARM_SEEDS,farmMarketPages:FARM_MARKET_PAGES,farmSupplies:FARM_SUPPLIES,furniture:FURNITURE,patterns:PATTERN_FURNITURE,prizes:SPRINT_CUPS,sprintFivePrize:SPRINT_FIVE_CUP,boxRecordPrize:BOX_RECORD_PRIZE,souvenirs:GALA_SET,stationSouvenirs:GALA_EXTRAS,springFurniture:SPRING_FURNITURE,princeFurniture:PRINCE_SOFA,pandaFurniture:PANDA_SOFA,sweetVanity:SWEET_VANITY,showroomPreviews:SHOWROOM_PREVIEWS,envoyDecorations:ENVOY_DECORATIONS,themes:HOME_THEMES,recipes:farmRecipeQuotes(SEED_RECIPES,FARM_SEEDS),deliveries:farmDeliveryCatalog(),farmTasks:FARM_TASKS,farmChallenges:FARM_CHALLENGES,rules:{...LIFE_RULES,farmSupplies:FARM_SUPPLY_RULES,homeThemes:HOME_THEME_RULES,sunlight:FARM_SUNLIGHT_RULES,waterPurchase:FARM_WATER_RULES,sowing:FARM_SOW_RULES,seedVariants:FARM_SEED_RULES,futurePlanting:FARM_BALANCE_RULES}});

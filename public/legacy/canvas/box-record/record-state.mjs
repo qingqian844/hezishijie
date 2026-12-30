@@ -9,26 +9,34 @@ export const tasks=[
   {key:'duel',goal:3,name:'对战俄罗斯',place:'游戏大棚',unit:'胜',go:'去游戏大棚',
     help:'在游戏大棚和其他盒子对战，取得三场胜利。'},
   {key:'pollen',goal:200,name:'给好友家的花授粉',place:'盒子广场 · 好友的小家',unit:'次',go:'去盒子广场',
-    help:'到盒子广场变成小蜜蜂，再去好友家的花丛授粉。'}
+    help:'去盒子广场点蜜蜂孵化器。戴好小蜜蜂帽，拜访好友，点开花的小花。每天每家一次，最多十家。'}
 ];
+export const cup='local-box-record';
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const station=x=>count(x)&&x>0;
 const id=x=>typeof x==='string'&&/^[-_a-zA-Z0-9]{12,80}$/.test(x);
 export function saved(x,account){
-  return !!x&&x.account===account&&station(x.server)&&id(x.requestId)&&x.action==='enroll';
+  return !!x&&x.account===account&&station(x.server)&&id(x.requestId)&&['enroll','claim'].includes(x.action);
 }
 function receipt(x,v,now){
-  return saved(x,v.account)&&x.scene==='2'&&count(x.at)&&x.at<=now&&x.version===1&&x.version<=v.version;
+  return saved(x,v.account)&&x.scene==='2'&&count(x.at)&&x.at<=now&&count(x.version)&&x.version<=v.version&&
+    (x.action==='enroll'?x.version===1&&x.itemId===undefined:x.itemId===cup&&x.version===v.version&&x.version>1);
 }
 function same(a,b){
-  return ['account','scene','server','at','version','requestId','action'].every(k=>a[k]===b[k]);
+  return ['account','scene','server','at','version','requestId','action','itemId'].every(k=>a[k]===b[k]);
 }
 function earned(v,history){
-  return history.length===(v.step?1:0)&&v.step<=6;
+  if(history.length!==(v.step===7?2:v.step?1:0)||v.step>7)return false;
+  if(v.step&&history[0]?.action!=='enroll')return false;
+  if(v.step===7&&(history[1]?.action!=='claim'||history[1].requestId===history[0].requestId||
+      history[1].at<history[0].at))return false;
+  const p=v.prize;
+  return v.openThrough<5 ? !p&&v.step<6 :
+    !!p&&p.itemId===cup&&p.name==='吉尼斯纪念奖杯'&&typeof p.held==='boolean'&&typeof p.full==='boolean';
 }
 function progress(v,now){
   const {goals,progress:p,step,openThrough,series:s}=v;
-  if(!p||!goals||!count(openThrough)||openThrough<1||openThrough>tasks.length||!count(step)||step>openThrough+1)return false;
+  if(!p||!goals||!count(openThrough)||openThrough<1||openThrough>tasks.length||!count(step)||step>openThrough+(openThrough===5?2:1))return false;
   if(!v.version!==!step)return false;
   for(const [i,{key,goal}]of tasks.entries()){
     if(goals[key]!==goal||!count(p[key])||i+1>step&&p[key]!==0||(i+1<step)!==(p[key]>=goal))return false;
@@ -49,6 +57,15 @@ export function valid(data,actor,old,body,order){
   if(!body)return !r;
   if(!saved(order,actor.account)||body.requestId!==order.requestId||!receipt(r,v,now)||
      r.requestId!==body.requestId||r.action!==order.action||r.server!==order.server||!v.history.some(x=>same(r,x)))return false;
+  if(r.action==='claim'){
+    const p=data.profile;
+    if(p?.account!==actor.account||p.server!==actor.server||p.scene!=='2'||!count(p.revision)||
+        !Array.isArray(p.inventory?.furniture)||p.inventory.furniture.filter(row=>row?.[0]===cup).length!==Number(v.prize.held))return false;
+    if(body.action==='check')return data.replayed===true;
+    return data.replayed===false&&body.action==='claim'&&old?.step===6&&v.step===7&&
+      !old.prize.held&&!old.prize.full&&v.prize.held&&r.server===actor.server&&v.version===old.version+1&&
+      body.ticket===old.ticket&&body.confirmed===true&&v.ticket!==body.ticket;
+  }
   if(body.action==='check')return data.replayed===true;
   return data.replayed===false&&old?.step===0&&v.step===1&&v.version===1&&r.server===actor.server&&
     body.action==='enroll'&&body.ticket===old.ticket&&body.confirmed===true&&v.ticket!==body.ticket;

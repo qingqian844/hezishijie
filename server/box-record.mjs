@@ -1,10 +1,12 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {LIFE_RULES} from './life-catalog.mjs';
+import {BOX_RECORD_PRIZE as cup} from './box-record-prize.mjs';
 
 // 2012-06-15 盒子吉尼斯。关序和目标来自攻略，时限、局次和重复处理按本机规则。
 // 关卡进度只由原业务的成功事务更新。接任务前开始的局和上次离场前的局不补记。
 const goals={jump:1000,zuma:2500,sweep:100,duel:3,pollen:200};
-const openThrough=4;
+const openThrough=5;
 const id=v=>typeof v==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(v);
 const digest=(...args)=>createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0,32);
 function fail(code,message,status=409){throw new ApiError(status,'RECORD_'+code,message);}
@@ -18,7 +20,7 @@ function stage(row){
 }
 function entry(row){
   return {account:row.account,action:row.action,requestId:row.request_id,scene:'2',
-    server:row.station,version:row.version,at:row.at};
+    server:row.station,version:row.version,at:row.at,...(row.action==='claim'?{itemId:cup.id}:{})};
 }
 export function validateZumaRun(game,v){
   if(game!=='zuma'||!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==3||!id(v.runId)||
@@ -26,7 +28,7 @@ export function validateZumaRun(game,v){
     throw new ApiError(400,'UNKNOWN_FIELD','请从金字塔的当前一关正常结算。');
 }
 
-export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining}){
+export function createBoxRecord({db,transaction,persist,requireProfile,now,getLiveActor,isDeploymentDraining}){
   db.exec(`CREATE TABLE IF NOT EXISTS box_records(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     version INTEGER NOT NULL DEFAULT 1 CHECK(version>=1),
@@ -60,9 +62,13 @@ export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,
   function view(account,ctx){
     const p=requireProfile(account),{scene,server}=p,row=read.get(account),version=row?.version??0;
     const progress=Object.fromEntries(Object.keys(goals).map(k=>[k,row?.[k]??0]));
-    const ticket=digest('box-record',account,ctx?.sessionId,scene,server,version);
-    return {serverTime:now(),record:{account,scene,server,version,ticket,openThrough,step:stage(row),
-      goals:{...goals},progress,series:row?.series?JSON.parse(row.series):null,history:history.all(account).map(entry)}};
+    const items=p.inventory.furniture;
+    const prize={itemId:cup.id,name:cup.name,held:items.some(row=>row?.[0]===cup.id),
+      full:items.length>=LIFE_RULES.maxFurniture};
+    const log=history.all(account).map(entry),step=log.some(r=>r.action==='claim')?7:stage(row);
+    const ticket=digest('box-record',account,ctx?.sessionId,scene,server,version,prize.held,prize.full);
+    return {serverTime:now(),record:{account,scene,server,version,ticket,openThrough,step,prize,
+      goals:{...goals},progress,series:row?.series?JSON.parse(row.series):null,history:log}};
   }
   function present(p,ctx,scene){
     const sessionId=ctx?.sessionId,live=sessionId&&getLiveActor(p.account,{sessionId});
@@ -73,22 +79,36 @@ export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,
   function boxRecordAction(account,body,ctx){
     const {action,requestId,ticket,confirmed}=body||{},check=action==='check';
     if(!body||Array.isArray(body)||Object.keys(body).length!==(check?2:4)||!id(requestId)||
-      !check&&(action!=='enroll'||confirmed!==true||typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)))
+      !check&&(!['enroll','claim'].includes(action)||confirmed!==true||typeof ticket!=='string'||!/^[a-f0-9]{32}$/.test(ticket)))
       fail('FIELDS','请先和乐翻翻核对挑战内容，不能填写分数或次数。',400);
     return transaction(()=>{
       const old=find.get(account,requestId),packet=view(account,ctx),{record,serverTime}=packet;
       if(old){
         if(!check&&(old.ticket!==ticket||old.action!==action))fail('CONFLICT','这张回单已用于其他操作。');
-        return {...packet,replayed:true,receipt:entry(old)};
+        return {...packet,replayed:true,receipt:entry(old),...(old.action==='claim'?{profile:requireProfile(account)}:{})};
       }
       if(check)fail('MISSING','尚未查到这张乐翻翻回单。',404);
       if(isDeploymentDraining?.())fail('PAUSE','更新中，请稍后再来。',503);
       if(!present(requireProfile(account),ctx,'2'))fail('ROOM','请到 BOX 乐园找乐翻翻。');
       if(ticket!==record.ticket)fail('STALE','挑战或站台已改变，请重新查看。');
-      if(record.step!==0)fail('STARTED','你已经开始挑战啦。');
-      checked(enroll.run(account));
+      const claim=action==='claim',profile=requireProfile(account);
+      if(claim){
+        if(record.step===7||record.prize.held)fail('OWNED','你的纪念奖杯已经入库，不再重复领取。');
+        if(record.step!==6)fail('GOAL','请先按顺序完成乐翻翻的五关挑战。');
+        if(record.prize.full)fail('FULL','家具仓库已满，整理后再来领奖，成绩保留。');
+        checked(award.run(account));
+        profile.inventory.furniture.push([cup.id,cup.name,0,'Infinity']);
+        persist(profile);
+      }else{
+        if(record.step!==0)fail('STARTED','你已经开始挑战啦。');
+        checked(enroll.run(account));
+      }
       checked(saveStep.run(account,requestId,action,ticket,record.server,record.version+1,serverTime));
-      return {...view(account,ctx),replayed:false,receipt:entry(find.get(account,requestId))};
+      const next=view(account,ctx),saved=find.get(account,requestId);
+      if(!saved||next.record.version!==record.version+1||claim&&(!next.record.prize.held||
+        next.record.step!==7||JSON.stringify(requireProfile(account).inventory.furniture)!==JSON.stringify(profile.inventory.furniture)))
+        fail('WRITE','挑战记录与家具没有一起保存，请重读任务卡。');
+      return {...next,replayed:false,receipt:entry(saved),...(claim?{profile:requireProfile(account)}:{})};
     });
   }
   function jump({account,action,roundId,server,result},ctx){
@@ -141,6 +161,12 @@ export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,
   // 只有第二名玩家确实入桌时已到第四关的双方可记本局。旧桌没有报名记录，不补算。
   const duelReady=account=>stage(read.get(account))===4;
   const duelWon=account=>{if(duelReady(account))checked(addDuel.run(account));};
-  return {duelReady,duelWon,sweep,getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
+  // 先由院子核验好友、开花、小蜜蜂身份和当日额度。蓝花多结果也只记一次。
+  const addPollen=db.prepare('UPDATE box_records SET version=version+1,pollen=pollen+1 WHERE account=? AND pollen<200');
+  const award=db.prepare('UPDATE box_records SET version=version+1 WHERE account=? AND pollen=200');
+  function pollen(account){
+    if(stage(read.get(account))===5)checked(addPollen.run(account));
+  }
+  return {pollen,duelReady,duelWon,sweep,getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
     jump,scores:{mark,settle,discard:account=>remove.run(account)}};
 }

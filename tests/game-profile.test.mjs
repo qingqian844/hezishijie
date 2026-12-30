@@ -614,6 +614,31 @@ function sagaRoute(source='canvas/yinwei/saga.html?v=video-233',room='ranch',rul
   origin,source:frame.contentWindow,data:{type:'box-world:journey-go',rule,destination,target:{...actor,...patch}},...overrides}));
  return {e,scope,frame,send};
 }
+test('乐翻翻 · 小蜜蜂和奖杯两条路都只认本人当前任务窗，不代变身或发家具',async()=>{
+ const url='canvas/box-record/index.html?v=video-755';
+ const {e,frame,scope,send}=sagaRoute(url,'2','boxRecord'),w=e.ctx,calls=[];
+ w.BoxHome={workshopVisit:v=>calls.push(v.itemId),close(){}};
+ w.BoxSocial={openFriendsList:()=>calls.push('friends'),close(){}};
+ send('flower');send('trophy');send('pollen',{account:'other'});send('pollen',{server:2});
+ assert.equal(scope.frame(),frame);assert.deepEqual(calls,[]);
+ const p=w.BoxAPI.getProfile();
+ p.inventory.furniture=[['local-box-record','吉尼斯纪念奖杯',0,'Infinity']];
+ send('trophy');send('trophy');assert.deepEqual(calls,['local-box-record']);assert.equal(scope.frame(),null);
+ for(const hat of ['bee','10112']){
+  const f=sagaRoute(url,'2','boxRecord'),ctx=f.e.ctx;
+  ctx.BoxSocial={openFriendsList:()=>calls.push('friends'),close(){}};
+  ctx.BoxAPI.getProfile().outfit={hat};
+  f.send('flower');f.send('flower');
+  assert.equal(calls.at(-1),'friends');assert.ok(ctx.BoxGame.pollenBoard);
+  assert.equal(f.e.requests.length,0);
+ }
+ const t=sagaRoute(url,'2','boxRecord'),c=t.e.ctx;
+ c.BoxScenes.scenes.square={};
+ t.send('pollen');await flush();
+ assert.equal(c.BoxScenes.current,'square');assert.equal(t.e.requests.length,0);
+ assert.equal(c.BoxGame.pollenBoard.server,3);
+});
+
 test('乐翻翻 · 第四关和双人桌双向指路，旧签、错站、错人及非当前窗口不跳转',async()=>{
  const main='canvas/box-record/index.html?v=video-755',duel='canvas/duel-blocks/index.html?v=video-758';
  for(const [url,from,dest,to,expected] of [[main,'2','duel','gamehall',duel],[duel,'gamehall','board','2',main]]){

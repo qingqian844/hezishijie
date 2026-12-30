@@ -2561,3 +2561,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/box-record` 返回 `openThrough=4` 和 `record.progress.duel`，上限为 3，达标后待进入第五关。
 - 沿用 `POST /api/duel-blocks/action` 的终局结算，核对任务阶段及双方开局时间。胜负与任务同一事务保存，界面只读刷新。
+
+### 小蜜蜂授粉与吉尼斯奖杯（第 759 批）
+
+- `POST /api/yard/action` 的 `pollinate` 成功后更新 `record.progress.pollen`。`GET /api/box-record` 返回奖杯持有及仓库状态，第六步待领，第七步已领。
+- `POST /api/box-record/action` 的 `claim` 要求本人在 BOX 乐园确认，写入一次领奖记录与 `local-box-record` 家具。`check` 按原单核对。

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="83" height="100" viewBox="0 0 83 100" role="img" aria-label="吉尼斯纪念奖杯">
+  <defs>
+    <linearGradient id="gold">
+      <stop stop-color="#f49425"/><stop offset=".22" stop-color="#ffe482"/>
+      <stop offset=".45" stop-color="#fff6b5"/><stop offset=".68" stop-color="#ffc131"/><stop offset="1" stop-color="#d96212"/>
+    </linearGradient>
+    <linearGradient id="plinth" x2="0" y2="1">
+      <stop stop-color="#32bcca"/><stop offset="1" stop-color="#19648c"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#gold)" stroke="#71321a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="9" d="M27 21Q1 12 7 31T32 52M56 21Q82 12 76 31T51 52"/>
+    <path fill="none" stroke="#ffc338" stroke-width="4.6" d="M27 21Q1 12 7 31T32 52M56 21Q82 12 76 31T51 52"/>
+    <path d="M35 51H48Q43 69 57 70L60 76H23L26 70Q40 69 35 51Z"/>
+    <path d="M15 13H68C66 49 56 58 41.5 58S17 49 15 13Z"/>
+    <rect x="12" y="8" width="59" height="10" rx="5"/>
+    <path fill="none" stroke="#fffae4" d="M19 12H45M21 23Q22 34 26 40"/>
+    <circle cx="41.5" cy="36" r="13" fill="#ef7e22"/>
+    <path fill="#fffaad" stroke-width="1.5" d="M41.5 25L45 32L53 33L47.5 38L49 46L41.5 42L34 46L35.5 38L30 33L38 32Z"/>
+    <rect x="19" y="73" width="45" height="18" rx="5" fill="url(#plinth)"/>
+    <rect x="27" y="77" width="29" height="10" rx="3" fill="#ffef87" stroke-width="1.5"/>
+    <path stroke-width="1.8" stroke="#d27b25" d="M34 82h1m3 0h1m3 0h1m3 0h1m3 0h1"/>
+    <rect x="14" y="89" width="55" height="7" rx="3"/>
+    <path fill="#ffffcf" stroke-width="1.3" d="M64 1L66 9L74 11L66 13L64 21L62 13L54 11L62 9Z"/>
+  </g>
+</svg>

@@ -56,6 +56,25 @@
       transient(make('div','yard-sweep-score',text),4100);
     }catch{/* 失去回执时到 BOX 乐园查看，不补交打扫。 */}
   }
+  // 已在好友家授粉。任务数只读乐翻翻的已入账进度，不从蜂蜜数量推算。
+  async function showPollenProgress(s,p,button){
+    const watch=root.BoxGame?.pollenBoard,revision=p.revision;
+    const valid=()=>visible(s,p)&&p.revision===revision&&p.page==='result'&&
+      root.BoxGame?.pollenBoard===watch&&s.owner!==s.actor&&watch.account===s.actor&&watch.server===s.server;
+    if(!watch||!valid())return;
+    try{
+      const {record:v}=await root.BoxAPI.request('/api/box-record',{signal:p.controller.signal,adoptProfile:false});
+      if(!valid())return;
+      const n=v?.progress?.pollen;
+      if(v?.account!==s.actor||v.scene!=='home'||v.server!==s.server||v.goals?.pollen!==200||
+          !Number.isInteger(n)||n<1||n>200||v.step!==(n===200?6:5))return;
+      status(p,'乐翻翻 · 授粉 '+n+' / 200'+(n===200?'　可以领奖了！':''));
+      button('回乐翻翻',()=>{
+        if(!valid())return;
+        close();root.BoxGame?.backToRecord?.(watch,s.owner);
+      });
+    }catch{/* 不重发授粉，重新进乐翻翻仍可查进度。 */}
+  }
   function afterWelcome(s,items){
     if(!current(s))return;
     if(root.BoxHomeWelcome?.visible||root.BoxHomeWelcome?.pending||
@@ -475,7 +494,10 @@
       button('确定',close,'yr-light');
       if(action==='harvest'||action==='nurture')button('查看小花',to('flower'));
       if(action==='exchange')button(own?'去种花':'回家种花',own?to('flower'):goHome);
-      if(action==='pollinate')button('查看蜂巢',to('hive'));
+      if(action==='pollinate'){
+        button('查看蜂巢',to('hive'));
+        showPollenProgress(s,p,button);
+      }
     }else if(page==='guide'){
       const stages=make('div','yr-stages');
       for(let i=0;i<=5;i++)stages.append(flowerPicture(s,i));

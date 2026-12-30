@@ -20,7 +20,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,recordSweep,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
+export function createYardStore({db,recordPollen,recordSweep,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -93,6 +93,7 @@ export function createYardStore({db,recordSweep,recordYardStory,activeTrial,holi
       }
       if(Object.hasOwn(gardenFields,action)){
         const {save,peer,...receipt}=garden.apply(profile,host,body,time,yard.garden);
+        if(action==='pollinate'&&save&&!mine&&peer===owner)recordPollen?.(account);
         if(save)persist(profile);
         return reply({...receipt,...(save?{profile}:{}),...(peer?{notifyAccounts:[peer]}:{})});
       }

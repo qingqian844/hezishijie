@@ -1,4 +1,4 @@
-import {tasks,saved,valid} from './record-state.mjs?v=video-756';
+import {tasks,saved,valid} from './record-state.mjs?v=video-759';
 
 const q=id=>document.getElementById(id),host=window.parent,initial=host!==window&&host.BoxAPI?.getProfile?.();
 const actor=initial&&{account:initial.account,scene:initial.scene,server:initial.server};
@@ -38,6 +38,7 @@ function button(label,fn,cls=''){
   b.onclick=()=>{if(!busy&&here()&&b.isConnected)fn();};return b;
 }
 function card(label,name,info,result,buttons=[]){
+  const art=document.querySelector('#card img');art.src='host.svg?v=video-755';art.alt='乐翻翻 · 本机绘制';
   q('label').textContent=label;q('name').textContent=name;q('info').textContent=info;
   q('result').textContent=result;q('actions').replaceChildren(...buttons);
 }
@@ -60,8 +61,38 @@ function row(t,i,selected){
   }
   return b;
 }
+function travel(destination){
+  if(!here()||busy||order)return;
+  host.postMessage({type:'box-world:journey-go',rule:'boxRecord',destination,target:actor},location.origin);
+}
+function showCup(){
+  const image=document.querySelector('#card img');
+  image.src='/legacy/life/showroom/box-record.svg';
+  image.alt='吉尼斯纪念奖杯 · 本机绘制';
+}
+function claim(){
+  if(order||current.step!==6||current.prize.full||current.prize.held)return;
+  card('乐翻翻 · 领奖确认','吉尼斯纪念奖杯','五关已经通过。领取一件纪念家具，放入自己的家具仓库。','每人一件，领完可以回家摆放。',[
+    button('稍后再领',()=>view()),button('确认领取',()=>write('claim'),'primary')]);
+  showCup();
+}
 function finish(){
-  card('乐翻翻','五项挑战完成','五关成绩已记下，可以逐项查看。','请回来找乐翻翻。');
+  const {prize,step}=current,buttons=[];
+  let text='从跳绳到两百次授粉，五关都通过了！领取这座奖杯，带回小家摆放吧。';
+  let tip='纪念家具一件 · 本机绘制';
+  if(step===7){
+    const original=current.history[1];
+    text=prize.held?'奖杯已放进家具仓库。回到小屋，选好位置后保存布置，朋友也能看到。':'你已领过这座奖杯，本次不会再发。';
+    tip=notice||'第 '+original.server+' 站 · 已领取';
+    if(prize.held)buttons.push(button('回家摆奖杯',()=>travel('trophy'),'primary'));
+  }else if(prize.held){
+    tip='仓库里已有一座，不能重复领取。';text='已记录五项成绩。可以回小屋查看原来的纪念奖杯。';
+    buttons.push(button('回家摆奖杯',()=>travel('trophy'),'primary'));
+  }else if(prize.full){
+    text='家具仓库已满。腾出一个空位后，再来找我领取纪念奖杯。';
+    tip='五关成绩已保留。';
+  }else buttons.push(button('领取纪念奖杯',claim,'primary'));
+  card('乐翻翻 · 五关通过','吉尼斯纪念奖杯',text,tip,buttons);showCup();
 }
 function view(index){
   const v=current;
@@ -84,6 +115,8 @@ function view(index){
     buttons.push(button('接任务',choose,'primary'));
     extra='目标 '+t.goal+' '+t.unit+'　·　先从第一关开始';
   }else if(active){
+    if(t.key==='pollen'&&['bee','10112'].includes(String(host.BoxAPI.getProfile()?.outfit?.hat)))
+      buttons.push(button('找好友授粉',()=>travel('flower')));
     buttons.push(button(t.go,()=>go(selected),'primary'));
     if(t.key==='zuma'&&v.series)extra+='\n上局第 '+v.series.level+' 关 '+v.series.score+' 分，连关 '+v.series.sum+' 分';
     if(notice)extra=notice;
@@ -116,10 +149,14 @@ async function load(body){
       method:body?'POST':'GET',body,signal:controller.signal,adoptProfile:false});
     if(!here())return;
     if(!valid(data,actor,current,body,order))throw Error('没有核对上这张挑战单。');
+    if(data.receipt?.action==='claim'){
+      const p=host.BoxAPI.adopt(data.profile);
+      if(!here()||p?.account!==actor.account||p.server!==actor.server||p.scene!=='2')return;
+    }
     current=data.record;notice='';
     if(body){
       clear();
-      notice=(body.action==='check'?'已核对原单':'已接任务')+' · 第 '+data.receipt.server+' 站';
+      notice=(body.action==='check'?'已核对原单':body.action==='claim'?'已领取':'已接任务')+' · 第 '+data.receipt.server+' 站';
     }else order=savedOrder();
     view();
   }catch(e){

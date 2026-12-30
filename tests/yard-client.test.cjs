@@ -172,6 +172,36 @@ test('蓝色花儿 · 花苞、旧回包、无效标记都保留普通显示，�
   assert.ok(e.get('.yr-blue-tag'));e.get('.yt-flower').click();
   assert.match(e.get('.yr-window').textContent,/密使蓝花/);
 });
+test('乐翻翻 · 只从本机回单读取二百次进度，已关蜂巢、换站和旧请求不再指路',async()=>{
+  for(const mode of ['active','full','stale','other','away']){
+    const e=fixture(true,1),calls=[],watch={account:e.viewer,server:1};
+    e.c.BoxGame={pollenBoard:watch,backToRecord:(tag,owner)=>calls.push([tag,owner])};
+    e.profile.outfit={hat:'10112'};
+    await e.ack(0,{yard:{garden:flower(3,{bee:'10112'})}});
+    e.get('.yt-flower').click();hit(e,'为小花授粉');await settle();
+    const garden={...flower(3,{bee:'10112',honey:1,pollen:1,pollenLeft:9}),pollinated:true};
+    const profile={...e.profile,visitOwner:e.account,revision:2,inventory:{items:[['蜂蜜','12139',3]]}};
+    await e.ack(1,{yard:{garden},profile,message:'授粉成功'});
+    assert.equal(e.requests[2].url,'/api/box-record');
+    assert.equal(e.requests[2].options.adoptProfile,false);
+    if(mode==='stale')hit(e,'查看蜂巢');
+    if(mode==='away')e.c.BoxGame.pollenBoard={...watch};
+    const n=mode==='full'?200:199;
+    await e.ack(2,{record:{...watch,server:mode==='other'?20:1,scene:'home',step:n===200?6:5,
+      progress:{pollen:n},goals:{pollen:200}}});
+    const text=e.get('.yr-window').textContent;
+    if(mode==='active'||mode==='full'){
+      assert.ok(text.includes(n+' / 200'));
+      const go=hit(e,'回乐翻翻');go.click();
+      assert.deepEqual(calls,[[watch,e.account]]);
+    }else{
+      assert.doesNotMatch(text,/回乐翻翻|199 \/ 200/);
+      assert.equal(calls.length,0);
+    }
+    assert.deepEqual(e.posts(),['pollinate']);
+  }
+});
+
 test('蓝色花儿 · 访客看不到房主存量和期限，授粉时按新回单展示，蜂蜜仍只收一罐',async()=>{
   for(const tookEffect of [false,true]){
     const e=fixture(true,1);petalSupport(e);
