@@ -679,6 +679,8 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-673';
             else{resetInputs();toast();}
         }
         const ready=!assetsLeft&&!artFailed&&view?.phase==='intro';document.getElementById('startBtn').disabled=!ready;
+        const early=document.getElementById('classicBtn');
+        if(early)early.disabled=!ready;
         document.getElementById('retryBtn').hidden=!['loading-error'].includes(view?.phase)&&!(view?.pauseReason==='error');
         document.getElementById('retryBtn').textContent=ended?'核对结算':'重试保存';
         document.getElementById('pauseBtn').hidden=!['play','paused'].includes(view?.phase)||view?.pauseReason==='error';
@@ -723,6 +725,11 @@ import {createAntguardClient} from './antguard-client.mjs?v=video-673';
         S=freshState();paintPrize();paintFoes();paintHow();drawCardArt();bindKeys();bindPads();
         transport=createAntguardClient({request,getScope:parentScope,onState:acceptState,onStatus:refreshControls,onProfile:p=>root.BoxAPI.adopt(p),onEffects:events=>{for(const e of events)if(e.kind==='sound')sfx(e.value);else if(e.kind==='toast')toast(e.value);}});
         document.getElementById('startBtn').addEventListener('click',startRun);
+        // A separate, non-scoring game. Changing modes must never abandon an active run.
+        document.getElementById('classicBtn')?.addEventListener('click',()=>{
+            if(disposed||transport?.state().phase!=='intro')return;
+            dispose();root.location.replace('stumps.html?v=video-790');
+        });
         document.getElementById('pauseBtn').addEventListener('click',togglePause);
         document.getElementById('retryBtn').addEventListener('click',()=>void transport.retry());
         document.getElementById('exitBtn').addEventListener('click',()=>dispose(true));

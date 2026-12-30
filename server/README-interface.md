@@ -2717,3 +2717,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `GET /api/raft-duel` 及 `POST /api/raft-duel/action`。新场各动作带 `mode: 'turns'`，没有该字段的旧房和原单继续按同时投掷处理。
 - 守方不能操作攻方，也看不到出手前的角度和物品。服务端复核双方阵营、海滩席位与投手背包，结算后公开本次投掷。
+
+### 白蚁窝早期灭蚁小勇士（第 790 批）
+
+- `canvas/antguard/stumps.html` 是白蚁窝光桥入口旁的本机练习页。键盘和触屏共用 `stump-engine.mjs` 的移动、台阶、体力和过关判定。
+- 本局保存在当前页面。返回光桥会结束本次练习，不写成绩、不领道具，原有光桥接口照旧。

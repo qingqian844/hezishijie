@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>白蚁窝 · 灭蚁小勇士</title>
+<link rel="stylesheet" href="stumps.css?v=video-790">
+<script type="module" src="stumps.mjs?v=video-790"></script>
+</head>
+<body>
+<main id="burrow" tabindex="-1" data-phase="intro" aria-label="灭蚁小勇士">
+  <canvas width="1536" height="945" id="woods" aria-hidden="true"></canvas>
+  <canvas width="1536" height="945" id="actors" aria-label="三层木台，红条是你的体力，绿条是白蚁的体力"></canvas>
+  <header>
+    <div id="goals"><span id="room">第一关</span><b>已消灭 <output id="tally">0 / 3</output></b></div>
+    <div id="message" role="status">护住小树桩</div>
+    <button id="pause" type="button" disabled>暂停</button>
+    <button id="return" type="button">回光桥</button>
+  </header>
+  <div id="keys" role="group" aria-label="移动、攻击与台阶">
+    <button data-key="left" aria-label="向左走">◀<small>左</small></button>
+    <button data-key="right" aria-label="向右走">▶<small>右</small></button>
+    <p id="energy">体力 <b id="life">100</b></p>
+    <button data-key="step">搭台阶<small>S / Ctrl</small></button>
+    <button data-key="up">向上<small>↑</small></button>
+    <button data-key="hit">攻击<small>A / 空格</small></button>
+  </div>
+  <section id="veil" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div id="sheet">
+      <p id="subtitle">白蚁窝　·　2010 年玩法</p>
+      <h1 id="title">灭蚁小勇士</h1>
+      <p id="explain">三层木台都有白蚁。消灭左上角指定的数量就能过关。</p>
+      <div id="rules">
+        <div><kbd>←　→</kbd><span>左右移动，躲开白蚁。红条是你的体力。</span></div>
+        <div><kbd>A 或空格</kbd><span>朝白蚁挥锤，打空它头上的绿条。</span></div>
+        <div><kbd>S 或 Ctrl</kbd><span>走到金色刻线内搭临时台阶，再按 ↑ 登台。</span></div>
+      </div>
+      <p id="scope">三关、锤子和体力数值为本机设计。独立练习，不记光桥榜。</p>
+      <div id="choices">
+        <button type="button" id="home">回光桥</button>
+        <button type="button" id="start">出发</button>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
