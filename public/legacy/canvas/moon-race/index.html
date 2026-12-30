@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>妞妞小庄 · 中秋猜玉兔</title>
+  <link rel="stylesheet" href="moon.css?v=video-786">
+  <script src="/legacy/local-api.js"></script>
+  <script type="module" src="race.mjs?v=video-786"></script>
+</head>
+<body>
+  <main id="meet" data-phase="opening" aria-label="猜玉兔">
+    <canvas id="hills" width="1536" height="945" aria-hidden="true"></canvas>
+    <canvas id="field" width="1536" height="945" aria-hidden="true"></canvas>
+    <header>
+      <h1>猜玉兔</h1>
+      <span>妞妞小庄　·　中秋夜</span>
+    </header>
+    <div id="tally"><span>已看 <b id="rounds">0</b> 场</span><i></i><span>猜中 <b id="wins">0</b> 场</span></div>
+    <button type="button" id="help" aria-haspopup="dialog">玩法</button>
+    <button type="button" id="leave">回小庄</button>
+    <div id="lanes" role="group" aria-label="猜猜谁先到">
+      <button type="button" data-pick="snow" aria-pressed="false" disabled>
+        <span><i>1</i>糯米</span><em>选这只</em>
+      </button>
+      <button type="button" data-pick="ink" aria-pressed="false" disabled>
+        <span><i>2</i>墨点</span><em>选这只</em>
+      </button>
+      <button type="button" data-pick="apricot" aria-pressed="false" disabled>
+        <span><i>3</i>杏仁</span><em>选这只</em>
+      </button>
+    </div>
+    <div id="ranks" aria-label="本场名次"><b></b><b></b><b></b></div>
+    <output id="count" aria-live="off" hidden></output>
+    <footer>
+      <div role="status" id="news">
+        <strong id="headline">等小玉兔就位…</strong>
+        <p id="caption">一起到月亮底下看比赛。</p>
+      </div>
+      <button type="button" id="go" disabled>请选择</button>
+    </footer>
+    <dialog id="notes" aria-labelledby="helpTitle">
+      <h2 id="helpTitle">月下三只兔</h2>
+      <p>点玉兔或名字选一只，也可以按数字键 1、2、3。开跑前随时能改选。</p>
+      <p>点「确认开跑」就定下这一场。看哪只最先跳过方格线！中途回小庄，再点「猜玉兔」还能接着看。</p>
+      <p>2012 年 9 月 27 日至 10 月 10 日，小庄办过这场比赛。这里全年可玩，兔名、赛道和记录为本机设计。旧预告没写明礼物内容，仅记录猜中场次。</p>
+      <form method="dialog"><button type="submit" id="got">知道了</button></form>
+    </dialog>
+  </main>
+</body>
+</html>

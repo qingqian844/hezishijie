@@ -2004,6 +2004,11 @@
         "label": "拾取木木龙果"
       },
       {
+        "id": "moonRace",
+        "type": 0,
+        "label": "猜玉兔"
+      },
+      {
         "id": "pastureRabbit",
         "type": 0,
         "label": "兔子怪怪 · 密使嘉年华"

@@ -2697,3 +2697,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/crystal-ball` 的 `spiritCall` 只给本人返回当前伙伴约定。`POST /api/crystal-ball/action` 以 `setSpiritCall` 保存昵称和短句各两个词表序号。
 - `callSpirit` 校验当前伙伴、盒龄、12044 魔戒和短句。用 `check: true` 核对原单时不携带词表序号，也不重复召唤。
+
+### 妞妞小庄的中秋猜玉兔（第 786 批）
+
+- `GET /api/moon-race` 取 `moon` 个人赛程、场次和猜中次数。重看结果不用再次提交。
+- `POST /api/moon-race/action` 的 `start` 要求 `confirmed`、`choice`、`owner`、`server`、`previous` 和 `requestId`。赛程在发令时保存，原请求重放不会另开一场。

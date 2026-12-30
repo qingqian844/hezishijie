@@ -1058,6 +1058,8 @@ test('健康蛋 · 妞妞小庄在本人打赢后才显示健康蛋，祈祷福�
   const {load,get,api}=world({profile});load('5');
   assert.equal(get('healthEgg').hidden,step!==7||!won);
   assert.deepEqual(Array.from(api.scenes['5'].ops.find(op=>op.id==='healthEgg').rect),[624,390,96,117]);
+  assert.deepEqual(Array.from(api.scenes['5'].ops.find(op=>op.id==='moonRace').rect),[732,395,70,98]);
+  assert.ok(get('moonRace'));
   for(const id of ['villageStarRain','villageEgg','pastureRabbit','ranch','kela'])assert.ok(get(id),id);
  }
 });
