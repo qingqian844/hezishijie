@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" stroke="#653928" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+<defs><g id="paw" fill="#e6a95d"><path d="M2 31Q10 9 18 18C27 22 35 36 22 37Q-3 41 2 31Z"/><ellipse cx="5" cy="13" rx="4" ry="6"/><ellipse cx="15" cy="7" rx="4" ry="6"/><ellipse cx="25" cy="12" rx="4" ry="6"/></g></defs><use href="#paw" transform="translate(45 6) rotate(14)"/><use href="#paw" transform="translate(12 48) rotate(-12)"/>
+</svg>

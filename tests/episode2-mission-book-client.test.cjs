@@ -384,11 +384,13 @@ test('剧情任务 · 防蚊小妙招打开独立调查手册，不改公民章�
   assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),initial);
 });
 
-test('梦乡惊现怪兽 · 末页和手记返回共用本章，旧按钮不重复打开，不推进公民任务',async t=>{
+test('梦乡惊现怪兽 · 第四页和手记返回共用本章，旧按钮不重复打开，不推进公民任务',async t=>{
   const e=await fixture(t,{profile:{dreamMonster:{step:3,count:15}}}),opened=[];
   e.context.BoxGame.openDreamMonster=()=>opened.push(1);
   await e.open();const before=clone(e.missions.state),writes=posts(e).length;
   e.button('剧情任务').click();rows(e)[0].emit('keydown',{key:'End'});
+  assert.equal(e.get('.tale-selected'),e.button('父亲节礼物'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   e.button('梦乡惊现怪兽').click();assert.match(e.get('.tale-selected').textContent,/捡鞭炮 15\/50/);
   const open=e.button('查看手册');open.click();open.click();
   e.missions.openDreamBook();await settle();e.ack(e.requests.at(-1),before);await settle();
@@ -396,11 +398,13 @@ test('梦乡惊现怪兽 · 末页和手记返回共用本章，旧按钮不重�
   assert.deepEqual(opened,[1]);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
 });
 
-test('科学明星赛 · 末页键盘选中后只开一次，翻页不代报名、不推进公民任务',async t=>{
+test('科学明星赛 · 第四页键盘选中后只开一次，翻页不代报名、不推进公民任务',async t=>{
   const e=await fixture(t),calls=[];
   e.context.BoxGame.openScienceWeek=()=>calls.push('science');
   await e.open();const before=clone(e.missions.state),writes=posts(e).length;
   e.button('剧情任务').click();rows(e)[0].emit('keydown',{key:'End'});
+  assert.equal(e.get('.tale-selected'),e.button('父亲节礼物'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.get('.tale-selected'),e.button('科学明星赛'));
   const stale=e.button('查看手册');
   e.button('上一页剧情').click();stale.click();assert.equal(calls.length,0);
@@ -409,17 +413,37 @@ test('科学明星赛 · 末页键盘选中后只开一次，翻页不代报名�
   assert.deepEqual(calls,['science']);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
 });
 
-test('水獭 · 末页可回看，读手册不扣冰西瓜、不推进公民任务',async t=>{
+test('水獭 · 第四页可回看，读手册不扣冰西瓜、不推进公民任务',async t=>{
   const e=await fixture(t,{profile:{otterStory:{step:7}}}),calls=[];
   e.context.BoxGame.openOtter=()=>calls.push('otter');
   await e.open();const before=clone(e.missions.state),writes=posts(e).length;
   e.button('剧情任务').click();rows(e)[0].emit('keydown',{key:'End'});
+  assert.equal(e.get('.tale-selected'),e.button('父亲节礼物'));
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   e.button('寂寞的水獭').click();
   assert.match(e.get('.tale-selected').textContent,/带 5 块冰西瓜/);
   const old=e.button('查看手册');old.click();old.click();
   e.missions.openOtterBook();await settle();e.ack(e.requests.at(-1),before);await settle();
   assert.equal(e.get('.tale-selected'),e.button('寂寞的水獭'));old.click();
   assert.deepEqual(calls,['otter']);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
+});
+
+test('父亲节礼物 · 翻到第五页和跨页移动都能找到手记，退出后旧按钮不再执行',async t=>{
+  const e=await fixture(t),opened=[];
+  e.context.BoxGame.openFatherGift=()=>opened.push('gift');
+  await e.open();const before=clone(e.missions.state),writes=posts(e).length;
+  e.button('剧情任务').click();
+  for(let i=0;i<3;i++)e.button('下一页剧情').click();
+  assert.equal(rows(e).length,8);assert.equal(rows(e).at(-1),e.button('科学明星赛'));
+  e.button('下一页剧情').click();
+  assert.equal(e.get('.tale-selected'),e.button('父亲节礼物'));assert.equal(rows(e).length,1);
+  const stale=e.button('查看手册');
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});stale.click();
+  assert.equal(e.context.document.activeElement,e.button('科学明星赛'));assert.deepEqual(opened,[]);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowDown'});
+  assert.equal(e.context.document.activeElement,e.button('父亲节礼物'));
+  const open=e.button('查看手册');open.click();open.click();stale.click();
+  assert.deepEqual(opened,['gift']);assert.equal(posts(e).length,writes);assert.deepEqual(clone(e.missions.state),before);
 });
 
 test('剧情目录整页翻看，光标跟随选择且不改变公民章节',async t=>{
@@ -432,6 +456,9 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(rows(e).length,8);assert.equal(e.button('上一页剧情').disabled,true);
   const more=e.button('下一页剧情');assert.equal(more.disabled,false);
   first.emit('keydown',{key:'End'});
+  assert.equal(e.context.document.activeElement,e.button('父亲节礼物'));
+  assert.equal(rows(e).length,1);assert.equal(e.button('下一页剧情').disabled,true);
+  e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('科学明星赛'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('寂寞的水獭'));
@@ -439,7 +466,7 @@ test('剧情目录整页翻看，光标跟随选择且不改变公民章节',asy
   assert.equal(e.context.document.activeElement,e.button('梦乡惊现怪兽'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('封印恶魔蛋'));
-  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,true);
+  assert.equal(rows(e).length,8);assert.equal(e.button('下一页剧情').disabled,false);
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});
   assert.equal(e.context.document.activeElement,e.button('爱美的毛毛虫'));
   e.get('.tale-selected').emit('keydown',{key:'ArrowUp'});

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>父亲节礼物 · 小幽灵的袜子</title>
+  <link rel="stylesheet" href="gift.css?v=video-762">
+</head>
+<body>
+<main hidden id="folio">
+  <header>
+    <img width="60" height="60" src="pair.svg" alt="">
+    <h1>父亲节礼物</h1><span>小幽灵的袜子</span>
+    <button id="journal" type="button">翻看手记</button>
+    <button id="close" type="button" aria-label="关闭手记">×</button>
+  </header>
+  <article>
+    <section id="stage" aria-label="故事现场">
+      <div id="place"></div>
+      <div id="portrait">
+        <img id="person" alt="">
+        <img id="prop" alt="" hidden>
+      </div>
+      <strong id="speaker"></strong>
+      <div id="trail"></div>
+    </section>
+    <section id="paper" aria-labelledby="title">
+      <div id="chapter"></div>
+      <h2 id="title" aria-live="polite"></h2>
+      <p id="copy"></p>
+      <div id="choices" role="group"></div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div id="actions"></div>
+    </section>
+  </article>
+  <footer><span id="count"></span><div id="meter"></div><span>本机手记 · 退出后可续读</span></footer>
+</main>
+<script type="module" src="gift.mjs?v=video-762"></script>
+</body>
+</html>

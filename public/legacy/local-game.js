@@ -2349,6 +2349,16 @@
       if(door)return door.click();
       return travelTo(area);
     }
+    if(rule==='father-gift'){
+      if(!journeyActor(target)||!/^canvas\/father-gift\/index\.html\?v=video-762#(?:book|lonelyGhost|pandaGod)$/.test(framePath()))return;
+      if(v==='pandaGod')return followClue([v,'7','treeHouse','treeHouse',v],v);
+      if(v!=='lonelyGhost')return;
+      // 太空头盔经黑洞的另一扇门也能登船。手记不替玩家换帽、租帽或直接传送到舱内。
+      const space=['space','10007'].includes(String(profile.outfit?.hat||profile.hat||''));
+      const area=space?'blackHole':'8',denied=mapPermission(area);
+      if(scene!=='colaShip'&&denied){closeFrame();stop();return guideTravel(area,denied);}
+      return followClue([v,area,'colaShip',space?'colaShip2':'colaShip',v],v);
+    }
     if(rule==='blessings'){
       const from=framePath();
       if(!journeyActor(target)||
@@ -3533,6 +3543,9 @@
     if(dreamIndex>=0)choices.push('梦乡惊现怪兽');
     const otter=!step&&scene===context.scene&&otterAt(id),otterIndex=otter?choices.length:-1;
     if(otter)choices.push('寂寞的水獭');
+    const fatherGiftIndex=step===0&&scene===context.scene&&
+      (scene==='colaShip'&&id==='lonelyGhost'||scene==='treeHouse'&&id==='pandaGod')?choices.length:-1;
+    if(fatherGiftIndex>=0)choices.push('父亲节礼物');
     // Synchronous choices all recheck the same identity after focus returns.
     // Longer flows retain their ticket until their own checks finish.
     function takeChoice(phase){
@@ -3645,6 +3658,10 @@
         if(i===alertIndex){
           if(!takeChoice('mariana'))return;
           return openMariana(id);
+        }
+        if(i===fatherGiftIndex){
+          if(!takeChoice('fatherGift'))return;
+          return openFatherGift(id);
         }
         if(i===blessIndex){
           if(!takeChoice('blessings'))return;
@@ -4309,6 +4326,12 @@
     if(!['book','stationMaster','alarmPrint','mayor','bag'].includes(entry))return;
     stop();return openYinweiFrame('canvas/mariana/index.html?v=video-251#'+entry,'马里亚纳告急',scene);
   }
+  function openFatherGift(entry='book'){
+    const actor=npcSyncIdentity();
+    if(actor.owner||actor.teamId)return modal('父亲节礼物','请回到公共场景再读这本手记。');
+    if(entry!=='book'&&!(entry==='lonelyGhost'&&scene==='colaShip'||entry==='pandaGod'&&scene==='treeHouse'))return;
+    stop();return openYinweiFrame('canvas/father-gift/index.html?v=video-762#'+entry,'父亲节礼物',scene);
+  }
   function openBlessings(entry='book'){
     if(!['book','yambean','xiaoma','lonelyGhost','mimi','zuozuo','bag'].includes(entry))return;
     stop();return openYinweiFrame('canvas/blessings/index.html?v=video-249#'+entry,'新年好之送祝福',scene);
@@ -4671,5 +4694,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={get pollenBoard(){return pollenBoard;},backToRecord,get sweepBoard(){return sweepBoard;},magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openScienceWeek,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={get pollenBoard(){return pollenBoard;},backToRecord,get sweepBoard(){return sweepBoard;},magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openFatherGift,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openScienceWeek,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

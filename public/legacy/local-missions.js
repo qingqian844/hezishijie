@@ -600,7 +600,10 @@
         '本机冰西瓜按现有库存核对 · 不扣除'],
       ['scienceWeek','科学明星赛','openScienceWeek','canvas/science-week/10036-0.svg?v=video-761',
         '中央车站的辅导员在等你。每天来做一张五科试卷，交卷后再翻看每道题的解说。',
-        '科普周 · 今天来答题','本机每周重温 · 达标领知道达人帽']
+        '科普周 · 今天来答题','本机每周重温 · 达标领知道达人帽'],
+      ['fatherGift','父亲节礼物','openFatherGift','canvas/father-gift/pair.svg',
+        '小幽灵收藏的袜子找不到了。去可乐飞船听听他的心事，再顺着线索找回礼物吧。',
+        '小幽灵的袜子 · 读手记','剧情线索独立保存，背包物品照旧。']
     ];
     const guard=captureUi(),list=make('div','mission-book-list');
     const pages=make('div','mission-book-pages'),right=make('section','mission-book-detail tale-detail');
@@ -761,7 +764,7 @@
     const view=uiVersion,renderGuard=renderVersion,requestScope=scope();
     const citizenToggle=button('mission-citizen-toggle','公民资料',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;citizenExpanded=!citizenExpanded;render();},busy||loading);citizenToggle.setAttribute('aria-expanded',String(citizenExpanded));citizenToggle.setAttribute('aria-controls','missionCitizen');
     panel.append(make('h1','mission-book-title','公民梦想'),button('mission-close','关闭任务书',()=>close()),make('span','mission-citizen-tab','公民\n宝典'),relatedTab(),button('mission-tutorial-tab','初来盒子世界',()=>{if(!browsingGuard(view,renderGuard,requestScope))return;tab='tutorial';rewardNotice=null;render();},busy||loading),citizenToggle,renderCitizen());
-    if(['openMariana','openReporters','openSummer','openMirage','openCaptain','openShadow','openTiny','openRemedy','openScienceWeek','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
+    if(['openFatherGift','openMariana','openReporters','openSummer','openMirage','openCaptain','openShadow','openTiny','openRemedy','openScienceWeek','openPearlBook','openGalaxyBook','openGlass','openBeanStory','openHomework',
         'openTeachersDay','openHorn','openSprintFive','openPandaEggs','openCrater','openPlank','openBuzz','openFrog','openDuanwu','openHelpDesk','openColour','openCaterpillar','openSeal','openDreamMonster','openOtter'].some(key=>root.BoxGame?.[key])){
       const tales=button('mission-tales','剧情任务',()=>{
         if(busy||loading||!browsingGuard(view,renderGuard,requestScope))return;

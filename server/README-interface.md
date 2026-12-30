@@ -2576,3 +2576,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/science-week` 默认查本周，`week` 可指定本周或上一周周一。`POST /api/science-week/action` 接受 `enroll`、`open`、`answer`、`submit`、`claim` 及原单核对。
 - 按本人在场状态、北京日期和试卷进度校验操作。奖品沿用 `inventory.caps` 的 `10036`，兼容旧数字编号。核对原单不重复发帽，不代替玩家换戴。
+
+### 父亲节礼物与第五页剧情任务书（第 762 批）
+
+- `GET /api/father-gift` 返回 `story` 与 `serverTime`，`step` 记录已确认的页数，`via` 提示登船路径。`POST /api/father-gift/action` 按步骤、选项、当前票据和请求号确认。
+- `father_gift_steps` 对同一角色分别按单号和页码去重。`12832` 仅记为手记线索，交还时不取走背包物品，不授予道具或称号。
