@@ -2767,3 +2767,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta` 在迷幻沼泽给本人返回 `kunta.mushroom`。`POST /api/kunta/action` 用 `startMushroom` 挑战守卫，`walkMushroom` 到相邻房间，`lightMushroom` 点灯，`openMushroom` 取首箱。
 - `trial-area-2` 保留原来六关的 `count`，另看 `mushroom` 标记，两种资格共用同一枚勋章。毒蝎巢穴只查原六关实际胜单。
+
+### 实验楼的同体力勇者首领（第 800 批）
+
+- `POST /api/kunta/action` 沿用 `startRaid`。勇者第四战另带 `braveHp` 核对预览，服务器按真实装备重新计算。未选勇者时保留原先的固定体力分支。
+- 战斗的 `expedition.lab` 保存入场条件。获胜后保存 `labBrave` 与 `raids[5].lab`。旧档补战另核实补战胜单，荣誉墙和成就达人共用证明。

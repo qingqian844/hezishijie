@@ -4,11 +4,13 @@ import {TOWER_TARGET_BY_ID} from './tower-catalog.mjs';
 import {forgedWeapons,weaponRecipes} from './kunta-relics.mjs';
 import {expeditionStages} from './expedition-catalog.mjs';
 import {passedMushroom} from './kunta-mushroom.mjs';
+import {passedLab} from './kunta-lab-brave.mjs';
 
 // Official 2012-12-26 report 107 names 23 trials, floors 1–9, and four
 // examples of the other trials. Complete all six grades in each of our
 // fourteen numbered areas for the local replay. In Mushroom Swamp the
-// older brave maze also grants the same badge. Raids have different keys.
+// older brave maze also grants the same badge. The lab checks its own
+// complete set of brave receipts, without marking regular grades.
 const keepers=Array.from({length:9},(_,i)=>TOWER_TARGET_BY_ID.get(1004+i*5));
 const areas=Array.from({length:14},(_,i)=>expeditionStages(i+1));
 const stages=new Map(areas.flat().map(t=>[t.key,t]));
@@ -73,7 +75,7 @@ export function friendChallengeCount(db,account){
 }
 export const kuntaMedals=[
  ...keepers.map(({name,floor})=>({id:towerId(floor),source:'trial',name:'使命之塔'+floor+'层勋章',rule:'打败'+name})),
- ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'+(id===2?'或勇者迷宫':'')})),
+ ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'+(id===2?'或勇者迷宫':id===5?'或实验楼勇者挑战':'')})),
  ...weaponRecipes.map(r=>({id:r.medal,source:'weapon',name:r.name+'武器勋章',rule:'合成'+r.name})),
  ...collection.map(({items,...award})=>award),
  ...friendMedals
@@ -103,5 +105,7 @@ export function trialProgress(db,account){
  }
  const mushroom=passedMushroom(db,account);
  if(mushroom)earned.add(areaId(2));
- return {earned,counts,mushroom};
+ const lab=passedLab(db,account);
+ if(lab)earned.add(areaId(5));
+ return {earned,counts,mushroom,lab};
 }

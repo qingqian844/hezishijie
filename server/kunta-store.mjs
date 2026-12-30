@@ -30,6 +30,7 @@ import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
 import {createExpeditionForks,FORK_FIELDS,validateFork} from './expedition-forks.mjs';
 import {MUSHROOM_FIELDS,mushroomView,doMushroom} from './kunta-mushroom.mjs';
+import {checkLabRoom} from './kunta-lab-brave.mjs';
 import {createBountyHelp} from './bounty-help.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
@@ -620,6 +621,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
   if(body?.action==='startCastleBook'&&body.scene==='blackHole')
    allowed.startCastleBook=[...allowed.startCastleBook,'areaId','clockId'];
   if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
+  if(body?.action==='startRaid'&&Object.hasOwn(body,'braveHp'))allowed.startRaid=[...allowed.startRaid,'braveHp'];
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
   const bands=body.action==='buyBands',pencil=body.action==='buyPencil',purchase=bands||pencil;
@@ -845,6 +847,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
      if((castle||onCastle)&&(!fieldSession||profile.visitOwner||profile.visitTeamId!=null||
         castle&&(body.server!==profile.server||body.scene!==profile.scene)))
       fail(409,'CASTLE_ROOM','请回到这次古堡行动的公共场景，等连接恢复后重读。');
+     checkLabRoom(db,account,state,body,fieldSession);
      if(mushroom){
       idle(account);
       result=doMushroom({db,p:profile,state,body,gear:currentGear,fieldSession,time:now(),uuid,event,write});

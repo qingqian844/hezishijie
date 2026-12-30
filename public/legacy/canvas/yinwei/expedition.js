@@ -168,6 +168,34 @@
   if(prize.maskResult==='won')return !!held&&prize.mask?.itemId===spec.mask&&prize.mask.name===held.name;
   return !prize.mask&&(prize.maskResult==='miss'||(prize.maskResult==='complete'&&!!held));
  }
+ // Experimental building, 2012. Preserve the original four-stage receipt.
+ const labShape=x=>x&&Number.isSafeInteger(x.hp)&&x.hp>0&&[1,2,3,4].includes(x.gate)&&
+  Number.isSafeInteger(x.server)&&x.server>0&&typeof x.review==='boolean';
+ const sameLab=(a,b)=>['hp','gate','server','review'].every(key=>a?.[key]===b?.[key]);
+ function validLab(b,spec,progress){
+  const {lab:x,receipt:r,target:t}=b;
+  if(x===undefined)return r?.lab===undefined&&
+   !(t?.key==='raid:5:4'&&t.combat?.maxHp!==spec?.stages[3]?.combat?.maxHp);
+  const boss=spec?.stages?.[3],base=b.combat?.stats?.total?.stamina;
+  if(!labShape(x)||spec?.id!==5||t.key!=='raid:5:4'||t.depth!==4||t.id!==5||!t.raid||
+     b.scene!=='boxSchool'||b.server!==x.server||b.gate!==x.gate||b.entry?.orders!==0||b.entry.energy!==0||
+     !Number.isSafeInteger(base)||x.hp!==base+(b.gate===2?16:0)||b.combat.maxHp!==x.hp||
+     b.enemyMaxHp!==x.hp||b.playerMaxHp!==x.hp||t.combat?.maxHp!==x.hp||
+     !['attackDamage','guard','strength','agility','attribute'].every(k=>t.combat[k]===boss?.combat?.[k])||
+     b.playerHp<0||b.enemyHp<0||b.playerHp>x.hp||b.enemyHp>x.hp||
+     b.turn===0&&(b.playerHp!==x.hp||b.enemyHp!==x.hp)||
+     x.review&&(b.card||b.earnsTickets||b.dungeonSession))return false;
+  const won=b.status==='won';
+  if(progress.wins.length!==(x.review||won?4:3))return false;
+  if(b.status==='active')return !r&&!progress.lab;
+  if(r?.id!=='expedition:'+b.id||!sameLab(x,r.lab)||r.key!==t.key||r.areaId!==5||r.depth!==4||
+     r.scene!==b.scene||r.first!==false||r.entry?.orders!==0||r.entry.energy!==0||
+     x.review&&(r.raid||r.xpAdded!==0||r.tickets||r.cardUsed||r.drop))return false;
+  if(!won)return !r.raid&&!progress.lab;
+  return b.enemyHp===0&&b.playerHp>0&&b.attacks>0&&
+   (x.review||r.raid?.depth===4&&r.raid.total===4&&r.raid.complete===true)&&
+   progress.lab?.receiptId===r.id&&sameLab(x,progress.lab);
+ }
  function validRaids(value,catalog){
   return Object.entries(value?.raids??{}).every(([id,r])=>{
    const spec=catalog.raids?.find(item=>String(item.id)===id);
@@ -178,6 +206,10 @@
       return w.key===s.key&&Number.isSafeInteger(w.xpAdded)&&w.xpAdded>=0&&
        (s.prizeMask?!!w.drop&&validRaidMask({mask:s.prizeMask},w.drop,value.bag):!w.drop);
      }))return false;
+   if(r.lab!==undefined&&(spec.id!==5||!labShape(r.lab)||r.wins.length!==4||
+      !Number.isSafeInteger(r.lab.at)||typeof r.lab.receiptId!=='string'||!r.lab.receiptId.startsWith('expedition:')||
+      r.lab.review===r.wins.some(w=>w.receiptId===r.lab.receiptId)||
+      !r.lab.review&&r.wins[3].receiptId!==r.lab.receiptId))return false;
    const c=r.chest;
    return c===null||r.wins.length===spec.stages.length&&c?.itemId===spec.reward.itemId&&
      c.quantity===spec.reward.quantity&&c.name===spec.reward.name&&Number.isSafeInteger(c.claimedAt)&&
@@ -332,6 +364,7 @@
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
+   if(!validLab(b,spec,value.raids?.[5]))throw Error('实验楼首领体力与本场记录不符，请重新核对。');
    if(!validOxygen(b,spec?.oxygen))throw Error('随身氧气记录需要重新核对。');
    if(b.assist&&(b.target.raid||!b.target.depth||b.assist.id!==b.target.id||
       b.assist.day!==Math.floor((b.startedAt+28800000)/86400000)||typeof b.assist.assignment!=='string'||!b.assist.assignment)||
@@ -411,6 +444,13 @@
        !result.replayed&&(b?.id!==body.expeditionId||air.bonusMs!==before?.oxygen?.bonusMs||
        b?.oxygen?.lastWindow!==air.window||air.count!==b.oxygen.count||air.expiresAt!==b.expiresAt))
      throw Error('氧气包记录未能核对，请重试。');
+   }
+   if(body.action==='startRaid'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(body.braveHp!==b?.lab?.hp||body.braveHp&&
+       (b.lab.gate!==body.gate||b.lab.server!==body.server||b.status!=='active'||b.turn!==0||
+        b.lab.review!==(k.raids[5].wins.length===4)))
+     throw Error('勇者开场体力或入场记录未能核对。');
    }
    if(body.action==='startRaid'&&!result.replayed&&
      (result.kunta?.expedition?.target?.key!==raidSpec()?.stages[body.depth-1]?.key||
@@ -963,7 +1003,7 @@
    const cell=el('li',''),win=progress?.wins[i];
    if(i===index)cell.setAttribute('aria-current','step');
    if(win)cell.className='beaten';
-   cell.append(el('b','',item.name),image(item),el('span','',win?'已胜 · 经验 +'+win.xpAdded:i===index?'当前对手':'第 '+(i+1)+' 战'));
+   cell.append(el('b','',labLabel(spec,i)),image(item),el('span','',win?'已胜 · 经验 +'+win.xpAdded:i===index?'当前对手':'第 '+(i+1)+' 战'));
    if(item.prizeMask){
     const owned=k.bag.some(v=>v.itemId===item.prizeMask);
     cell.append(el('small','ex-drop',win?.drop?.mask?'获得面具':owned?'已有面具':win?'未掉落面具':'有机会得面具'));
@@ -989,7 +1029,7 @@
   }else if(spec.campus?.maskName){
    const name=spec.campus.maskName;
    info.append(el('h2','',chest?'实验楼已夺回 · 礼包已领取':!t?'夺回实验楼，打开通关礼包吧！':
-    progress?'第 '+(index+1)+' 战 · '+t.name:'首次入场消耗 '+cost),
+    progress?index===3?'第四战 · 勇者首领与我开场体力相同':'第 '+(index+1)+' 战 · '+t.name:'首次入场消耗 '+cost),
     el('p','',reason||(chest?chest.mask?'获得 '+chest.mask.name:chest.maskResult==='complete'?
      '已收藏'+name+'，保留原来的面具。':'这次没有抽到面具，普通第一关仍有机会获得。':
      '通关礼包有机会获得'+name+'，已有时不重复发放。')),
@@ -1019,10 +1059,11 @@
     '当前有 '+k.secretOrders+' 密令、'+k.dojo.energy+' 精力。'+(progress?'已击败的对手无需重打。':'备战时可以先检查装备。'))),
    el('small','',progress?'入场已扣 '+cost+'。战败、离开或重连都能从原进度继续。':
    '可返回选关处更换入口，按下战斗并确认后才扣费。'));
+  if(spec.id===5&&!t&&progress)labHistory(info.querySelector('h2'),progress,reason);
   footer.append(card,info);
   const nav=el('nav','ex-raid-nav');
   nav.append(button('返回六关地图',()=>change('map'),'ex-mini',blocked()),
-   el('small','',spec.dune?'本地规则 · 三场对手、奖励数值及免费入场为本地设定。':spec.cave?'本地规则 · 挑战顺序、数值和宝箱内容为本地设定。':spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
+   el('small','',spec.id===5?progress?.lab?'勇者通过 · 第 '+progress.lab.server+' 站台 · 双方起始体力 '+progress.lab.hp:!t?'补战勇者只补勋章资格，保留原礼包。':'本机重温 · 第四战可选勇者，首领人选和数值为本机设定。':spec.dune?'本地规则 · 三场对手、奖励数值及免费入场为本地设定。':spec.cave?'本地规则 · 挑战顺序、数值和宝箱内容为本地设定。':spec.boss?'本地规则 · 免费入场，技能数值与宝箱内容为本地设定。':spec.oxygen?'本地规则 · 免费入场，供氧时长和宝箱掉落为本地设定。':
     '本地规则 · 入场费只收一次，宝箱材料和数量为本地设定。'));
   if(spec.campus&&!t){
    const next=data.raids.find(s=>s.campus?.round===spec.campus.round+1&&s.scene===scene);
@@ -1044,27 +1085,68 @@
     destination:need.scene,target:need.id,...need.field?{}:{depth:firstUncleared(need)+1}},root.location.origin);
   },'ex-start',blocked()||k.busy||!!visit||!!team));
   else if(chest)nav.append(button('查看法宝合成',()=>{if(!blocked())root.location.replace('kunta.html?view=bag#forge'+(k.relicStock[chest.itemId]>0?'-'+chest.itemId:''));},'ex-start',blocked()));
-  else if(t)nav.append(button('备战'+t.name,()=>change('raidPrepare'),'ex-start',blocked()||!!reason));
+  else if(t)nav.append(button('备战'+t.name,()=>{labBrave=true;change('raidPrepare');},'ex-start',blocked()||!!reason));
   else nav.append(button('打开宝箱',()=>mutate('openRaidChest',{areaId:spec.id,scene,server,confirmed:true}),'ex-start',blocked()||!!reason));
   panel.append(el('h1','',spec.name),meta,list,footer,nav);app.append(panel);
  }
+ let labBrave=true;
+ function labLabel(spec,i){
+  return spec.id===5&&i===3?'勇者首领 · '+spec.stages[i].name:spec.stages[i].name;
+ }
+ function labNav(nav,review,ours,theirs){
+  nav.className+=' ex-lab-strip';
+  const inBrave=review||labBrave,mode=button(review?'勇者补战':inBrave?'勇者挑战':'固定体力',()=>{
+   if(!review&&!blocked()&&view==='raidPrepare'){
+    labBrave=!labBrave;render();app.querySelector('.ex-lab-mode')?.focus?.({preventScroll:true});
+   }
+  },'ex-mini ex-lab-mode',blocked()||review);
+  mode.setAttribute('aria-pressed',String(inBrave));
+  if(!review)mode.setAttribute('aria-label',inBrave?'切换到固定体力':'切换到勇者挑战');
+  const pair=el('section','ex-lab-pair');
+  pair.setAttribute('aria-live','polite');
+  pair.append(el('b','','我　'+ours),el('strong','',inBrave?'＝':'对'),el('b','','小偷　'+theirs));
+  const note=el('div','ex-lab-note');
+  note.append(el('b','',inBrave?'开战时双方体力相同':'沿用早期本机固定体力'),
+   el('small','',review?'只补勋章资格，原奖励保留':inBrave?'换装后重算，点左侧可切换':'仍可通关，之后能补战勇者'));
+  nav.append(mode,pair,note);
+ }
+ function labHistory(header,p,reason){
+  const done=p.lab;
+  header.append(button(done?'去试炼勋章':'补战勇者',()=>{
+   if(blocked()||view!=='raid'||k.raids[5]!==p)return;
+   if(done)host.postMessage({type:'box-world:journey-go',rule:'trial-wall',destination:'trial',
+     target:{account:owner,scene,server}},root.location.origin);
+   else if(!reason){labBrave=true;change('raidPrepare');}
+  },'ex-mini ex-lab-history',blocked()||!!reason));
+ }
+ function askLab(ask,t,hp,review,option){
+  ask.className+=' ex-lab-ask';
+  const pair=el('section','ex-lab-pair');
+  pair.append(el('b','','我　'+hp),el('strong','','＝'),el('b','',t.name+'　'+hp));
+  ask.append(pair,el('p','',option.name+'　·　首领攻击 '+t.combat.attackDamage+'　护甲 '+t.combat.guard),
+   el('p','',review?'只补勇者勋章资格，不重发通关奖励。':'胜利计入第四战，礼包和勋章需手动领取。'),
+   el('small','','本机重温 · 以小偷为首领，只对齐开场体力。不会再扣密令和精力。'));
+ }
  function raidPrepare(){
-  const spec=raidSpec(),{progress,t,orders,energy,reason}=raidInfo(spec);
+  const spec=raidSpec(),{progress,t:next,orders,energy,reason}=raidInfo(spec);
+  const review=spec.id===5&&progress?.wins.length===4&&!progress.lab;
+  const t=review?spec.stages[3]:next,final=spec.id===5&&t?.depth===4,brave=final&&(review||labBrave);
   if(!t||reason){view='raid';raidOverview();return;}
   const option=data.gates.find(o=>o.id===gate);
   const own={...k,stamina:k.stamina+(gate===2?16:0)};
   const air=spec.oxygen,seconds=air?.initialMs/1000;
   const start=()=>mutate('startRaid',{areaId:spec.id,depth:t.depth,scene,server,gate,orders,energy,confirmed:true,
-   ...air?{airMs:air.initialMs}:{} });
+   ...air?{airMs:air.initialMs}:brave?{braveHp:own.stamina}:{} });
   const fee=orders+' 密令、'+energy+' 精力';
   const fight=()=>{
    if(blocked()||view!=='raidPrepare'||app.querySelector('.ex-raid-confirm'))return;
-   if(progress&&!air){start();return;}
+   if(progress&&!air&&!brave){start();return;}
    for(const child of app.children)child.inert=true;
-   const ask=root.BoxBattleBoard.panel(air?'带上氧气再下潜':'确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
+   const ask=root.BoxBattleBoard.panel(brave?(review?'实验楼 · 勇者补战':'实验楼 · 勇者挑战'):air?'带上氧气再下潜':'确认进入'+t.area+'？','ex-confirm ex-raid-confirm',app);
    const cancel=()=>{render();app.querySelector('.tw-start')?.focus?.({preventScroll:true});};
-   const no=button('再想想',cancel,'ex-mini'),yes=button(air?'带上氧气出发':'确认入场',start,'ex-start');
-   ask.append(el('p','',spec.dune?'免费进入沙丘。依次击退三只秃鹫，手动开箱。':spec.cave?'免费进入地洞。依次击败四种蜘蛛，最后手动开箱。':spec.boss?'免费挑战'+t.name+'，不扣密令和精力。击败后可开一次宝箱。':air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
+   const no=button('再想想',cancel,'ex-mini'),yes=button(brave?'确认挑战':air?'带上氧气出发':'确认入场',start,'ex-start');
+   if(brave){askLab(ask,t,own.stamina,review,option);ask.append(no,yes);}
+   else ask.append(el('p','',spec.dune?'免费进入沙丘。依次击退三只秃鹫，手动开箱。':spec.cave?'免费进入地洞。依次击败四种蜘蛛，最后手动开箱。':spec.boss?'免费挑战'+t.name+'，不扣密令和精力。击败后可开一次宝箱。':air?'免费带上 '+seconds+' 秒氧气。看到蚌壳张开就点氧气包，氧气耗尽或离场需重打本关。':
     '首次入场扣 '+fee+'，保留挑战进度。'),no,yes);
    no.focus?.({preventScroll:true});
    ask.addEventListener('keydown',e=>{
@@ -1072,23 +1154,25 @@
     if(e.key==='Tab'){e.preventDefault();(e.target===no?yes:no).focus?.();}
    });
   };
-  board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:foe(t),label:t.area+' · 第 '+t.depth+' 战',
+  board.prepare({own:{name:profile().name,kunta:own,avatar:k.avatar},rival:brave?{...foe(t),stamina:own.stamina}:foe(t),label:t.area+' · 第 '+t.depth+' 战',
    onFight:fight,policy:t.area+'　'+option.name+' · '+option.hint+'　'+(spec.boss||flockOrCave(spec)?'免费挑战':air?'随身氧气 '+seconds+' 秒':progress?'已入场，本战免费':'首次入场 '+fee)});
-  dungeonBadge(t);
+  if(!review)dungeonBadge(t);
   const nav=el('nav','ex-ready');
-  nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()),
+  nav.append(button('返回探险',()=>change('raid'),'ex-mini',blocked()));
+  if(final)labNav(nav,review,own.stamina,brave?own.stamina:t.combat.maxHp);
+  else nav.append(
    el('p','',t.counterSkill?t.name+'　·　每 '+t.counterSkill.period+' 回合一次'+t.counterSkill.name+'，格挡可免去额外伤害。':'第 '+t.depth+' 战　·　'+t.name+'　·　获胜后保留进度，击败全部对手可开宝箱'));
   app.append(nav);
  }
  function raidResult(b,panel,controls){
   const t=b.target,r=b.receipt,progress=k.raids[t.id],done=r.raid?.complete;
   const spec=raidSpec(t.id);
-  const line=r.raid?experience(b)+'　已击败 '+r.raid.depth+' / '+r.raid.total:
+  const line=b.lab?.review?(b.status==='won'?'已通过勇者补战，可去领取勋章':'已保留旧记录，可重试勇者补战'):r.raid?experience(b)+'　已击败 '+r.raid.depth+' / '+r.raid.total:
     b.oxygen?'已保留通关记录，带上氧气再来挑战吧。':flockOrCave(spec)?'本次没有新增胜绩。':'已入场，重试不再扣密令或精力。';
   panel.append(el('p','',line));
   if(b.card?.effect==='xp')showXpCard(b,panel);
   const region=spec?.dune?'沙丘':'地洞';
-  panel.append(el('p','ex-raid-paid',flockOrCave(spec)?region+'进度已保存。'+(done?'可以打开宝箱了。':'可从尚未击败的对手继续。'):spec?.boss?(b.counterSkill?
+  panel.append(el('p','ex-raid-paid',b.lab?'勇者挑战 · 双方起始体力 '+b.lab.hp+(b.lab.review?' · 不重发奖励':' · 不重复扣费'):flockOrCave(spec)?region+'进度已保存。'+(done?'可以打开宝箱了。':'可从尚未击败的对手继续。'):spec?.boss?(b.counterSkill?
    '第 '+b.counterSkill.turn+' 回合 · '+b.counterSkill.name+(b.counterSkill.preempted?'被打断':b.counterSkill.guarded?'已格挡':''):'本场免费挑战'):b.oxygen?'使用氧气包 '+b.oxygen.count+' 个，共补充 '+b.oxygen.count*b.oxygen.bonusMs/1000+' 秒。':
    '入场已扣 '+progress.orders+' 密令、'+progress.energy+' 精力。'));
   const drop=r.raid&&progress.wins[t.depth-1]?.drop;
@@ -1484,7 +1568,7 @@
   controls.append(button(auto?'暂停':'自动攻击',()=>{auto=!auto;render();},'tw-button primary',!!retry||fetchFailed),
    button('武器攻击',act('attack'),'tw-button',disabled),button('格挡',act('defend'),'tw-button',disabled||b.lastMove==='defend'),
    button('凝神',act('focus'),'tw-button',disabled||b.focusUsed));
-  live.append(log,controls,el('span','ex-fight-label',t.area+(t.depth?' · 第 '+t.depth+' 关':'')+'　回合 '+(motion?b.turn:b.turn+1)+' / '+b.rules.maxTurns));
+  live.append(log,controls,el('span','ex-fight-label',(b.lab?'勇者 · 起始 '+b.lab.hp:t.area+(t.depth?' · 第 '+t.depth+' 关':''))+'　回合 '+(motion?b.turn:b.turn+1)+' / '+b.rules.maxTurns));
   if(t.counterSkill&&!motion){
    const skill=t.counterSkill,next=skill.period-b.turn%skill.period;
    const advice=el('output','ex-kick'+(next===1?' warning':''),next===1?

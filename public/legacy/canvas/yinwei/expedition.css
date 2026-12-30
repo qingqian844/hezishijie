@@ -338,6 +338,24 @@
 .ex-raid-nav .ex-start:disabled{opacity:1;background:#816c5c;border-color:#503c27;box-shadow:none}
 .ex-result .ex-raid-paid{margin:2px auto 12px;font-size:15px}
 #tower-app[data-page=raidPrepare]{background:#fff5db}
+/* 2012 laboratory brave battle. Leave other raid, gear and battle controls in place. */
+.ex-raid-summary .ex-lab-history{margin-left:18px;padding:4px 16px;font-size:16px}
+.ex-ready.ex-lab-strip{top:412px;gap:18px;color:#663813}
+.ex-lab-strip .ex-lab-mode{padding-right:33px;position:relative}
+.ex-lab-strip .ex-lab-mode[aria-pressed=true]{background:linear-gradient(#45c8bd,#057575);color:#fff9d2;border-color:#005b67}
+.ex-lab-strip .ex-lab-mode:not(:disabled)::after{content:'⇄';position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.ex-lab-strip .ex-lab-mode:disabled{padding-right:16px;opacity:1}
+.ex-lab-pair{display:inline-flex;align-items:center;gap:5px;background:#6b3219;border:2px solid #894722;padding:4px;border-radius:21px;box-shadow:inset 0 0 0 1px #efb85d,0 2px 0 #e2b96a}
+.ex-lab-pair b{min-width:109px;line-height:30px;padding:0 14px;text-align:center;border-radius:17px;background:linear-gradient(#e7ffa3,#8cdd62 56%,#72cb50);color:#164922;font-size:18px;box-shadow:inset 0 0 0 1px #f7ffe0}
+.ex-lab-pair strong{color:#fff4ac;padding:0 4px;font-size:20px}
+.ex-lab-pair b:last-child{background:linear-gradient(#fff595,#ffc848 54%,#fcad2c);color:#76350b}
+.ex-lab-note{display:grid;gap:2px;line-height:20px;font-size:17px;text-align:left}
+.ex-lab-note small{font-size:14px}
+.ex-confirm.ex-lab-ask{width:508px}
+.ex-lab-ask .ex-lab-pair{margin:15px auto 6px}
+.ex-confirm.ex-lab-ask p{margin:6px auto;line-height:1.36}
+.ex-lab-ask small{display:block;margin:9px auto 17px;font-size:14px;color:#153e62}
+
 
 /* The clam can open independently of the combat turn or animation. */
 .ex-dive .ex-raid-road{border-color:#156285;background:linear-gradient(#046585,#0d4b66);box-shadow:inset 0 0 0 2px #37b1c7}

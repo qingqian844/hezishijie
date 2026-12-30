@@ -203,7 +203,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       if(source==='weapon')return {id,name,rule,source,owned:owns(p,id),eligible:weapons.has(id)};
       if(source==='trial'){
         const count=id.startsWith('trial-area-')?trials.counts.get(id)??0:undefined;
-        return {id,name,rule,source,owned:owns(p,id),eligible:trials.earned.has(id),...(count==null?{}:{count}),...(id==='trial-area-2'&&trials.mushroom?{mushroom:true}:{})};
+        return {id,name,rule,source,owned:owns(p,id),eligible:trials.earned.has(id),...(count==null?{}:{count}),...(id==='trial-area-2'&&trials.mushroom?{mushroom:true}:id==='trial-area-5'&&trials.lab?{lab:true}:{})};
       }
       const eligible=source==='ring'?victories.has(id):source==='career'?
         !!required&&courses.get(course)===required.total:progress[source];

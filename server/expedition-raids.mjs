@@ -6,6 +6,7 @@
 // Order, combat values, air timing, chest contents and durable entry are local.
 // Keep this progression separate from the six XML collectible grades.
 import {ApiError} from './auth.mjs';
+import {checkLabTerms} from './kunta-lab-brave.mjs';
 
 // 7k7k 581873: four playground guards, then the two school buildings.
 // 528968 lists the September teaching bosses, masks and recommended level.
@@ -69,6 +70,7 @@ export const raidCatalog=()=>structuredClone(raids);
 export const raidFor=id=>raids.find(r=>r.id===id);
 const fail=(key,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+key,text);};
 export function validateRaid(body){
+ checkLabTerms(body);
  const spec=raidFor(body.areaId);
  if(!spec||body.scene!==spec.scene||!Number.isSafeInteger(body.server)||body.server<1||
     !Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0||body.confirmed!==true)
@@ -84,7 +86,8 @@ export function enterRaid(state,body,time,prerequisite,spendEnergy){
  if((spec.requires||spec.campus)&&!prerequisite?.length)throw Error('Missing raid prerequisite');
  const missing=!progress&&prerequisite?.find(t=>!Object.hasOwn(state.explored??{},t.key));
  if(missing)fail('RAID_LOCKED',missing.depth===0?'请先击败'+missing.name+'。':'请先通关'+missing.area+'。');
- const index=progress?.wins.length??0;
+ const review=spec.id===5&&Object.hasOwn(body,'braveHp')&&progress?.wins.length===4&&!progress.lab;
+ const index=review?3:progress?.wins.length??0;
  if(index>=spec.stages.length)fail('RAID_COMPLETE','本次探险已通关，请查看宝箱。');
  if(body.depth!==index+1)fail('RAID_DEPTH','对手有变化，请重新打开地图。');
  const orders=progress?0:spec.orders,energy=progress?0:spec.energy;

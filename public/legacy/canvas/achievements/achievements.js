@@ -118,7 +118,8 @@
      }
     }else if(!r.needs.every((m,j)=>m?.id==='trial-area-'+k[2][j]&&label(m.name)&&number(m.count)&&m.count<=6&&
        (m.mushroom===undefined||m.id==='trial-area-2'&&m.mushroom===true)&&
-       m.eligible===(m.count===6||m.mushroom===true)&&typeof m.owned==='boolean'))return false;
+       (m.lab===undefined||m.id==='trial-area-5'&&m.lab===true)&&
+       m.eligible===(m.count===6||m.mushroom===true||m.lab===true)&&typeof m.owned==='boolean'))return false;
     const ready=v.enrolled&&!r.owned&&!r.listed&&!r.receipt&&count(r)===r.needs.length;
     return r.ready===ready&&(ready?stamp(r.ticket):friendSets.includes(k)?r.ticket===undefined:!r.ticket);
    })&&synced(v,p);

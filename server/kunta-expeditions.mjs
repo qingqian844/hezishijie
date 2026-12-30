@@ -18,6 +18,7 @@ import {spendEnergy} from './kunta-dojo.mjs';
 import {advanceTowerCombat} from './tower-combat-step.mjs';
 import {isRental} from './quay.mjs';
 import {MUSHROOM_FIELDS,checkMushroom,finishMushroom,requireMushroomRoom} from './kunta-mushroom.mjs';
+import {prepareLab,settleLab} from './kunta-lab-brave.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
@@ -156,6 +157,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
    }
   }else if(t.raid){
    record.entry=b.entry;
+   if(b.lab&&settleLab(account,state,b,record,won,present&&!!fieldSession,event))return saveReceipt();
    if(won){
     if(!present)fail('PRESENCE','请在原房间继续探险。');
     record.xpAdded=rewardXp();
@@ -308,6 +310,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
    if(body.gate===1)combat.attackDamage+=2;
    if(body.gate===2)combat.maxHp+=16;
    if(body.gate===3)rules.counterDamage=4;
+   const lab=entry&&prepareLab(state,body,combat,target);
    state.expedition={id:uuid(),kind:'expedition',status:'active',server:p.server,scene:p.scene,gate,
     target,rules,combat,ownedLoadout:privateLoadout,turn:0,playerHp:combat.maxHp,playerMaxHp:combat.maxHp,
     enemyHp:target.combat.maxHp,enemyMaxHp:target.combat.maxHp,attacks:0,defends:0,focusUsed:false,lastMove:null,
@@ -315,6 +318,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
    if(entry){
     if(raid.oxygen)bringOxygen(state.expedition,raid.oxygen);
     state.expedition.entry={orders:entry.orders,energy:entry.energy};
+    if(lab)state.expedition.lab=lab;
     if(!event(account,'raidStart',state.expedition.id,{key:target.key,...state.expedition.entry},time))
      throw Error('Raid entry collision');
    }
@@ -323,7 +327,7 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
     state.expedition.campusRoll=body.rolls;
     state.campus.last.battle={id:state.expedition.id,status:'active'};
    }
-   if(present&&campusEntry(target))state.expedition.earnsTickets=true;
+   if(present&&!lab?.review&&campusEntry(target))state.expedition.earnsTickets=true;
    if(body.action==='startExpedition')dragonField?.begin(account,state.expedition,fieldSession);
    if(snow)snowman.begin(account,state.expedition,body);
    if(duoduo)state.expedition.summerDraw=state.duoduoUsed;
@@ -339,12 +343,12 @@ export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,drag
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
-   if(!nian&&target.depth>0&&(raid||!Object.hasOwn(state.explored??{},target.key))){
+   if(!lab?.review&&!nian&&target.depth>0&&(raid||!Object.hasOwn(state.explored??{},target.key))){
     const session=dungeonSession(time);
     if(session)state.expedition.dungeonSession=session;
    }
    const castleBattle=castle?bindCastle(state,body):null;
-   if(!castle&&!campus&&!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
+   if(!lab?.review&&!castle&&!campus&&!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    const result={growth:null,message:'开始挑战'+target.name};
    if(castle)result.castleBattle=castleBattle;

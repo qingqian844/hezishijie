@@ -925,7 +925,7 @@
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
     stop();return openYinweiFrame(summerStarsPage+(battle===true?'#battle':p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
   }
-  const achievementPage='canvas/achievements/index.html?v=video-799';
+  const achievementPage='canvas/achievements/index.html?v=video-800';
   function friendSparring(){
     const denied=mapPermission('meditationRoom');
     if(denied)return modal('挑战好友',denied);
@@ -4126,7 +4126,7 @@
   function openRally(id){
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
-  const medalsPage='canvas/medals/index.html?v=video-799';
+  const medalsPage='canvas/medals/index.html?v=video-800';
   function openMedals(page){
     stop();return openYinweiFrame(medalsPage+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='chefBook'||page==='trial'||page==='weapon'||page==='mask'||page==='minigame'||page==='challenge'||page==='challenge2'||page==='challenge3'||page==='challenge4'?'#'+page:''),'荣誉墙',scene);
   }
