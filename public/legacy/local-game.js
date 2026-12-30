@@ -1717,6 +1717,16 @@
       if(v===item&&pack?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return locateMagicItem(v);
       return;
     }
+    if(rule==='wishBox'){
+      if(scene!=='1'||!journeyActor(target)||framePath()!==wishLetterUrl)return;
+      if(v==='seeds')return visitFarmSpot(target,'小灰猪的信','farmPumpkinBasket');
+      if(v==='mine')return towardMine();
+      if(!['30030001','local-wish-bath','14358','14361','14362','14363'].includes(v)||
+        !window.BoxAPI.getProfile()?.inventory?.furniture?.some(row=>String(row[0])===v))return;
+      const denied=mapPermission('mushroom1');
+      if(denied)return modal('小灰猪的信',denied);
+      closeFrame();stop();return window.BoxHome?.workshopVisit?.({itemId:v});
+    }
     if(rule==='stationSweet'){
       if(scene!=='1'||!journeyActor(target)||framePath()!==stationSweetUrl)return;
       const pack=window.BoxAPI.getProfile()?.inventory;
@@ -4309,6 +4319,7 @@
     if(scene!=='4')return;
     stop();return openYinweiFrame(eastSeedsUrl,'萌萌种子免费送','4');
   }
+  const wishLetterUrl='canvas/wish-box/index.html?v=video-795';
   const stationSweetUrl='canvas/station-sweet/index.html?v=video-607';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-697';
@@ -4588,6 +4599,7 @@
       if(scene!=='4')return;
       stop();return openYinweiFrame(playhouseUrl,'玩乐汇',scene);
     }
+    if(id==='wishLetter'&&scene==='1'){stop();return openYinweiFrame(wishLetterUrl,'小灰猪的灰姑娘梦','1');}
     if(id==='stationGuide'&&scene==='1'){
       stop();closeAll();return window.BoxStationGuide.open();
     }

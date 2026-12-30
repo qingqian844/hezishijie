@@ -487,6 +487,17 @@ function stationGuide(){
  return {...e,book,btn,open,async finish(){await e.loadAssets();e.tick(5000);await flush();}};
 }
 
+test('车站向导 · 小灰猪的信从本人的当前车站打开，关闭后的按钮失效',async()=>{
+ const e=stationGuide(),scope=yinweiScene(e,{ready:true});
+ e.ctx.BoxScenes.load('1');e.ctx.BoxOnline.room.scene='1';e.open();
+ const open=e.btn('小灰猪的信');open.onclick();
+ assert.equal(e.requests[0].path,'/api/session');
+ e.requests[0].resolve({profile:{...scope.saved(),scene:'1'}});await flush();
+ assert.equal(e.get('stationGuidePanel'),null);
+ assert.equal(scope.frame()?.src,'canvas/wish-box/index.html?v=video-795');
+ const before=scope.frame();open.onclick();assert.equal(scope.frame(),before);
+});
+
 test('观光车逐站停靠、真实换图，票价不写余额，末站可以回车站',async()=>{
  const e=stationGuide();
  e.btn('乘观光车').onclick();

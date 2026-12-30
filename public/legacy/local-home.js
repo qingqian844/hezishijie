@@ -332,6 +332,10 @@
         panda.func==='changeFrame'&&panda.width===178&&panda.height===142&&panda.image==='/legacy/life/showroom/panda-sofa.svg'&&
         panda.alternate==='/legacy/life/showroom/panda-nap.svg'&&!ART_IDS.includes(panda.id))
         prizes.push({id:panda.id,name:panda.name,category:'seating',width:178,height:142,souvenir:true,image:panda.image});
+      const bath=data.wishFurniture;
+      if(bath?.id==='local-wish-bath'&&bath.name==='水晶鞋浴缸'&&bath.souvenir===true&&bath.category==='other'&&
+        bath.image==='/legacy/life/showroom/wish-bath.svg'&&bath.width===182&&bath.height===128&&!ART_IDS.includes(bath.id))
+        prizes.push({id:bath.id,name:bath.name,category:'other',width:182,height:128,souvenir:true,image:bath.image});
       const sofa=data.princeFurniture;
       if(sofa?.id==='30030001'&&sofa.name==='南瓜车沙发'&&sofa.souvenir===true&&sofa.category==='seating'&&
         sofa.image==='/legacy/life/showroom/pumpkin-coach.svg'&&sofa.width===164&&sofa.height===132&&!ART_IDS.includes(sofa.id)){

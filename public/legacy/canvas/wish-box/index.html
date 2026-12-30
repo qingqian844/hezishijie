@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>小灰猪的灰姑娘梦</title>
+  <link rel="stylesheet" href="wish.css?v=video-795">
+  <script src="/legacy/local-api.js"></script>
+  <script type="module" src="wish.mjs?v=video-795"></script>
+</head>
+<body>
+  <main aria-labelledby="story">
+    <header>
+      <div><small>中央车站　·　2012 年 5 月来信</small><h1 id="story">小灰猪的灰姑娘梦</h1></div>
+      <section id="meter"><div>心愿值 <b id="score">…</b> / 1000</div><progress max="1000" value="0" aria-label="心愿值"></progress></section>
+      <button id="rules" data-page="rules">玩法说明</button>
+    </header>
+    <section id="paper" tabindex="-1" aria-live="polite"><h2>正在拆信…</h2></section>
+    <footer>
+      <nav aria-label="小灰猪的信">
+        <button data-page="letter">读信</button><button data-page="boxes">打开心愿盒</button>
+        <button data-page="mine">采集水晶</button><button data-page="super">超级心愿盒</button>
+        <button data-page="record">查回执</button>
+      </nav>
+      <button id="exit">回车站</button>
+    </footer>
+    <output id="notice" role="status"></output>
+    <dialog aria-labelledby="ask"><h2 id="ask">请核对</h2><section id="detail"></section>
+      <div><button id="cancel">再想想</button><button id="agree" class="primary">确认</button></div>
+    </dialog>
+  </main>
+</body>
+</html>

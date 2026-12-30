@@ -2742,3 +2742,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/teams/combat` 的 `combat.march` 显示号角、发战次数、保护与堂级，只有堂主可读本人的免战钱包。`POST /api/teams/combat/action` 用 `launchMarch` 登记双方，`join`、`out` 改变名单后撤销旧确认，`readyMarch` 确认本方阵容。
 - `shieldMarch` 核对驻地、堂主权限、钱包和报价，一次写入扣款、收据与全堂免战。原战书与 `march-2013` 分别结算，不开真实支付。
+
+### 小灰猪的灰姑娘梦（第 795 批）
+
+- `GET /api/wish-box` 显示本人的存量、报价、待领开采和可选家具。`POST /api/wish-box/action` 接受 `enroll`、`collect`、`open`、`super` 和 `check`。
+- `seed` 取普通南瓜种子 22000023，`ore` 用背包道具 12149。开盒核对报价与礼物，已领取的开采、余额、心愿值、家具和单据一起保存。

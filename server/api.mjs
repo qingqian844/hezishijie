@@ -153,6 +153,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       Object.assign(routes,{'/api/farm/gifts':['GET'],'/api/farm/gifts/claim':['POST'],'/api/garage/gifts':['GET'],'/api/garage/gifts/claim':['POST'],
         '/api/spirits/gifts':['GET'],'/api/spirits/gifts/claim':['POST']});
       Object.assign(routes,{'/api/missions':['GET'],'/api/missions/action':['POST'],'/api/missions/catalog':['GET']});
+      Object.assign(routes,{'/api/wish-box':['GET'],'/api/wish-box/action':['POST']});
       Object.assign(routes,{'/api/station/interactions':['GET','POST'],'/api/station/interactions/coin':['POST'],'/api/station/interactions/honor':['POST']});
       Object.assign(routes,{'/api/paint':['GET'],'/api/paint/action':['POST']});
       Object.assign(routes,{'/api/summer-design':['GET'],'/api/summer-design/action':['POST']});
@@ -873,6 +874,11 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
         throttle('garage-neighbors:'+account,{limit:60,windowMs:60000});
         if(method==='GET'){json(res,200,store.getGarageNeighbors(account,{sessionId:session.sessionId}));return true;}
       }
+      if(path==='/api/wish-box'||path==='/api/wish-box/action'){
+        if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','心愿卡不接受额外参数。');
+        throttle(`wish-box:${account}`,{limit:100,windowMs:60000});
+        if(method==='GET'){json(res,200,store.getWishBox(account,{sessionId:session.sessionId}));return true;}
+      }
       if(path==='/api/farm/neighbors'){
         if(new URL(req.url,'http://local').search)throw new ApiError(400,'UNKNOWN_FIELD','邻居木牌不接受查询参数');
         throttle(`farm-neighbors:${account}`,{limit:60,windowMs:60000});
@@ -948,7 +954,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
        // These gameplay writes can outlive their initial authentication while
        // readJson waits for a streamed body. Keep the exact original session;
        // a new login by the same account cannot authorize the held request.
-       if(path==='/api/tuitui/tales/action'||path==='/api/tuitui/hot/action'||path==='/api/tuitui/dedications/action'||path==='/api/duel-blocks/action'||path==='/api/raft-duel/action'||path==='/api/diving-inn/action'||path==='/api/dragon-hats/action'||path==='/api/science-week/action'||path==='/api/moon-race/action'||path==='/api/weekend-desk/action'||path==='/api/weekend-party/answer'||path==='/api/station/interactions/honor'||path==='/api/station/interactions/coin'||path==='/api/father-gift/action'||path==='/api/dream-war/action'||path==='/api/bank/interest/action'||path==='/api/garage/neighbors'||path==='/api/farm/neighbors'||path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/fair/cute/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/home/inbox/read'||path==='/api/shop/purchase'||giftScene||path==='/api/online-gifts/claim'||path==='/api/online-gifts/august'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
+       if(path==='/api/wish-box/action'||path==='/api/tuitui/tales/action'||path==='/api/tuitui/hot/action'||path==='/api/tuitui/dedications/action'||path==='/api/duel-blocks/action'||path==='/api/raft-duel/action'||path==='/api/diving-inn/action'||path==='/api/dragon-hats/action'||path==='/api/science-week/action'||path==='/api/moon-race/action'||path==='/api/weekend-desk/action'||path==='/api/weekend-party/answer'||path==='/api/station/interactions/honor'||path==='/api/station/interactions/coin'||path==='/api/father-gift/action'||path==='/api/dream-war/action'||path==='/api/bank/interest/action'||path==='/api/garage/neighbors'||path==='/api/farm/neighbors'||path==='/api/spirits/visits/door'||path==='/api/home/fair/action'||path==='/api/home/fair/cute/action'||path==='/api/home/notes/action'||path==='/api/feedback/action'||path==='/api/players/report'||path==='/api/backpack/title'||path==='/api/professions/action'||path==='/api/parties/action'||path==='/api/yard/action'||path==='/api/dream/action'||path==='/api/home/action'||path==='/api/home/gift'||path==='/api/home/inbox/read'||path==='/api/shop/purchase'||giftScene||path==='/api/online-gifts/claim'||path==='/api/online-gifts/august'||path==='/api/handbook/map'||path==='/api/handbook/practice'||path==='/api/garage/action'||path==='/api/quay/rent'||path==='/api/mood-bread/action'||activityPath||teamActivityPath||['/api/teams/action','/api/kunta/action','/api/yinwei/missions/action','/api/yinwei/duels/action','/api/spirits/action','/api/box-crystals/exchange'].includes(path)||crystalPurchase||path==='/api/craft/make'){
          const currentSession=store.resolveSession(req.headers.cookie);
          if(!currentSession||currentSession.account!==account||currentSession.sessionId!==session.sessionId)throw new ApiError(401,'AUTH_REQUIRED','会话已经失效，请重新登录');
        }
@@ -1835,6 +1841,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       else if(path==='/api/rewards/claim'){only(body,['ticket','score','zumaRun','bunMoves']);throttle(`reward-claim:${account}`,{limit:60,windowMs:60000});result=store.claimReward(account,body.ticket,body.score,{sessionId:session.sessionId,zumaRun:body.zumaRun,bunMoves:body.bunMoves});}
       else if(path==='/api/garage/neighbors'){result=store.garageNeighborAction(account,body,{sessionId:session.sessionId});}
+      else if(path==='/api/wish-box/action'){result=store.wishBoxAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/neighbors'){result=store.farmNeighborAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/farm/action'){throttle(`farm:${account}`,{limit:120,windowMs:60000});result=store.farmAction(account,body,{sessionId:session.sessionId});}
       else if(path==='/api/yinwei/missions/action'){throttle(`yinwei-mission:${account}`,{limit:120,windowMs:60000});result=store.yinweiMissionAction(account,body);}

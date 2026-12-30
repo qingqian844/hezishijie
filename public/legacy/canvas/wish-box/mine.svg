@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 270" role="img" aria-label="矿洞中一束蓝色水晶">
+ <defs>
+  <linearGradient id="vein" x2="0" y2="1"><stop stop-color="#f0ffff"/><stop offset=".55" stop-color="#85eceb"/><stop offset="1" stop-color="#3885cf"/></linearGradient>
+  <linearGradient id="cavern" x2="0" y2="1"><stop stop-color="#694a87"/><stop offset="1" stop-color="#323568"/></linearGradient>
+  <path id="star" d="M-13 0Q-2-2 0-18Q2-2 13 0Q2 2 0 18Q-2 2-13 0" fill="#fff" stroke="none"/>
+  <g id="gem" stroke-linejoin="round">
+   <path d="M-32 26L0-24L37 24L28 133L-20 125Z" fill="url(#vein)" stroke="#283977" stroke-width="5"/>
+   <path d="M0-18L10 28L-6 122L-19 29Z" fill="#fff" opacity=".67"/>
+   <path d="M11 28L34 23L25 128L-2 121Z" fill="#417aca" opacity=".6"/>
+   <path d="M-30 26L10 28L34 23M10 28L-4 121" fill="none" stroke="#cbeeff" stroke-width="3"/>
+  </g>
+ </defs>
+ <ellipse cx="165" cy="243" rx="152" ry="18" fill="#9d584e" opacity=".22"/>
+ <path d="M28 225L30 133L61 55L126 23L210 24L269 72L298 135L287 226Z" fill="url(#cavern)" stroke="#5b365b" stroke-width="8" stroke-linejoin="round"/>
+ <g fill="#b78290" stroke="#633d68" stroke-width="5" stroke-linejoin="round">
+  <path d="M68 229L10 229L21 147L64 130L86 199ZM24 141L34 79L74 34L109 71L75 133ZM81 30L137 7L204 10L219 57L128 60L106 66ZM210 14L255 28L305 89L266 115L216 56ZM265 118L305 98L317 178L295 215L259 192Z"/>
+ </g>
+ <use href="#gem" transform="translate(98 144) rotate(-31) scale(.69)"/>
+ <use href="#gem" transform="translate(168 82) rotate(8) scale(1.11)"/>
+ <use href="#gem" transform="translate(230 137) rotate(27) scale(.76)"/>
+ <use href="#gem" transform="translate(138 161) rotate(-5) scale(.6)"/>
+ <g fill="#876da0" stroke="#53395f" stroke-width="5" stroke-linejoin="round">
+  <path d="M20 234L59 198L116 210L151 194L182 216L220 193L281 212L306 241L218 248L111 246Z"/>
+  <path d="M104 229L121 218L142 235L177 227L189 240M208 246L228 217L265 228L287 220" fill="none"/>
+ </g>
+ <use href="#star" x="111" y="93"/><use href="#star" x="198" y="110"/>
+ <use href="#star" x="93" y="174"/><use href="#star" x="231" y="154"/>
+</svg>

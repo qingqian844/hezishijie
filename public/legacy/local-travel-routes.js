@@ -117,6 +117,7 @@
     const top=tag(host,'header');
     tag(top,'strong','盒子向导');
     tag(top,'span','中央车站　/　免费车票');
+    action(top,'小灰猪的信',()=>{close();window.onSceneHotspot('wishLetter');});
     action(top,'关闭',()=>close(true));
     const list=tag(host,'nav'),ticket=tag(host,'div','','sg-ticket'),bottom=tag(host,'footer');
     function choose(i){

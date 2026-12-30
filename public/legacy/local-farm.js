@@ -2525,6 +2525,7 @@
     stopRay();
     if(!active)return false;
     if(['farmMarket','seedShop'].includes(String(id))){showMarket();return true;}
+    if(id==='farmPumpkinBasket'&&ownFarm()&&!busy){showPumpkin();return true;}
     if(['farmData','farmSeed','farmSeeds'].includes(String(id))){showDrawer('seeds');return true;}
     if(['farmFlip','luckyFarm','farmLucky'].includes(String(id))){showLuckyFarm();return true;}
     if(['farmTools','scarecrow','farmScarecrow'].includes(String(id))){showDrawer('tools');return true;}

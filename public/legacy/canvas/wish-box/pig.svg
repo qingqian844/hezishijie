@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 290" role="img" aria-label="戴王冠的灰色小猪，手里捧着给车站的信">
+ <defs>
+  <radialGradient id="fur" cx=".4" cy=".25" r=".73"><stop stop-color="#fff4ed"/><stop offset=".7" stop-color="#c0b5be"/><stop offset="1" stop-color="#9685a2"/></radialGradient>
+  <linearGradient id="gown" x2=".3" y2="1"><stop stop-color="#e6fdff"/><stop offset=".6" stop-color="#5ecede"/><stop offset="1" stop-color="#5693ce"/></linearGradient>
+  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffffab"/><stop offset=".5" stop-color="#ffcd53"/><stop offset="1" stop-color="#ef8535"/></linearGradient>
+ </defs>
+ <ellipse cx="173" cy="265" rx="139" ry="16" fill="#e5b775" opacity=".4"/>
+ <g stroke="#573752" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M222 230q48 9 60-18q3-13-9-10q-11 4 3 15q20 10 30-15" stroke-width="6" fill="none"/>
+  <path fill="#816880" d="M112 236q-45 32 11 32l21-20m66 2q19 25 39 13q10-10-14-26"/>
+  <path fill="url(#gown)" d="M120 162Q102 216 73 235Q81 250 108 247Q146 267 177 249Q205 270 232 249Q259 253 273 235Q239 209 229 159Z"/>
+  <path fill="#e3faff" stroke="#418eab" stroke-width="3" d="M91 230Q111 221 119 232Q138 248 158 228Q182 240 205 226Q223 243 252 228"/>
+  <g transform="rotate(-5 172 120)">
+   <path fill="url(#fur)" d="M83 102Q39 103 33 56Q40 32 71 37Q112 39 130 73M223 69Q263 17 306 56Q311 97 260 102"/>
+   <path fill="#ec96a6" stroke="none" d="M78 91Q50 79 47 52Q74 40 103 66M243 70Q273 38 292 57Q286 85 256 90"/>
+   <path fill="url(#fur)" d="M76 104Q91 47 173 46Q265 48 277 111Q294 172 208 185Q97 201 70 149Q61 132 76 104Z"/>
+   <g fill="#ed8e99" opacity=".67" stroke="none"><ellipse cx="102" cy="139" rx="21" ry="11"/><ellipse cx="243" cy="139" rx="21" ry="11"/></g>
+   <path fill="none" stroke-width="3" d="M111 94q9-10 19-5m78-1q9-7 20 3M151 155q21 29 45-2"/>
+   <g fill="#452c46" stroke="none"><ellipse cx="122" cy="117" rx="10" ry="14"/><ellipse cx="218" cy="116" rx="10" ry="14"/></g>
+   <g fill="#fff" stroke="none"><circle cx="125" cy="111" r="4"/><circle cx="221" cy="110" r="4"/></g>
+   <ellipse cx="171" cy="136" rx="36" ry="24" fill="#fdaaa6"/>
+   <g fill="#923b53" stroke="none"><ellipse cx="157" cy="136" rx="5" ry="8"/><ellipse cx="184" cy="136" rx="5" ry="8"/></g>
+   <path fill="url(#gold)" stroke="#ac571a" d="M122 52L110 20L141 32L162 9L181 30L214 15L203 52Z"/>
+   <path fill="#71f2fa" stroke="#9a5a27" stroke-width="3" d="M151 39L162 25L173 39L162 49Z"/>
+  </g>
+  <g transform="rotate(6 180 213)">
+   <rect x="114" y="169" width="122" height="71" rx="7" fill="#fff3cd"/>
+   <path d="M117 175L176 217L232 174M122 233L158 204M229 231L196 204" fill="none" stroke="#df9a52" stroke-width="3"/>
+   <path fill="#eb536e" stroke-width="3" d="M176 202q-18-14-17 2q2 10 17 18q16-10 16-19q-1-13-16-1Z"/>
+  </g>
+  <path fill="url(#fur)" d="M113 172q-34-13-32 23q21 27 52 11q16-24-20-34Zm117 0q48-10 30 40q-25 15-46-4q-9-21 16-36Z"/>
+  <path d="M113 188l8 8m108-12 3 9" fill="none" stroke-width="3"/>
+  <g fill="#ffdb64" stroke="#bc6d32" stroke-width="2">
+   <path d="M43 112L49 130L63 135L49 140L43 158L38 140L23 135L38 130Z"/>
+   <path d="M303 99L309 117L323 122L309 126L303 144L298 126L284 122L298 117Z"/>
+  </g>
+ </g>
+</svg>
