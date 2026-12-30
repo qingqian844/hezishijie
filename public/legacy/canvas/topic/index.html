@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="topic.css">
   <script defer src="/legacy/local-api.js"></script>
   <script defer src="topic.js"></script>
+
+<link rel="stylesheet" href="../moodnote/hot-postcards.css?v=video-776">
+<script type="module" src="../moodnote/hot-postcards.mjs?v=video-776"></script>
 </head>
 <body>
   <main>
@@ -14,6 +17,7 @@
       <img src="../../map/topic.svg" alt="">
       <div><h1>话题泡泡</h1><p id="today">每天换一个话题</p></div>
       <h2 id="question">正在找今天的话题…</h2>
+      <button type="button" id="summerHot" data-origin="desk" hidden>热门话题</button>
       <button id="refresh">刷新</button>
     </header>
     <section id="wall" aria-label="同服盒友的回答"></section>

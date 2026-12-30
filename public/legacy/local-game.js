@@ -575,13 +575,13 @@
   }
   quickButton.onclick=openQuick;
   $('#myBread').onclick=()=>{
-    stop();openFrame('canvas/moodnote/index.html?v=video-773#mine','我的面包机');
+    stop();openFrame('canvas/moodnote/index.html?v=video-776#mine','我的面包机');
   };
   // Only the active composer can request a copy after its explicit
   // "带入聊天草稿" action. Never send chat text through a URL or storage.
   function breadDraft(frame,account){
     if(!frame||frame!==$('#game2 iframe')?.contentWindow||
-        framePath()!=='canvas/moodnote/index.html?v=video-773#mine'||
+        framePath()!=='canvas/moodnote/index.html?v=video-776#mine'||
         account!==profile.account||account!==window.BoxAPI.getProfile()?.account)return '';
     return $('#saySomething').value.trim();
   }
@@ -1089,13 +1089,24 @@
         return locatePurchasedHat(v);
       if(v==='library'){closeFrame();stop();return window.BoxTheater?.open();}
     }
+    if(rule==='hotPostcards'){
+      const source=framePath()?.split('#')[0];
+      const push=source==='canvas/'+games.moodnote[1];
+      if(!journeyActor(target)||!push&&(source!=='canvas/topic/index.html'||!['coffee2','book'].includes(scene)))return;
+      const choice=v==='push'?['7','moodnote']:v==='book'?['book','lib-topic']:v==='coffee2'?['coffee2','cafe2-topic']:null;
+      if(!choice||v===(push?'push':scene)||window.BoxTravel?.active)return;
+      const [to,id]=choice,denied=mapPermission(to);
+      if(denied)return modal('去看热门话题',denied);
+      closeFrame();stop();
+      return topTrip(to,()=>document.getElementById(id)?.focus?.());
+    }
     if(rule==='dedication'){
-      if(!journeyActor(target,true)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-773')return;
+      if(!journeyActor(target,true)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-776')return;
       if(!window.BoxSocial?.friends?.some(friend=>friend.account===v)||window.BoxSocial?.isBlocked?.(v))return;
       closeFrame();stop();return window.BoxSocial.openCard(v);
     }
     if(rule==='artistTalk'){
-      if(!journeyActor(target,v==='16010')||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-773')return;
+      if(!journeyActor(target,v==='16010')||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-776')return;
       if(v==='16010'&&window.BoxAPI.getProfile()?.inventory?.items?.some(row=>row[1]===v&&(row[3]??1)>0))return locateMagicItem(v);
       if(v!=='draw')return;
       const denied=mapPermission('paintingRoom');
@@ -1104,21 +1115,21 @@
       return topTrip('paintingRoom',()=>drawingDesk('','涂鸦板'));
     }
     if(rule==='summerDesign'){
-      if(v==='40034'&&journeyActor(target,true)&&framePath()?.split('#')[0]==='canvas/moodnote/index.html?v=video-773')
+      if(v==='40034'&&journeyActor(target,true)&&framePath()?.split('#')[0]==='canvas/moodnote/index.html?v=video-776')
         return openFrame('canvas/mall/mall.html#teacup','盒子商城');
       return;
     }
     if(rule==='junior'||rule==='dragonTopic'){
       const file=framePath()?.split('#')[0];
       const book=file==='canvas/paint/story.html?v=video-774'&&scene==='book';
-      const push=file==='canvas/moodnote/index.html?v=video-773';
+      const push=file==='canvas/moodnote/index.html?v=video-776';
       if(rule==='dragonTopic'){
         if(push&&journeyActor(target,true)&&['catchbaozi','digTreasure','mailhelper','zuma','antguard','supperzzle'].includes(v))
           return gameTrip(v,target,false,'',framePath());
         return;
       }
       if(!journeyActor(target)||!book&&!push)return;
-      if(book&&v==='push')return openFrame('canvas/moodnote/index.html?v=video-773#junior','小记者 · 新闻评论');
+      if(book&&v==='push')return openFrame('canvas/moodnote/index.html?v=video-776#junior','小记者 · 新闻评论');
       if(push&&v==='book'){
         const denied=mapPermission('book');
         if(denied)return modal('小记者选拔',denied);
@@ -1130,7 +1141,7 @@
     }
     if(rule==='autumnTopic'||rule==='trafficRecruit'||rule==='teacherTopic'||rule==='schoolTopic'){
       const traffic=rule==='trafficRecruit';
-      if(!journeyActor(target,!traffic)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-773')return;
+      if(!journeyActor(target,!traffic)||framePath()?.split('#')[0]!=='canvas/moodnote/index.html?v=video-776')return;
       if(traffic&&v==='wall'){closeFrame();return openMedals('traffic');}
       if(traffic&&v!=='16010')return;
       const bag=window.BoxAPI.getProfile()?.inventory;
@@ -1990,8 +2001,8 @@
         const progress=window.BoxAPI.getProfile()?.pressTrail;
         if(v==='draft'&&progress!==10)return;
         if(v==='camera'&&(!Number.isInteger(progress)||({1:2,treeHouse:4,5:6,volcano:8})[scene]!==progress))return;
-        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-773#press-camera','照相机']:
-          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-773#press','通讯推推卡'];
+        const [url,title]=v==='camera'?['canvas/moodnote/index.html?v=video-776#press-camera','照相机']:
+          v==='shop'?['canvas/mall/mall.html#camera','盒子商城']:['canvas/moodnote/index.html?v=video-776#press','通讯推推卡'];
         closeFrame();stop();openFrame(url,title);
         journeyReturn={frame:$('#game2 iframe'),actor,identity:npcIdentityEpoch,press:true};
         return;
@@ -2539,7 +2550,7 @@
     if(rule==='mini-rank'){
       const file=framePath()||'';
       if(!journeyActor(target,true))return;
-      if(v==='league'&&file.split('#')[0]==='canvas/moodnote/index.html?v=video-773'){
+      if(v==='league'&&file.split('#')[0]==='canvas/moodnote/index.html?v=video-776'){
         closeFrame();return openMiniRanks();
       }
       if(v==='wall'&&(file===scoreboardUrl||fromMiniRanks(file))){
@@ -2725,7 +2736,7 @@
       if(v==='summer-post'){
         if(!fromWall||!journeyActor(target))return;
         closeFrame();stop();
-        return openFrame('canvas/moodnote/index.html?v=video-773#recruit','暑期小交警报名');
+        return openFrame('canvas/moodnote/index.html?v=video-776#recruit','暑期小交警报名');
       }
       if(v==='traffic'||v==='station-duty'||v==='post-5'||v==='post-7'||v==='post-1'||v==='post-4'){
         if(!fromWall||!journeyActor(target))return;
@@ -2779,7 +2790,7 @@
     if(rule==='puzzle'){
       if(scene!=='gamehall'||!framePath()?.startsWith('canvas/puzzle/index.html'))return;
       if(v==='camp')return openWhisper();
-      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-773#puzzle','密语推推卡');
+      if(v==='card')return openFrame('canvas/moodnote/index.html?v=video-776#puzzle','密语推推卡');
       if(v!=='midao')return;
       closeFrame();return travelTo('midao',{onReady:openWhisper});
     }
@@ -2881,7 +2892,7 @@
         closeFrame();return showGear(gear,true);
       }
       if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))return;
-      return openFrame('canvas/moodnote/index.html?v=video-773#drawing-'+id,'涂鸦推推');
+      return openFrame('canvas/moodnote/index.html?v=video-776#drawing-'+id,'涂鸦推推');
     }
     if(e.data?.type==='box-world:treasure-exit'){
       const p=window.BoxAPI.getProfile();
@@ -3888,7 +3899,7 @@
     digMine:['挖矿','dig_mine',''],digMine2:['挖矿','dig_mine',''],digMine3:['挖矿','dig_mine',''],
     drivingTest:['考取驾照','driving_license',''],getno7Cap:['银河七号组装机','assemble_no7',''],openATM:['盒子银行ATM','mall/atm/index.html',''],
     // 画室和书屋的入口在下方校验实际位置后再打开。
-    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-773','']
+    dreamFactory:['白日梦工厂','dreamFactory',''],moodnote:['心情面包机','moodnote/index.html?v=video-776','']
   };
   games.tetris2=games.tetris;
   const dutyUrl='canvas/duty/index.html?v=video-583';

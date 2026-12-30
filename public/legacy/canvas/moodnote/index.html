@@ -31,7 +31,10 @@
 <link rel="stylesheet" id="ttDedicationStyle" href="dedication-topic.css?v=video-764">
 <link rel="stylesheet" id="ttTaleStyle" href="tale-topic.css?v=video-772">
 <link rel="stylesheet" href="../scoreboard/scoreboard.css?v=video-712">
-<script src="/legacy/local-audio.js"></script></head>
+<script src="/legacy/local-audio.js"></script>
+<link rel="stylesheet" href="hot-postcards.css?v=video-776">
+<script type="module" src="hot-postcards.mjs?v=video-776"></script>
+</head>
 <body>
 <div id="wrap">
 
@@ -168,7 +171,7 @@
     <button id="ttClose" type="button" aria-label="关闭推推勋章">×</button>
   </header>
   <div id="ttPage"></div>
-  <footer><span id="ttScope">本机话题 · 仅自己可见</span><strong id="ttNotice" role="status"></strong></footer>
+  <footer><span id="ttScope">本机话题 · 仅自己可见</span><button type="button" id="summerHot" data-origin="push" hidden>热门话题</button><strong id="ttNotice" role="status"></strong></footer>
 </dialog>
 
 <dialog id="gameRanks" class="league" aria-label="小游戏风云榜"></dialog>

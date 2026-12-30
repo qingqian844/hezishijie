@@ -2647,3 +2647,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/weekend-desk` 读取两场安排与本人的进度。`POST /api/weekend-desk/action` 的 `answer` 核对期次、场次、站台和题序，`stamp` 要求在雪山。
 - 旧期答卷和新期分开。回站重新读取答卷，不重复累计同一题。
+
+### 推推的两道夏日明信片话题（第 776 批）
+
+- `/api/tuitui/hot/action` 区分预览、保存、清空、贴出与撤下。只接收预设角色与短句组合。
+- 地点足迹只记在私稿里。读者看到本站同题已展示的内容，不能从另一题或他人的私稿读取。
