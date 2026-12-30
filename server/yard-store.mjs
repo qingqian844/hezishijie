@@ -20,7 +20,7 @@ function validate(body){
   requireAccount(body.owner);
 }
 
-export function createYardStore({db,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
+export function createYardStore({db,recordSweep,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,one,run,transaction,now=Date.now,requireProfile,persist,resolveVisit,getLiveActor,grantHerb,isDeploymentDraining=()=>false}){
   db.exec(`CREATE TABLE IF NOT EXISTS yard_events(
     actor TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     owner TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
@@ -108,11 +108,14 @@ export function createYardStore({db,recordYardStory,activeTrial,holidayGreeting,
         if(action==='start'){
           const ticket=active?row.ticket:randomUUID();
           if(!active)run('INSERT OR REPLACE INTO yard_brooms VALUES(?,?,?,?,?,?)',account,owner,ticket,sessionId,profile.server,time);
+          if(!active)recordSweep?.(account,owner,ticket,true);
           return reply({sweep:{ticket,remainingMs:Math.max(0,SWEEP_MS-(active?time-row.started_at:0))}});
         }
         if(!active||body.ticket!==row.ticket)fail(409,'YARD_EXPIRED','请重新拿起扫帚');
         if(time-row.started_at<SWEEP_MS)fail(409,'YARD_EARLY','还没有扫完哦');
-        record('sweep');run('DELETE FROM yard_brooms WHERE actor=?',account);
+        if(record('sweep').changes!==1)fail(409,'YARD_CHANGED','院子有新变化，请刷新后再试。');
+        run('DELETE FROM yard_brooms WHERE actor=?',account);
+        recordSweep?.(account,owner,body.ticket,false);
         recordYardStory?.(account,'sweep');
         homeReward=rewardHome(profile,mine?{leaf:20,redFlowers:1}:{redFlowers:2,happiness:1});
       }else if(action==='heart'){

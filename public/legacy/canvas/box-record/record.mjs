@@ -1,4 +1,4 @@
-import {tasks,saved,valid} from './record-state.mjs?v=video-755';
+import {tasks,saved,valid} from './record-state.mjs?v=video-756';
 
 const q=id=>document.getElementById(id),host=window.parent,initial=host!==window&&host.BoxAPI?.getProfile?.();
 const actor=initial&&{account:initial.account,scene:initial.scene,server:initial.server};

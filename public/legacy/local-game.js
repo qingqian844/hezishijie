@@ -1164,6 +1164,11 @@
       }
       if(src!==boxRecordUrl||scene!=='2')return;
       if(v==='jump'){closeFrame();stop();return topTrip('7',openAguaJump);}
+      if(v==='sweep'){
+        sweepBoard=Object.freeze({account:target.account,server:target.server});
+        closeFrame();stop();
+        return window.BoxSocial?.openFriendsList?.();
+      }
       if(v==='zuma'){
         closeFrame();stop();
         return topTrip('pyramid',()=>openYinweiFrame('canvas/zuma/index.html','赛特的魔球','pyramid'));
@@ -4184,6 +4189,8 @@
     stop();return openYinweiFrame('canvas/crater/index.html?v=video-490#'+entry,'远方的问候 · 巨坑之谜',scene);
   }
   const boxRecordUrl='canvas/box-record/index.html?v=video-755';
+  let sweepBoard=null;
+  window.addEventListener?.('box:logout',()=>{sweepBoard=null;});
   function openBoxRecord(){
     stop();return openYinweiFrame(boxRecordUrl,'乐翻翻 · 盒子吉尼斯','2');
   }
@@ -4610,5 +4617,5 @@
   }
   window.addEventListener('box:scenechanged',attachWorldBattles);
   attachWorldBattles();
-  window.BoxGame={magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
+  window.BoxGame={get sweepBoard(){return sweepBoard;},magicBeansUrl,openDreamCapsules,openEnvoy:()=>openEnvoy(),openSummerStars,openWingBoard:()=>openSports('wings-course'),openPollenBoard:()=>openSports('wings-pollen'),visitDreamTrial,visitDreamMap,openCitizenStatus:()=>openCareer(true),openBounty,openSprint,openSprintFive,openReporters,openBuzz,openDuanwu,openFrog,openPlank,openMirage,openCaptain,openShadow:()=>openPotion('shadow'),openTiny:()=>openPotion('tiny'),openRemedy:()=>openPotion('remedy'),openGlass,openHorn,openBeanStory,openHomework:()=>openBook('homework'),openTeachersDay:()=>openBook('teachers-day'),openHelpDesk:()=>openBook('help-desk'),openColour:()=>openBook('colour'),openCaterpillar:()=>openBook('caterpillar'),openSeal:()=>openBook('demon-seal'),openDreamMonster:()=>openBook('dream-monster'),openOtter:()=>openBook('otter'),openDaily:()=>openDaily(),openHoney:()=>openBook('honey'),visitRope,visitStarRain,openCrater,openPandaEggs,openPearlBook:()=>openPearls('guide'),openGalaxyBook:()=>openYinweiFrame('canvas/galaxy-log/index.html?v=video-473','银河七号 · 寻宝路线'),openSummer,openMariana,openBlessings,openWaterMirror,playDestination,dragonTopic:true,summerDesign:true,breadDraft,openKnowledgeBoard,openMoonTrail,openRaft,openIsland,openCrystalBall,openGrowth,openCharge,openCarPaint,openPearls,openRedRun,openCandy,openWhisper,openKuntaClub,openBeeKing,openRallyMail,openMedals,openEnergy,openActivity:window.onSceneHotspot,openFrame,openYinweiFrame,openNewsArchive,handbookAction,travelTo,mapPermission,onPhantom,moveTo,face,send,receiveChat,show,hide,stop,closePanels:closeAll,equipHat,profile,get scene(){return scene},get currentScene(){return scene},get transcript(){return [...transcript]}};
 })();

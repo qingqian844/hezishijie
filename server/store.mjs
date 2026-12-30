@@ -579,7 +579,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const energy=createEnergyStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor});
   const rallyMail=createRallyMailStore({db,one,run,requireProfile,transaction,now,getLiveActor,deliverRallyLetter});
   const gratitude=createGratitudeStore({db,run,requireProfile,transaction,getLiveActor,blocked:social.isSocialBlocked,isDeploymentDraining});
-  const {jump:recordJump,scores:recordScores,...boxRecord}=createBoxRecord({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining});
+  const {jump:recordJump,scores:recordScores,sweep:recordSweep,...boxRecord}=createBoxRecord({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining});
   const aguaJump=createAguaJump({db,transaction,requireProfile,now,getLiveActor,isDeploymentDraining,recordJump});
   const jumpRope=createJumpRope({db,transaction,requireProfile,persist,now,getLiveActor,isDeploymentDraining});
   const blessings=createBlessingsStore({db,run,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist});
@@ -740,7 +740,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   }});
   gomokuRooms=createGomokuRoomsStore({db,one,run,transaction,now,requireProfile});
   const {recordYardStory,...yardStories}=createYardStories({db,transaction,now,requireProfile,persist,getLiveActor,captainHerbs,isDeploymentDraining});
-  const yard=createYardStore({db,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
+  const yard=createYardStore({db,recordSweep,recordYardStory,activeTrial,holidayGreeting,springGreeting,footballPair,isDeploymentDraining,one,run,transaction,now,requireProfile,persist,getLiveActor,grantHerb,resolveVisit:social.resolveVisit});
   const honeyStory=createHoneyStory({db,transaction,requireProfile,getLiveActor,persist,getYard:yard.getYard,isDeploymentDraining});
   const dreamMonster=createDreamMonster({db,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const homeTree=createHomeTreeStore({db,one,run,requireProfile,persist,transaction,now,getLiveActor,reserved:account=>flea.isFleaReserved(account,'caps','10105')});

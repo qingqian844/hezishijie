@@ -41,6 +41,21 @@
       transient(node,duration);
     }
   }
+  // 只在本次从乐翻翻出发后提示。打扫仍由原院子结算，这里只读取真实任务进度。
+  let completedWatch=null;
+  async function showSweepProgress(s){
+    const watch=root.BoxGame?.sweepBoard;
+    if(!watch||completedWatch===watch||!current(s)||watch.account!==s.actor||watch.server!==s.server||s.owner===s.actor)return;
+    try{
+      const {record:v}=await root.BoxAPI.request('/api/box-record',{method:'GET',signal:s.controller.signal,adoptProfile:false});
+      const n=v?.progress?.sweep;
+      if(root.BoxGame?.sweepBoard!==watch||!current(s)||v?.account!==s.actor||v.scene!=='home'||v.server!==s.server||
+         v.goals?.sweep!==100||!Number.isSafeInteger(n)||n<1||n>100||v.step!==(n===100?4:3))return;
+      if(n===100)completedWatch=watch;
+      const text='乐翻翻 · 打扫好友小家 '+n+' / 100'+(n===100?'　第三关通过！':'');
+      transient(make('div','yard-sweep-score',text),4100);
+    }catch{/* 失去回执时到 BOX 乐园查看，不补交打扫。 */}
+  }
   function afterWelcome(s,items){
     if(!current(s))return;
     if(root.BoxHomeWelcome?.visible||root.BoxHomeWelcome?.pending||
@@ -663,6 +678,7 @@
       if(action==='enter')afterWelcome(s,data.homeReward);
       else if(action==='envelope')openEnvelope(s,data.homeReward);
       else reward(data.homeReward);
+      if(action==='sweep')showSweepProgress(s);
     }
     return data;
   }

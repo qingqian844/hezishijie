@@ -20,6 +20,9 @@
 .yard-sweeping::before{content:"";position:absolute;pointer-events:none;left:32px;bottom:40px;width:54px;height:30px;background:radial-gradient(ellipse at 50% 66%,#fff9e5 28%,transparent 33%),radial-gradient(circle at 28% 54%,#fff 20%,transparent 24%),radial-gradient(circle at 76% 50%,#fff 19%,transparent 23%);opacity:.65}
 .yard-sweeping::after{content:"打扫中……";display:block;color:#9b3c07;text-align:center;font:700 16px/21px SimSun,serif;text-shadow:1px 1px 1px #fff5ba}
 .yard-sweeping span::before{content:"";display:block;height:100%;background:linear-gradient(#ffffd8,#fffa6c 45%,#ffdb26);transform-origin:left;animation:yard-fill var(--duration) linear both}
+.yard-sweep-score{position:absolute;top:-35px;left:0;right:0;width:max-content;max-width:495px;margin:auto;padding:6px 20px;
+ border:3px solid #fff6a9;border-radius:24px;color:#fffce5;background:#14646a;font:bold 21px/28px sans-serif;
+ text-align:center;box-shadow:0 4px 2px #4e241b5c;pointer-events:none}
 .yard-receipts{position:absolute;z-index:888;left:258px;top:117px;width:508px;display:flex;align-items:center;flex-flow:column;gap:3px;pointer-events:none;user-select:none}
 .yard-reward{display:flex;gap:7px;align-items:center;justify-content:center;font:900 56px/60px Arial,sans-serif;color:#ffab15;filter:drop-shadow(0 2px 2px #73380888);transform:rotate(-2deg)}
 .yard-reward strong{font-weight:900;-webkit-text-stroke:7px white;paint-order:stroke fill;text-shadow:0 3px 1px #9a642d}

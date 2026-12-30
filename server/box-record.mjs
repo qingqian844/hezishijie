@@ -4,7 +4,7 @@ import {ApiError} from './auth.mjs';
 // 2012-06-15 盒子吉尼斯。关序和目标来自攻略，时限、局次和重复处理按本机规则。
 // 关卡进度只由原业务的成功事务更新。接任务前开始的局和上次离场前的局不补记。
 const goals={jump:1000,zuma:2500,sweep:100,duel:3,pollen:200};
-const openThrough=2;
+const openThrough=3;
 const id=v=>typeof v==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(v);
 const digest=(...args)=>createHash('sha256').update(JSON.stringify(args)).digest('hex').slice(0,32);
 function fail(code,message,status=409){throw new ApiError(status,'RECORD_'+code,message);}
@@ -124,6 +124,19 @@ export function createBoxRecord({db,transaction,requireProfile,now,getLiveActor,
     checked(setZuma.run(sum,JSON.stringify({level,score,sum,won,at:time}),account));
     if(won&&sum<goals.zuma)checked(hold.run(account,'zuma',null,server,ctx.sessionId,runId));
   }
-  return {getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
+  // 现有院子先核对好友、现场、归属、北京日期和三秒时长。只认本关新领的扫帚。
+  // 同院当日互斥仍由 yard_swept 保证，自己的院子和接任务前的票均不计。
+  db.exec(`CREATE TABLE IF NOT EXISTS box_record_brooms(
+    account TEXT PRIMARY KEY REFERENCES box_records(account) ON DELETE CASCADE,
+    ticket TEXT NOT NULL) STRICT`);
+  const newBroom=db.prepare('INSERT OR REPLACE INTO box_record_brooms(account,ticket) VALUES(?,?)');
+  const useBroom=db.prepare('DELETE FROM box_record_brooms WHERE account=? AND ticket=?');
+  const addSweep=db.prepare('UPDATE box_records SET version=version+1,sweep=sweep+1 WHERE account=? AND sweep<100');
+  function sweep(account,owner,ticket,opening){
+    if(account===owner||stage(read.get(account))!==3)return;
+    if(opening)checked(newBroom.run(account,ticket));
+    else if(useBroom.run(account,ticket).changes===1)checked(addSweep.run(account));
+  }
+  return {sweep,getBoxRecord:(account,ctx)=>transaction(()=>view(account,ctx)),boxRecordAction,
     jump,scores:{mark,settle,discard:account=>remove.run(account)}};
 }

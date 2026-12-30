@@ -2546,3 +2546,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/box-record` 给出 `record.step`、`goals`、`progress`、`series`、`openThrough` 和操作记录。`POST /api/box-record/action` 接受 `enroll` 和 `check`。
 - 湿地成绩在跳绳结算时更新。魔球用 `zumaRun.runId` 关联每关的有效分数，逐关核对同站同局和原始游戏票据。
+
+### 打扫好友小家一百次（第 756 批）
+
+- `GET /api/box-record` 将 `openThrough` 扩到 3，由 `record.progress.sweep` 保存合格次数。
+- 沿用 `POST /api/yard/action` 的 `start` 和 `sweep`。持票的本人完成清扫后，在同一事务中写入院子和任务。核对进度只读挑战簿。

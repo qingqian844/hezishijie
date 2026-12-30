@@ -1066,6 +1066,9 @@
     }
   }
   function open(){root.BoxPrivateChat?.close?.();const panel=$('#maimai');if(panel)panel.style.display='block';refresh().catch(error=>report(error.message,true));}
+  function openFriendsList(){
+    searchResults=null;expanded.f=true;open();render();
+  }
   function findFriends(){
     searchResults=null;open();render();$('#maimai .mm-q')?.focus();
   }
@@ -1118,6 +1121,6 @@
     }else setHost(mine());
     refresh().catch(error=>report(error.message,true));return api;
   }
-  const api={init,open,close,toggle,refresh,search,notifyTowerLevel,dismissTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,isBlocked:target=>relation(target)==='blocked',get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
+  const api={init,open,openFriendsList,close,toggle,refresh,search,notifyTowerLevel,dismissTowerLevel,findFriends,visit,goHome,portrait,preparePeer,forgetPeer,openCard,openChatReport,closeCard,ownerForScene,adoptInvitationHost,sceneChanged,acceptPresence,onRealtime,isBlocked:target=>relation(target)==='blocked',get owner(){return host?{...host}:mine();},get friends(){return state.friends.map(user=>({...user}));},get initialized(){return initialized;}};
   root.BoxSocial=api;
 })(globalThis);
