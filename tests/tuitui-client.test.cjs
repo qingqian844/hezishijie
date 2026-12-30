@@ -7,7 +7,7 @@ const empty={badge:'dream',name:'重温旧梦',version:0,earnedAt:null,readAt:nu
 const own={account:'7512001',server:20};
 const blank={...empty,badge:'face',name:'有头有脸'};
 const reply=(card=empty,face=blank)=>({tuitui:{...own,badges:[{...card},{...face}]}});
-function book(){
+function book(minigames){
   let valid=true;
   const elements={},calls=[],queue=[];
   class Node{
@@ -44,7 +44,7 @@ function book(){
   vm.runInNewContext(readFileSync(base+'london-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'sports-topics.js','utf8'),{window:win,document:doc});
   vm.runInNewContext(readFileSync(base+'tuitui.js','utf8'),{window:win,document:doc});
-  const app=win.BoxTuitui.book({dialog,valid:()=>valid,profile:()=>({...own}),nonce:randomUUID,
+  const app=win.BoxTuitui.book({dialog,minigames,valid:()=>valid,profile:()=>({...own,...(minigames?{scene:'7'}:{})}),nonce:randomUUID,
     request(path,opt){calls.push({path,body:opt?.body});return new Promise((resolve,reject)=>queue.push({resolve,reject}));}});
   const all=()=>elements.ttPage.all();
   const get=s=>all().find(n=>n['aria-label']===s||n.textContent===s);
@@ -62,6 +62,20 @@ function book(){
   };
   return {adopted,app,dialog,e:elements,open,preview,fill,get,click,calls,all,resolve,reject,response,expire:()=>valid=false};
 }
+test('推推小游戏 · 确认离开前可取消，未发布的梦保留，旧稿和失效跳转不发消息',async()=>{
+  const old=book();await old.open();assert.equal(old.get('推推小游戏'),undefined);
+  const to=[],g=book(target=>{to.push({...target});return true;});await g.open();
+  g.click('重温旧梦');g.click('打开话题');g.fill('自己的草稿');g.e.ttList.onclick();
+  g.click('推推小游戏');const stale=g.get('去小游戏风云榜');
+  assert.ok(g.all().some(x=>x.textContent.includes('未发布的草稿')));
+  g.click('留在推推');stale.onclick();assert.equal(to.length,0);
+  g.click('重温旧梦');g.click('打开话题');
+  assert.equal(g.all().find(e=>e.className==='ttDraft').value,'自己的草稿');
+  g.e.ttList.onclick();g.click('推推小游戏');g.click('去小游戏风云榜');
+  assert.deepEqual(to,[{...own,scene:'7'}]);assert.equal(g.calls.length,1);
+  g.expire();g.get('去小游戏风云榜').onclick();assert.equal(to.length,1);
+});
+
 test('推推册 · 回到话题保留草稿和输入计数，预览不发布，确认双击与断线使用同一张收据',async()=>{
   const g=book();await g.open();
   assert.equal(g.calls[0].path,'/api/tuitui');

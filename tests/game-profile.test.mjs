@@ -990,14 +990,65 @@ test('端午比拼 · 只接受当前推推页面发起的六个游戏，入场�
   e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
   assert.equal(scope.frame()?.src,'canvas/'+path);
  }
- for(const url of [page+'-old','canvas/scoreboard/index.html?v=video-206','canvas/paint/story.html?v=video-640']){
+ for(const url of [page+'-old','canvas/scoreboard/index.html?v=video-712','canvas/paint/story.html?v=video-640']){
   const x=sagaRoute(url,'book','dragonTopic');x.send('catchbaozi');assert.equal(x.scope.frame(),x.frame);
  }
 });
 
+test('推推小游戏 · 六项均在场景同步后手动开局，关游戏只回所选榜，勋章和风云榜往返不带成绩',async()=>{
+ const league=source.match(/const scoreboardUrl='([^']+)'/)[1],six=league+'#mini';
+ const wall=source.match(/function openMedals\(page\)[^']*'([^']+)'/)[1]+'#minigame';
+ const mood=source.match(/'(canvas\/moodnote\/index\.html\?v=video-\d+)#mine'/)[1];
+ for(const [page,rule,destination,result] of [
+  [mood+'#mine','mini-rank','league',six],[mood,'mini-rank','league',six],
+  [league,'mini-rank','wall',wall],[six+'-digTreasure','mini-rank','wall',wall],
+  [wall,'medals','mini',six],[wall,'medals','mini-digTreasure',six+'-digTreasure']
+ ]){
+   const {e,send,scope,frame}=sagaRoute(page,'coffee2',rule);
+   send(destination,{account:'old'});send(destination,{scene:'7'});send(destination,{server:6});
+   send(destination,{},{source:{}});send(destination,{},{origin:'null'});send('mini-jiaozi');send('mini-unknown');
+   assert.equal(scope.frame(),frame);assert.equal(e.requests.length,0);
+   send(destination);send(destination);assert.equal(scope.frame(),null);
+   assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+   e.requests[0].resolve({profile:{...scope.saved(),scene:'coffee2'}});await flush();
+   assert.equal(scope.frame()?.src,result);
+ }
+ for(const [id,room,path] of [
+  ['catchbaozi','baozipu','catchbaozi/index.html'],['digTreasure','snowMount','digTreasure/index.html'],
+  ['mailhelper','mail','swf/index.html?game=mailhelper'],['zuma','pyramid','zuma/index.html'],
+  ['antguard','termitarium','antguard/index.html'],['supperzzle','coffee2','supperzzle/index.html']
+ ]){
+   const {e,send,scope,frame}=sagaRoute(six,'coffee2','scoreboard');
+   e.ctx.BoxScenes.scenes[room]={};send('jiaozi');send('constructor');send(id,{server:2});
+   frame.setAttribute('src',six+'-bogus');send(id);assert.equal(scope.frame(),frame);
+   frame.setAttribute('src',six);send(id);assert.equal(scope.frame(),null);
+   assert.equal(e.ctx.BoxScenes.current,room);
+   if(room!=='coffee2'){assert.equal(e.requests.length,0);e.ctx.BoxOnline.room.scene=room;scope.signal();}
+   assert.deepEqual(e.requests.map(r=>r.path),['/api/session']);
+   e.requests[0].resolve({profile:{...scope.saved(),scene:room}});await flush();
+   assert.equal(scope.frame()?.src,'canvas/'+path);e.node('#game2 .close').onclick();
+   assert.deepEqual(e.requests.map(r=>r.path),['/api/session','/api/session']);
+   e.requests[1].resolve({profile:{...scope.saved(),scene:room}});await flush();
+   assert.equal(scope.frame()?.src,six+'-'+id);
+ }
+ const late=sagaRoute(six,'coffee2','scoreboard');late.send('supperzzle');
+ late.e.requests[0].resolve({profile:late.scope.saved()});await flush();
+ late.e.ctx.BoxOnline.ready=false;late.e.node('#game2 .close').onclick();
+ assert.equal(late.e.requests.length,1);assert.equal(late.scope.frame(),null);
+});
+
+test('推推小游戏 · 本人须有对应勋章才在头像显示，换装、摘下、未知编号不会残留',()=>{
+ const e=setup(),p=e.ctx.BoxGame.profile,name=e.node('#move .name');
+ for(const id of ['mini-catchbaozi','mini-digtreasure','mini-mailhelper','mini-zuma','mini-antguard','mini-supperzzle']){
+  e.adopt({...p,medal:id,inventory:{...p.inventory,medals:[]}});assert.equal(name.dataset.medal,undefined);
+  e.adopt({...p,medal:id,inventory:{...p.inventory,medals:[id]}});assert.equal(name.dataset.medal,id);
+ }
+ e.adopt({...p,medal:'mini-jiaozi',inventory:{...p.inventory,medals:['mini-jiaozi']}});assert.equal(name.dataset.medal,undefined);
+});
+
 test('风云榜 · 学院只读入口，七个目标都在到场且服务端位置确认后启动',async()=>{
  const first=toolbarGame();first.open('tbCollege');first.click('小游戏风云榜');
- await first.confirm('coffee2','scoreboard/index.html?v=video-206');
+ await first.confirm('coffee2','scoreboard/index.html?v=video-712');
  const cases=[
   ['catchbaozi','baozipu','catchbaozi/index.html'],['digTreasure','snowMount','digTreasure/index.html'],
   ['mailhelper','mail','swf/index.html?game=mailhelper'],['zuma','pyramid','zuma/index.html'],
@@ -1005,7 +1056,7 @@ test('风云榜 · 学院只读入口，七个目标都在到场且服务端位�
   ['jiaozi','nongshe','jiaozi/index.html']
  ];
  for(const [id,room,path] of cases){
-  const {e,send,scope,frame}=sagaRoute('canvas/scoreboard/index.html?v=video-206','coffee2','scoreboard');
+  const {e,send,scope,frame}=sagaRoute('canvas/scoreboard/index.html?v=video-712','coffee2','scoreboard');
   e.ctx.BoxScenes.scenes[room]={};send(id);
   assert.ok(frame.removed);assert.equal(scope.frame(),null);
   assert.equal(e.ctx.BoxScenes.current,room);
@@ -1076,7 +1127,7 @@ test('龙之召唤 · 三地八个场外目标到场后才开原探险，不代�
 });
 
 test('风云榜 · 其他页面、换服、离开、船舱与未知玩法都不能发起跳转',()=>{
- const page='canvas/scoreboard/index.html?v=video-206';
+ const page='canvas/scoreboard/index.html?v=video-712';
  for(const [file,room,id,scopePatch,overrides] of [
   [page,'coffee2','zuma',{account:'7654321'}],[page,'coffee2','zuma',{server:2}],
   [page,'coffee2','zuma',{scene:'mail'}],[page,'coffee2','toString'],[page,'coffee2','dumplings'],
@@ -1136,7 +1187,7 @@ test('玩乐汇 · 24 张票都等本人同服到站，不抢先扣费、结算�
 });
 test('玩乐汇 · 串页、离场、已过期消息及非游戏入口均不会跳转',async()=>{
  for(const [file,room,rule] of [[houseUrl,'4','playhouse'],[houseUrl,'mail','playhouse'],[houseUrl,'4','scoreboard'],
-   ['canvas/scoreboard/index.html?v=video-206','4','playhouse'],['canvas/scoreboard/index.html?v=video-206','4','scoreboard']]){
+   ['canvas/scoreboard/index.html?v=video-712','4','playhouse'],['canvas/scoreboard/index.html?v=video-712','4','scoreboard']]){
   const {send,e,scope,frame}=sagaRoute(file,room,rule);
   send('pinball',{account:'other'});send('puzzle',{server:1});send('draw',{scene:'coffee2'});
   send('catchbaozi',{}, {source:{}});send('catchbaozi',{}, {origin:'http://example.com'});
@@ -1193,7 +1244,7 @@ test('商城出行只定位指定装备，不接受其他子页、过期角色�
       assert.equal(scope.frame(),null);assert.equal(e.ctx.BoxScenes.current,where);
       assert.equal(count,1);assert.equal(e.requests.length,0);
     }
-    for(const file of [shop+'#invalid','canvas/mall/atm/index.html','canvas/scoreboard/index.html?v=video-206']){
+    for(const file of [shop+'#invalid','canvas/mall/atm/index.html','canvas/scoreboard/index.html?v=video-712']){
       const {scope,e,frame,send}=sagaRoute(file,'3','travel-gear');
       frame.contentWindow.BoxMallStore={state:{ready:true}};send(key);
       assert.equal(scope.frame(),frame);assert.equal(e.ctx.BoxScenes.current,'3');
@@ -1310,7 +1361,7 @@ test('涂鸦推推 · 只接本人当前画室窗口传来的作品编号，不�
   const send=(patch={},other={})=>e.ctx.dispatchEvent(new e.ctx.CustomEvent('message',{origin:e.ctx.location.origin,source:frame.contentWindow,data:{...data,...patch},...other}));
   send({account:'old'});send({server:1});send({id:'?text=不可代发'});send({},{source:{}});send({},{origin:'null'});
   assert.equal(scope.frame(),frame);
-  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-665#drawing-'+id:src);
+  send();assert.equal(scope.frame().src,src.includes('/index.')?'canvas/moodnote/index.html?v=video-712#drawing-'+id:src);
   assert.equal(e.requests.length,0);
  }
 });
@@ -1337,7 +1388,7 @@ test('轮值板定位只标出同一场景真实路牌，名片来源、错服�
    e.ctx.dispatchEvent(new e.ctx.CustomEvent('box:scenechanged',{detail:{id:'1'}}));
    assert.equal(pin(),undefined);assert.equal(sign.getAttribute('data-duty-mark'),null);
  }
- const foreign=sagaRoute('canvas/medals/index.html?v=video-701','coffee','duty');
+ const foreign=sagaRoute('canvas/medals/index.html?v=video-712','coffee','duty');
  foreign.send('wall');assert.equal(foreign.scope.frame(),foreign.frame);
 });
 
@@ -1490,7 +1541,7 @@ test('三国体验 · 人工降雨要等湿地连接好；丛林捕鸟不直飞�
 
 test('市长来信只由盒报目录或荣誉墙进入，切换场景和伪造报期不打开',async()=>{
   for(const news of [true,false]){
-    const file=news?archiveSrc:'canvas/medals/index.html?v=video-701';
+    const file=news?archiveSrc:'canvas/medals/index.html?v=video-712';
     const {e,frame,scope,send}=sagaRoute(file,'book','medals');
     if(news){
       const data={type:'box-world:news-flag',target:{account:e.serverProfile.account,server:3,scene:'book'}};
@@ -1513,7 +1564,7 @@ test('红旗宝典只可前往八个游戏、车站、市长和荣誉墙；到�
     ['antguard','termitarium','antguard/index.html'],['tetris','gamehall','tetris/index.html'],
     ['catchbaozi','baozipu','catchbaozi/index.html'],['jiaozi','nongshe','jiaozi/index.html'],
     ['supperzzle','coffee2','supperzzle/index.html'],['mailhelper','mail','swf/index.html?game=mailhelper'],
-    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-701']
+    ['station','1','red-flag/index.html?v=video-238'],['wall','coffee2','medals/index.html?v=video-712']
   ]){
     const {e,scope,frame,send}=sagaRoute(url,'coffee2','red-flag');
     e.ctx.BoxScenes.scenes[room]={};
@@ -1540,7 +1591,7 @@ test('只从红旗宝典出发的本局退出后回到宝典，重复退出、�
   const url='canvas/red-flag/index.html?v=video-238';
   for(const mode of ['button','message','disconnect','scene','replaced','normal']){
     const plain=mode==='normal';
-    const {e,scope,send}=sagaRoute(plain?'canvas/scoreboard/index.html?v=video-206':url,'coffee2',plain?'scoreboard':'red-flag');
+    const {e,scope,send}=sagaRoute(plain?'canvas/scoreboard/index.html?v=video-712':url,'coffee2',plain?'scoreboard':'red-flag');
     send('supperzzle');assert.equal(e.requests[0].path,'/api/session');
     e.requests[0].resolve({profile:{...scope.saved(),scene:'coffee2'}});await flush();
     const game=scope.frame();assert.equal(game.src,'canvas/supperzzle/index.html');game.contentWindow={};
@@ -1548,7 +1599,7 @@ test('只从红旗宝典出发的本局退出后回到宝典，重复退出、�
       origin:e.ctx.location.origin,source:game.contentWindow,data:{type:'box-world-close-game'}}));
     if(mode==='disconnect')e.ctx.BoxOnline.ready=false;
     if(mode==='scene'){e.ctx.BoxScenes.load('1');e.ctx.BoxScenes.load('coffee2');}
-    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-701','荣誉墙');
+    if(mode==='replaced')e.ctx.BoxGame.openFrame('canvas/medals/index.html?v=video-712','荣誉墙');
     if(mode==='button'||mode==='replaced')e.node('#game2 .close').onclick();
     close();close();
     assert.equal(scope.frame(),null);
@@ -1596,7 +1647,7 @@ test('擂台入口等场景、站点和资料一致才开场；密道不能越�
 });
 
 test('擂台战报与荣誉墙只从对应页面互通，其他场景先指路到车站，不直接进入受限房间',async()=>{
- const board='canvas/yinwei/leitai.html?v=video-304#record',wall='canvas/medals/index.html?v=video-701#ring';
+ const board='canvas/yinwei/leitai.html?v=video-304#record',wall='canvas/medals/index.html?v=video-712#ring';
  for(const [url,rule,key,result] of [[board,'leitai','wall',wall],[wall,'medals','arena',board]]){
   const {e,scope,frame,send}=sagaRoute(url,'leitai',rule);
   send('other');send(key,{},{source:{}});send(key,{},{origin:'https://example.com'});
@@ -1854,7 +1905,7 @@ test('春日画展 · 去背包须本人已有画家帽且来自画室，不能�
 });
 
 test('荣誉墙的去学职业只接受当前页面的本人指令，不自动消耗活力',async()=>{
- const file='canvas/medals/index.html?v=video-701#career',courses=[];
+ const file='canvas/medals/index.html?v=video-712#career',courses=[];
  const {e,send}=sagaRoute(file,'1','medals');
  e.ctx.BoxProfessions={open(key){courses.push(key);},close(){}};
  send('career-football',{account:'other'});send('career-unknown');send('career-chef',{server:2});
@@ -2475,7 +2526,7 @@ test('试炼勋章 · 从守关或探险战报回荣誉墙，核对当前副本�
 });
 
 test('武器勋章 · 荣誉墙与武器配方双向打开，忽略异服、未知和旧窗口消息',async()=>{
- const wall='canvas/medals/index.html?v=video-701#weapon',bag='canvas/yinwei/kunta.html?view=bag#weapon-broom';
+ const wall='canvas/medals/index.html?v=video-712#weapon',bag='canvas/yinwei/kunta.html?view=bag#weapon-broom';
  for(const [from,rule,key,to] of [[wall,'medals','weapon-broom',bag],[bag,'weapon-wall','weapon',wall]]){
   const {scope,e,send,frame}=sagaRoute(from,'tower1F',rule);
   send('weapon-61020000');send(key,{account:'234'});send(key,{server:1});send(key,{scene:'1'});send(key,{},{source:{}});
@@ -3346,8 +3397,8 @@ test('幽灵派对 · 城东与农舍仅在本人当前面板跳转种子仓库�
 });
 
 test('清凉夏天 · 仅由同步的本人面包机去商城预览冠军车，不购买或乘坐',()=>{
- const url='canvas/moodnote/index.html?v=video-665';
- for(const src of [url,url+'#mine','canvas/paint/index.html',url.replace('665','664')]){
+ const url='canvas/moodnote/index.html?v=video-712';
+ for(const src of [url,url+'#mine','canvas/paint/index.html',url.replace('712','664')]){
   const {scope,frame,e,send}=sagaRoute(src,'7','summerDesign');
   send('40029');send('teacup');send('40034',{scene:'1'});send('40034',{server:2});
   send('40034',{account:'other'});send('40034',{},{source:{}});
@@ -3359,7 +3410,7 @@ test('清凉夏天 · 仅由同步的本人面包机去商城预览冠军车，�
 });
 
 test('推推话题 · 仅从本人的面包机定位面罩、西瓜帽、灵音绕或照相机，选择奖品不触发换装或施法',async()=>{
- const url='canvas/moodnote/index.html?v=video-665';
+ const url='canvas/moodnote/index.html?v=video-712';
  for(const [src,id] of [[url,'10034'],[url+'#mine','16040'],[url,'16010'],[url.replace(/\d+$/,'617'),'16010'],[url.replace(/\d+$/,'612'),'16010'],[url.replace(/\d+$/,'601'),'10034'],[url,'10109'],[url,'xigua'],[url.replace(/\d+$/,'601'),'10109']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','autumnTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -3471,7 +3522,7 @@ test('最佳口号 · 从报名处进入再返回，旧窗口和旧站台无效�
   assert.equal(win.e.requests.length,0);
 });
 test('教师节竞猜 · 收到草莓帽后只定位自己背包的同款，旧页、错站与空背包都不能打开',async()=>{
- const url='canvas/moodnote/index.html?v=video-665';
+ const url='canvas/moodnote/index.html?v=video-712';
  for(const [src,id]of [[url,'10108'],[url+'#mine','caomei'],[url.replace(/\d+$/,'629'),'10108']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','teacherTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -3483,7 +3534,7 @@ test('教师节竞猜 · 收到草莓帽后只定位自己背包的同款，旧�
  }
 });
 test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔法道具，不施法也不代穿',async()=>{
- const url='canvas/moodnote/index.html?v=video-665';
+ const url='canvas/moodnote/index.html?v=video-712';
  for(const [src,id]of [[url,'10107'],[url+'#mine','bohemao'],[url,'10241'],[url,'princessWand'],[url,'partyBomb'],[url.replace(/\d+$/,'631'),'10107']]){
   const {e,scope,frame,send}=sagaRoute(src,'7','schoolTopic'),seen=[];
   e.node('#backpack').click=()=>seen.push('open');e.ctx.BoxInventory.locateHat=ids=>seen.push(...ids);
@@ -3499,7 +3550,7 @@ test('开学季 · 从当前话题只定位本人已有的两顶帽和两种魔�
 });
 
 test('小记者 · 书屋和推推核对当前页面、角色与站台，只能定位已持有的专属盒帽',async()=>{
- const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-665';
+ const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-712';
  for(const [src,room,ok]of [[book,'book',true],[book+'#junior','book',true],[book,'7',false],
     [push+'#junior','7',true],[push,'book',true],[push.replace(/\d+$/,'632'),'7',false],[book.replace(/\d+$/,'498'),'book',false]]){
   const {e,scope,frame,send}=sagaRoute(src,room,'junior'),seen=[];
@@ -3514,7 +3565,7 @@ test('小记者 · 书屋和推推核对当前页面、角色与站台，只能�
 });
 
 test('小记者 · 书屋复赛直达推推专题，从推推回到书屋不会进入旧拍照分享活动',async()=>{
- const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-665';
+ const book='canvas/paint/story.html?v=video-705',push='canvas/moodnote/index.html?v=video-712';
  for(const [from,to,dest]of [[book,push,'push'],[push,book,'book']]){
   const {e,scope,frame,send}=sagaRoute(from+'#junior','book','junior');
   e.ctx.BoxScenes.scenes.book={};
@@ -3718,7 +3769,7 @@ test('攻略专栏 · 只从当前书屋的攻略团页面定位背包已有的�
 });
 
 test('推推访谈 · 当前推推页可回涂鸦板，其他场景消息或持有过期页面不带走角色',async()=>{
- const push='canvas/moodnote/index.html?v=video-665',room='paintingRoom';
+ const push='canvas/moodnote/index.html?v=video-712',room='paintingRoom';
  for(const file of [push,push.split('?')[0]+'?v=video-634','canvas/guide-desk.html']){
   const {e,scope,frame,send}=sagaRoute(file,room,'artistTalk');
   e.ctx.BoxScenes.scenes.paintingRoom={};
@@ -3737,7 +3788,7 @@ test('推推访谈 · 当前推推页可回涂鸦板，其他场景消息或持�
 });
 
 test('访谈提问奖 · 只能由当前推推页定位本人已有的照相机，不会自动使用或跨站开背包',async()=>{
- const url='canvas/moodnote/index.html?v=video-665';
+ const url='canvas/moodnote/index.html?v=video-712';
  for(const file of [url,url+'#mine',url.replace(/\d+$/,'648'),'canvas/guide-desk.html']){
   const {e,scope,frame,send}=sagaRoute(file,'7','artistTalk'),seen=[];
   e.node('#backpack').click=()=>seen.push('打开');e.ctx.BoxInventory.locateItem=id=>seen.push(id);

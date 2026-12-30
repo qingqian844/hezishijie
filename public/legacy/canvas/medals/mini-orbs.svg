@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="47" height="44" viewBox="0 0 47 44">
+  <title>赛特的魔球 · 按本机风云榜的三颗球绘制</title>
+  <defs>
+    <radialGradient id="a"><stop stop-color="#fff"/><stop offset=".45" stop-color="#59cefa"/><stop offset="1" stop-color="#2679cb"/></radialGradient>
+    <radialGradient id="b"><stop stop-color="#fff"/><stop offset=".45" stop-color="#a7fb67"/><stop offset="1" stop-color="#5cc131"/></radialGradient>
+    <radialGradient id="c"><stop stop-color="#fff"/><stop offset=".45" stop-color="#ffba75"/><stop offset="1" stop-color="#f44529"/></radialGradient>
+  </defs>
+  <circle cx="34" cy="30" r="11" fill="url(#c)" stroke="#a32f10" stroke-width="2"/>
+  <circle cx="14" cy="28" r="11" fill="url(#b)" stroke="#276323" stroke-width="2"/>
+  <circle cx="26" cy="12" r="11" fill="url(#a)" stroke="#124677" stroke-width="2"/>
+</svg>

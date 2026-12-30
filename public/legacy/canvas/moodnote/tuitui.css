@@ -52,6 +52,12 @@
 #tuitui .ttSide h3{font-size:23px}
 #tuitui .ttTotal{margin:0;color:#714022;font-size:17px}
 #tuitui .ttSide button{min-width:120px}
+#tuitui .ttSide .ttMinis{padding-inline:14px;min-width:155px;color:#194968;background:linear-gradient(#edffff,#80dee9);border-color:#27648c}
+#tuitui .ttSide .ttMinis::before{content:'★';margin-right:5px;color:#c45115}
+#tuitui .ttRankArt{width:158px;height:158px;background:url(../../UI/gameIcon_1.png) center/contain no-repeat;filter:drop-shadow(0 4px 1px #6639174a)}
+#ttPage:has(.ttMinis){padding-block:14px}
+#ttPage:has(.ttRankArt) .ttContent{max-width:495px}
+@media(max-width:760px){#tuitui .ttRankArt{display:none}}
 .ttPortrait,.ttSample,.ttMat{display:block;position:relative;flex:none;border:4px solid #bf824e;border-radius:20px;
  box-shadow:inset 0 0 0 4px #fffaf1,0 4px #e4b87d;background:linear-gradient(160deg,#a5efe6,#7471bc);overflow:hidden}
 .ttPortrait{width:110px;height:110px}

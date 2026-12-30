@@ -159,6 +159,13 @@
 [data-medal="chef-wash"]{--medal-icon:url("canvas/medals/chef-wash.svg")}
 [data-medal="chef-cut"]{--medal-icon:url("canvas/medals/chef-cut.svg")}
 [data-medal="chef-grain"]{--medal-icon:url("canvas/medals/chef-grain.svg")}
+/* The icon sits above the same rim as the wall and the public card. */
+[data-medal="mini-catchbaozi"]{--medal-icon:url("map/npc/baoyilong.png") 50% 40%/auto 54% no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="mini-digtreasure"]{--medal-icon:url("canvas/digTreasure/item/donut.png") 50% 40%/57% auto no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="mini-mailhelper"]{--medal-icon:url("map/npc/emeimei.png") 50% 40%/53% auto no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="mini-zuma"]{--medal-icon:url("canvas/medals/mini-orbs.svg") 50% 40%/52% auto no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="mini-antguard"]{--medal-icon:url("canvas/antguard/images/hero_full.png") 50% 40%/51% auto no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="mini-supperzzle"]{--medal-icon:url("canvas/supperzzle/img/uni/0.png") 50% 40%/52% auto no-repeat,url("canvas/medals/mini-rim.svg")}
 
 /* The same car is visible in the passport, even outside the garage scene. */
 .garage-dressed{display:inline-block;position:relative;pointer-events:none;vertical-align:middle}

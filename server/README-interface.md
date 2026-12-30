@@ -2325,3 +2325,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 自家农场 GET /api/farm 的 farm.seedCenter.scoop 是独立条目。缺少条目的旧响应仍可用原有五张卡和满天星。research 到时转为 ready，exchanged 记录已换次数。
 - POST /api/farm/action 沿用 startSeedStudy 与 exchangeStudiedSeeds，recipeId 为 study-scoop，版本 1。使用回包报价和当前站台，换种时提交本轮研发编号与已换次数。异站只读回进度，原单核对仍需在原站。雪花沿用 buy，赛车沿用车库的 exchangeCar。
+
+### 推推小游戏勋章（第 712 批）
+
+- `GET /api/medals` 的 `wall.rows` 在原有行后追加六条 `source=minigame`，返回 `game`、`owned`、`eligible` 和本人最高分 `best`，无成绩时为 `null`。按 `score_bests` 的分数降序、上榜时间和站号升序选取。无六项进度时保留旧墙的签单内容。
+- `POST /api/medals/action` 沿用 `claim`、`wear`、`remove`，按本人有效成绩查资格。提交编号、票据和请求号，分数与站台均不由客户端指定。换站或墙面有更新时重读，原领取记录和佩戴位分别沿用 `inventory.medals` 与 `profile.medal`。

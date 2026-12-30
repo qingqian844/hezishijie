@@ -28,6 +28,20 @@ async function start({canBake=true,hash='#puzzle',pressTrail}={}){
   return {win,el,events,profile,calls,reply,card:{...profile,book:{card:'我和密语拍档拼好了梦乡！'}}};
 }
 
+test('推推小游戏 · 只认当前站的本人，去风云榜时仅传位置，面包草稿不提交',async()=>{
+  const {win,el,profile,calls}=await start({hash:'#mine'}),messages=[];
+  let link;win.BoxTuitui={book:args=>{link=args.minigames;return {open(){}};}};
+  Object.assign(win.parent,{BoxAPI:{getProfile:()=>profile},BoxScenes:{current:profile.scene},
+    BoxOnline:{ready:false,room:{server:profile.server,scene:profile.scene}},postMessage:m=>messages.push(m)});
+  el.text.value='没写完的面包';el.openTuitui.onclick();
+  const target={account:profile.account,server:profile.server,scene:profile.scene};
+  assert.equal(link(target),false);win.parent.BoxOnline.ready=true;
+  for(const bad of [{account:'other'},{scene:'mail'},{server:12}])assert.equal(link({...target,...bad}),false);
+  assert.equal(messages.length,0);assert.equal(link(target),true);
+  assert.deepEqual({...messages[0]},{type:'box-world:journey-go',rule:'mini-rank',destination:'league',target});
+  assert.equal(calls.length,1);
+});
+
 test('密语推推卡 · 不自动发，确认时只提交所见文字，取消不发，重复按确认不多发',async()=>{
   const {el,calls,reply,card}=await start();
   assert.deepEqual(calls.map(c=>c.url),['/api/mood-bread?scope=mine','/api/puzzle']);

@@ -107,7 +107,7 @@ test('宝典 · 先练后领，领用分开。旧票、跨站、掉线重放、�
   const {store,call,a,b}=setup(t);
   const names=['不偏食勋章','洗碗高手勋章','小李飞刀勋章','五谷丰登勋章'];
   const card=()=>store.getPublicPlayer(b.account,a.account).user.progress.medals??[];
-  assert.deepEqual(a.wall().wall.rows.slice(-4),medals(a.wall()));
+  assert.deepEqual(a.wall().wall.rows.filter(m=>m.source!=='minigame').slice(-4),medals(a.wall()));
   const original=a.read();
   let worn='';
   for(const [i,skill] of skills.entries()){

@@ -9,7 +9,7 @@ function stamp(at){
   const [year,month,day]=new Date(at+28800000).toISOString().slice(0,10).split('-');
   return year+' 年 '+Number(month)+' 月 '+Number(day)+' 日';
 }
-function book({dialog,request,profile,nonce,valid}){
+function book({dialog,request,profile,nonce,valid,minigames}){
   let generation=0,board=null,pending=null,stopped=false,draft='',busy=false;
   const page=document.getElementById('ttPage');
   const list=document.getElementById('ttList'),mail=document.getElementById('ttMail');
@@ -108,7 +108,26 @@ function book({dialog,request,profile,nonce,valid}){
     const face=card('face'),amount=marks().filter(c=>c.earnedAt!==null).length;
     side.append(make('h3','','我的推推'),portrait(face),main(face.pixels?'更换头像':'上传',()=>{chosen='face';upload();}),
       make('p','ttTotal','已获勋章 '+amount+' / '+marks().length));
+    if(minigames){
+      const p=profile(),target={account:board.account,server:board.server,scene:p?.scene};
+      const entry=button('推推小游戏',()=>games(target),'ttMinis');
+      entry.setAttribute('aria-label','推推小游戏');
+      side.append(entry);
+    }
     page.append(side,grid);
+  }
+  function games(target){
+    header('book');
+    scope.textContent='推推小游戏 · 六项常驻成就';
+    const art=make('div','ttRankArt');art.setAttribute('aria-hidden','true');
+    const panel=make('section','ttContent'),bar=make('div','ttActions');
+    panel.append(make('h3','','小游戏风云榜'),
+      make('p','ttIntro','本机规则 · 任一站台有过有效正分，就能到荣誉墙手动领取该项勋章。每项一枚，领取后可自行佩戴。'),
+      make('p','ttIntro','前往会关闭面包机，未发布的草稿和附件不会保留。'),bar);
+    bar.append(button('留在推推',shelf),main('去小游戏风云榜',()=>{
+      if(!minigames(target))notice.textContent='请等站台和房间同步后再试。';
+    }));
+    page.append(art,panel);
   }
   function upload(){
     header('book');

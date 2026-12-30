@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="140" viewBox="0 0 128 140" stroke-linecap="round" stroke-linejoin="round">
+  <title>小游戏勋章边框 · 本机示意</title>
+  <defs>
+    <linearGradient id="rim" x2=".22" y2="1"><stop stop-color="#fff8c3"/><stop offset=".36" stop-color="#ffcb47"/><stop offset=".68" stop-color="#f89c2c"/><stop offset="1" stop-color="#ffea7b"/></linearGradient>
+    <radialGradient id="face" cx=".43" cy=".26" r=".76"><stop stop-color="#fffde4"/><stop offset="1" stop-color="#9be7df"/></radialGradient>
+  </defs>
+  <g fill="#358cac" stroke="#81392a" stroke-width="4">
+    <path d="M36 81 15 128 36 122 47 136 64 94 82 136 92 122 113 128 93 81Z"/>
+    <path fill="none" stroke="#ffe17a" stroke-width="4" d="M35 105 29 117 39 114 45 122 50 110M94 105 100 117 90 114 84 122 79 110"/>
+    <circle cx="64" cy="63" r="56" fill="url(#rim)"/>
+    <circle cx="64" cy="63" r="44" stroke="#bd661c" stroke-width="3" fill="url(#face)"/>
+    <path fill="none" stroke="#fffae0" d="M26 31Q42 11 68 13M88 19 96 24"/>
+    <path fill="#fff8bf" stroke="#f29d20" stroke-width="2" d="M23 18 27 27 37 31 27 35 23 45 19 35 9 31 19 27Z"/>
+    <path fill="#fff2a4" stroke="#cc7024" stroke-width="2" d="M64 99 69 106 77 107 71 114 72 122 64 118 56 122 57 114 51 107 59 106Z"/>
+  </g>
+</svg>

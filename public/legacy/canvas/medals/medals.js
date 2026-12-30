@@ -10,15 +10,39 @@
   const trials=['守塔首领','勇者试炼 · 上','勇者试炼 · 下'];
   const group=m=>m.id.startsWith('mask-')?(m.id.startsWith('mask-tower-')?0:saga.includes(m.id)?1:2):
     m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
-  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章'};
+  const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章',minigame:'小游戏勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
   const recipes={diet:'不偏食',wash:'洗碗',cut:'切菜',grain:'五谷杂粮'};
   ids.push(...Object.keys(recipes).map(key=>'chef-'+key));
   const isRecipe=m=>m.id.startsWith('chef-');
+  const previousLength=ids.length;
+  const miniGames={
+    catchbaozi:['接包子勋章','个','../../map/npc/baoyilong.png'],
+    digTreasure:['雪地挖宝勋章','分','../digTreasure/item/donut.png'],
+    mailhelper:['邮局小帮手勋章','件','../../map/npc/emeimei.png'],
+    zuma:['赛特的魔球勋章','分','mini-orbs.svg'],
+    antguard:['灭蚁小勇士勋章','分','../antguard/images/hero_full.png'],
+    supperzzle:['快餐碰碰碰勋章','份','../supperzzle/img/uni/0.png']
+  };
+  ids.push(...Object.keys(miniGames).map(key=>'mini-'+key.toLowerCase()));
+  function miniValid(m){
+    if(m.source!=='minigame'||!Object.hasOwn(miniGames,m.game)||typeof m.game!=='string'||
+       m.id!=='mini-'+m.game.toLowerCase()||m.name!==miniGames[m.game][0])return false;
+    const b=m.best;
+    return b===null?!m.eligible:m.eligible&&whole(b?.score)&&b.score>0&&whole(b.server)&&
+      b.server>0&&b.server<=120&&Object.keys(b).length===2;
+  }
+  function medalArt(el,m){
+    const img=el('img');img.alt='';
+    if(m.source==='minigame'){
+      img.setAttribute('data-mini',m.game);img.src=miniGames[m.game][2];
+    }else img.src=m.id+'.svg';
+    return img;
+  }
   let cookbook=location.hash==='#chefBook';
   if(cookbook)page='career';
   let stage=null;
-  const section=m=>m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>m.id.startsWith('mini-')?'minigame':m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -57,13 +81,13 @@
       (replayed||p.coins===out.after);
   }
   function verify({wall:w,profile:p,receipt:out,replayed},body,same){
-    if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows)||w.rows.length!==ids.length)return false;
+    if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows)||![previousLength,ids.length].includes(w.rows.length))return false;
     const c=w.camp;
     if(!c||![0,1,2].includes(c.side)||![c.delivered,c.given].every(n=>Number.isSafeInteger(n)&&n>=0)||
       (!c.side&&(c.delivered||c.given)))return false;
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
-    if(w.worn!==(ids.includes(p.medal)&&owned(p.medal)?p.medal:'')||
-      w.rows.some((m,i)=>m.id!==ids[i]||
+    if(w.worn!==(ids.slice(0,w.rows.length).includes(p.medal)&&owned(p.medal)?p.medal:'')||
+      w.rows.some((m,i)=>m?.id!==ids[i]||(i>=previousLength?!miniValid(m):m.source==='minigame')||
       (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
@@ -80,6 +104,8 @@
       return (body.action==='signup'?w.scene==='1':known(posts,w.scene))&&out.id==='10035'&&
         out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
     if(out.id!==body.id||!owned(body.id))return false;
+    if(body.id?.startsWith('mini-')&&(out.after===body.ticket||
+      !w.rows.some(m=>m.id===body.id&&m.owned&&(body.action!=='claim'||m.eligible))))return false;
     return body.action==='claim'||body.action==='wear'&&w.worn===body.id||body.action==='remove'&&!w.worn;
   }
   function decorate(ctx,back){
@@ -98,7 +124,7 @@
     rack.append(gallery);
     for(const m of held){
       const tile=el('div',null,m.id===wall.worn?'worn':'');
-      const img=el('img');img.alt='';img.src=m.id+'.svg';
+      const img=medalArt(el,m);
       tile.append(img,el('span',m.name.replace(/勋章$/,'')));gallery.append(tile);
     }
     if(!held.length)gallery.append(el('p','先装扮好荣誉墙，等第一枚勋章住进来！'));
@@ -344,7 +370,16 @@
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
-    const teams=page==='rally',rings=page==='ring';
+    const supportsMini=wall.rows.length===ids.length,unavailable=!supportsMini&&page==='minigame';
+    if(unavailable)page='town';
+    function miniBoard(key=''){
+      const online=root.parent.BoxOnline;
+      if(online&&(!online.ready||online.room?.scene!==wall.scene||online.room.server!==wall.server)){
+        note('还没连上本站，等房间同步后再点一次。',true);return;
+      }
+      go(key?'mini-'+key:'mini','medals',true);
+    }
+    const teams=page==='rally',rings=page==='ring',mini=page==='minigame';
     const entries=wall.rows.filter(m=>section(m)===page);
     const waiting=wall.rows.filter(m=>!m.owned&&m.eligible&&section(m)==='ring').length;
     const total=wall.rows.filter(m=>m.owned).length;
@@ -354,7 +389,7 @@
     list.setAttribute('aria-label','我的勋章');
     button(nav,'勋章排行榜',()=>ranking(ctx),'rank-tab');
     const traffic=page==='traffic',jobs=page==='career';
-    list.className=teams?'teams':rings?'rings':traffic?'traffic':jobs?'careers':'';
+    list.className=mini?'mini-games':teams?'teams':rings?'rings':traffic?'traffic':jobs?'careers':'';
     const look=read(wall.look);
     paint(list,look);
     paint($('title'),look);
@@ -376,11 +411,24 @@
     if(page!=='trial'&&page!=='weapon'&&page!=='mask')for(const m of entries){
       if(jobs&&isRecipe(m)!==cookbook)continue;
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
-      const img=el('img');img.alt='';img.src=m.id+'.svg';
+      const img=medalArt(el,m);
       const ready=m.owned||m.eligible;
       const opposite=teams&&rival(m);
       const caption=el('span',opposite?'仅限'+(m.id==='50001'?'虎队':'龙队'):equipped?'佩戴中':m.owned?'已收藏':ready?(m.source==='memory'?'可以兑换':'可以领取'):'尚未获得',equipped?'worn':ready?'ready':'locked');
       if(!ready)img.className='dim';
+      if(mini){
+        const line=m.best?'第 '+m.best.server+' 站 · 最佳\n'+m.best.score+' '+miniGames[m.game][1]:'任一站台\n取得一次有效正分';
+        card.append(caption,img,el('h2',m.name),el('p',line));
+        if(ready){
+          const action=equipped?'remove':m.owned?'wear':'claim',body={action,id:m.id,ticket:wall.ticket};
+          const take=()=>action==='claim'?check('免费领取'+m.name+'吗？',body,
+            '每项只领一次，领取后可自行佩戴。'):send(body);
+          button(card,labels[action]+'勋章',take,equipped?'quiet':m.owned?'':'accept')
+            .setAttribute('aria-label',labels[action]+m.name);
+        }else button(card,'看榜挑战',()=>miniBoard(m.game),'quiet')
+          .setAttribute('aria-label','前往'+miniGames[m.game][0].slice(0,-2)+'风云榜');
+        list.append(card);continue;
+      }
       card.append(caption,img,el('h2',m.name),el('p',m.rule));
       if(ready){
         const action=equipped?'remove':m.owned?'wear':'claim';
@@ -427,23 +475,31 @@
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(jobs?'职业起步看第一步课程，宝典本领看四项练习。领到后可自行佩戴。':traffic?'本机全年重温 · 北京时间当天领薪，四地共一次。领勋章解锁蓝色星空。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
+      '\n'+(unavailable?'当前版本暂无小游戏勋章，仍可查看原勋章。':mini?
+        '本机成就 · 六项各一枚，认跨站历史有效正分。图案为本机示意，领到后可自行佩戴。':
+        jobs?'职业起步看第一步课程，宝典本领看四项练习。领到后可自行佩戴。':traffic?'本机全年重温 · 北京时间当天领薪，四地共一次。领勋章解锁蓝色星空。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',()=>refresh());
     button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');
-    for(const [id,name] of Object.entries(titles))if(page!==id){
+    for(const [id,name] of Object.entries(titles))if(page!==id&&(id!=='minigame'||supportsMini)){
       const link=button(nav,name,()=>{page=id;draw(ctx,false);},'accept');
       if(id==='trial'||id==='weapon'||id==='mask'){
         link.className+=' '+id+'-tab';
         const pending=wall.rows.filter(m=>section(m)===id&&!m.owned&&m.eligible).length;
         if(pending){link.className+=' pending';link.title='有 '+pending+' 枚'+titles[id]+'可以领取';}
       }
+      if(id==='minigame'){
+        link.className+=' mini-tab';
+        const pending=wall.rows.filter(m=>m.source==='minigame'&&!m.owned&&m.eligible).length;
+        if(pending){link.className+=' pending';link.title='有 '+pending+' 枚小游戏勋章可以领取';}
+      }
       if(id==='career'&&wall.rows.some(m=>section(m)==='career'&&!m.owned&&m.eligible)){
         link.className+=' pending';link.title='有职业勋章可以领取';
       }
       if(id==='ring'&&waiting){link.className+=' pending';link.title='有 '+waiting+' 枚擂台勋章可以领取';}
     }
-    if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
+    if(mini)button(nav,'小游戏风云榜',()=>miniBoard());
+    else if(teams)button(nav,'龙争虎斗',()=>go('rally','medals'));
     else if(rings)button(nav,wall.scene==='leitai'?'回擂台战报':wall.scene==='midao'?'找擂台入口':'去中央车站',()=>go('arena','medals'));
     else if(jobs)button(nav,'盒子职业',()=>go('careers','medals',true));
     else if(!traffic)button(nav,'捕捉记忆',()=>go('suns','medals'));

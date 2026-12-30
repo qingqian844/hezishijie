@@ -32,11 +32,13 @@
   function image(src,cls){
     const node=el('img',cls);node.alt='';node.src=src;return node;
   }
-  function mount(panel,{initial,exit,travel}){
+  function mount(panel,{initial,exit,travel,medals,mini=false}){
+    const visible=mini?ids.filter(key=>key!=='jiaozi'):ids;
+    const titleFor=key=>mini&&key==='digTreasure'?'雪地挖宝':mini&&key==='antguard'?'灭蚁小勇士':menu[key][0];
     const host=root.parent,start=host!==root&&host.BoxAPI?.getProfile?.();
     const target=start&&{account:start.account,server:start.server,scene:start.scene};
     const controller=new AbortController(),buttons=new Map();
-    let id=Object.hasOwn(menu,initial)?initial:ids[0],state=null,busy=false,closed=false;
+    let id=visible.includes(initial)?initial:visible[0],state=null,busy=false,closed=false;
     function current(){
       const actor=host.BoxAPI?.getProfile?.();
       return !closed&&target&&actor?.account===target.account&&actor.server===target.server&&
@@ -57,11 +59,20 @@
       const b=el('button',cls,label);b.type='button';
       b.onclick=()=>{if(!closed&&!b.disabled&&b.isConnected)run();};return b;
     }
+    function canLeave(){
+      const online=host.BoxOnline;
+      if(!current()||!state||busy)return false;
+      if(online&&(!online.ready||online.room?.scene!==target.scene||online.room.server!==target.server)){
+        note.textContent='还没连上本站，等房间同步后再点一次。';return false;
+      }
+      return true;
+    }
     function choose(next){
       if(!current()||busy||!state)return;
       id=next;
       for(const [key,b] of buttons)b.setAttribute('aria-pressed',key===id?'true':'false');
-      const [label,place,scene,unit,,tip]=menu[id];
+      const [,place,scene,unit,,tip]=menu[id],label=titleFor(id);
+      if(medals){wall.hidden=id==='jiaozi';wall.disabled=wall.hidden;}
       const {rows,best}=state.games.find(entry=>entry.id===id);
       const head=el('div','league-head');
       head.append(image('../../../map/'+scene+'.jpg','league-landscape'),el('h2','',label),el('span','',place));
@@ -81,19 +92,19 @@
       own.append(el('span','','我的最佳'),el('strong','',best?best.score+' '+unit+'　·　第 '+best.place+' 名':'还没有成绩'));
       if(travel&&!['dada','divingroom'].includes(target.scene)){
         own.append(button('league-play',target.scene===scene?'开始挑战':'去'+place+'挑战',()=>{
-          if(!current()||busy||!state)return;
-          travel(id,target);
+          if(canLeave())travel(id,target);
         }));
       }
       detail.append(own);
       note.textContent=rows.length?tip:'在'+place+'完成游戏，结算得分后就能点亮一颗星。';
     }
     function draw(){
-      const earned=state.games.filter(g=>g.best).length;
-      count.textContent='我的星星 '+earned+' / '+ids.length;
+      const entries=state.games.filter(g=>visible.includes(g.id));
+      const earned=entries.filter(g=>g.best).length;
+      count.textContent='我的星星 '+earned+' / '+visible.length;
       mark.textContent='第 '+target.server+' 服 · 前十名';
-      for(const g of state.games){
-        const [name,,,unit,art]=menu[g.id],b=button('league-pick',null,()=>choose(g.id));
+      for(const g of entries){
+        const [,,,unit,art]=menu[g.id],name=titleFor(g.id),b=button('league-pick',null,()=>choose(g.id));
         const score=g.best?g.best.score+' '+unit:'未上榜';
         b.setAttribute('aria-label',name+'，'+score);
         b.append(art?image(art,'league-icon'):el('i','league-orbs'),el('b','',name),el('small','',score),
@@ -105,7 +116,7 @@
     async function read(){
       if(busy||closed)return;
       if(!current()){note.textContent='请从游戏场景进入排行榜。';back.focus();return;}
-      busy=true;state=null;reload.disabled=true;nav.replaceChildren();buttons.clear();
+      busy=true;state=null;wall.disabled=true;reload.disabled=true;nav.replaceChildren();buttons.clear();
       count.textContent='我的星星';mark.textContent='本服前十名';note.textContent='';
       detail.replaceChildren(el('p','league-empty','正在读取本服成绩…'));
       try{
@@ -124,14 +135,21 @@
     const reload=button('league-reload','刷新',read),back=button('league-back','返回',leave);
     const nav=el('nav','league-games'),detail=el('section','league-detail'),note=el('p','league-note');
     note.setAttribute('role','status');nav.setAttribute('aria-label','游戏项目');
-    bar.append(title,mark,count,reload,back);
-    panel.replaceChildren(bar,nav,detail,note,el('p','league-rule','每人每项只记最高成绩，同分按先后排名。星星只作纪念，不兑换奖励。'));
+    const wall=button('league-medals','小游戏勋章',()=>{
+      if(medals&&id!=='jiaozi'&&canLeave())medals(target);
+    });
+    bar.append(title,mark,count);
+    if(medals)bar.append(wall);
+    bar.append(reload,back);
+    if(mini)nav.className+=' league-six';
+    panel.replaceChildren(bar,nav,detail,note,el('p','league-rule',mini?'本站按最佳成绩排名，同分看先后。本机六项成就认各站有效正分，去「小游戏勋章」手动领取。':
+      '每人每项只记最高成绩，同分按先后排名。星星只作纪念，不兑换奖励。'));
     panel.onkeydown=e=>{
       if(e.isComposing)return;
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();leave();return;}
-      const k=ids.findIndex(key=>buttons.get(key)===e.target);
+      const k=visible.findIndex(key=>buttons.get(key)===e.target);
       if(k<0||!['ArrowDown','ArrowUp'].includes(e.key))return;
-      e.preventDefault();const next=ids[(k+(e.key==='ArrowDown'?1:-1)+ids.length)%ids.length];
+      e.preventDefault();const next=visible[(k+(e.key==='ArrowDown'?1:-1)+visible.length)%visible.length];
       choose(next);buttons.get(next)?.focus();
     };
     host.addEventListener('box:profile',changed);
@@ -159,6 +177,9 @@
   root.BoxScoreboard={mount,show};
   const main=document.getElementById('leagueMain');
   if(main)root.BoxSceneCounter=mount(main,{
+    mini:location.hash==='#mini'||ids.some(k=>k!=='jiaozi'&&location.hash==='#mini-'+k),
+    initial:ids.find(k=>k!=='jiaozi'&&location.hash==='#mini-'+k),
+    medals:target=>root.parent.postMessage({type:'box-world:journey-go',rule:'mini-rank',destination:'wall',target},location.origin),
     exit:()=>root.parent.postMessage({type:'box-world-close-game'},location.origin),
     travel:(destination,target)=>root.parent.postMessage({type:'box-world:journey-go',rule:'scoreboard',destination,target},location.origin)
   });

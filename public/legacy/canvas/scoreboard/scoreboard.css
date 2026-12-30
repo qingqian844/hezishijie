@@ -35,6 +35,11 @@
 .league-mark{color:#572506}
 .league-count{margin-left:auto;padding:5px 15px;border-radius:18px;color:#fff5a6;background:#873d09;box-shadow:0 2px #ffda8f,inset 0 2px 3px #632300}
 .league-games{display:grid;grid-template-rows:repeat(7,1fr);gap:7px}
+.league-bar:has(.league-medals){gap:8px;white-space:nowrap}
+.league-bar:has(.league-medals) :is(.league-mark,.league-count){font-size:15px}
+.league-games.league-six{grid-template-rows:repeat(6,1fr)}
+.league button.league-medals{min-height:39px;padding-inline:11px;background:linear-gradient(#efffff,#6cd7d1);color:#155555;border-color:#196760;box-shadow:0 2px #125854,inset 0 2px #fff}
+.league button.league-medals[hidden]{display:none}
 .league button.league-pick{
   display:grid;grid-template:repeat(2,1fr) / 57px 1fr 42px;align-items:center;
   min-height:0;text-align:left;padding:1px 7px 1px 2px;position:relative;

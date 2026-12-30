@@ -295,7 +295,16 @@ $('openAlbum').onclick=()=>openPhoto('album');
 function openTuitui(recruit=false){
  if(!valid()||busy||pending||window.parent===window||$('tuitui').open)return;
  if(!window.BoxTuitui||!$('tuitui').showModal){message('暂时无法打开推推勋章，请稍后重试。');return;}
- badges??=window.BoxTuitui.book({dialog:$('tuitui'),request,valid,nonce,profile:()=>BoxAPI.getProfile()});
+ badges??=window.BoxTuitui.book({dialog:$('tuitui'),request,valid,nonce,profile:()=>BoxAPI.getProfile(),
+   minigames(target){
+     const host=window.parent,p=host.BoxAPI?.getProfile?.(),room=host.BoxOnline?.room;
+     if(!valid()||busy||pending||sketchRequest||navPending||host===window||!host.BoxOnline?.ready||
+        !target||p?.account!==owner||target.account!==owner||p.scene!==target.scene||p.server!==target.server||
+        host.BoxScenes?.current!==p.scene||room?.scene!==p.scene||room.server!==p.server)return false;
+     host.postMessage({type:'box-world:journey-go',rule:'mini-rank',destination:'league',target},location.origin);
+     return true;
+   }
+ });
  badges.open(recruit);
 }
 $('openTuitui').onclick=()=>openTuitui();
@@ -303,6 +312,8 @@ $('openRanks').onclick=()=>{
  if(!valid()||busy||pending||window.parent===window||$('gameRanks').open)return;
  if(!window.BoxScoreboard||!$('gameRanks').showModal){message('排行榜暂时打不开，请稍后重试。');return;}
  ranking=window.BoxScoreboard.show($('gameRanks'));
+ const rules=$('gameRanks').querySelector?.('.league-rule');
+ if(rules)rules.textContent='此处只查排名。想挑战六项、领勋章，请从「推推勋章」进入「推推小游戏」。';
 };
 $('albumNav').hidden=window.parent===window;
 message('所有面包全服可见，往期内容也在墙上；每天可以新烤一片。');controls();

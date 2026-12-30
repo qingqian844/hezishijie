@@ -6,6 +6,7 @@ import {ApiError} from './auth.mjs';
 import {kuntaMedals,trialProgress,weaponProgress,maskProgress} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
 import {readChefBook,chefMedals} from './chef-book.mjs';
+import {createMinigameProgress,minigameMedals} from './minigame-medals.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
 // These are local thresholds, not the old server's award criteria.
@@ -31,7 +32,8 @@ const catalog=[
   {id:'career-angel',name:'爱心天使勋章',rule:'白衣小天使 · 完成「陪伴精灵」的五道实习题。',source:'career',course:'angel-care'},
   {id:'career-racer',name:'车库新星勋章',rule:'小赛车手 · 完成「车库报到」的五道实习题。',source:'career',course:'racer-garage'},
   ...kuntaMedals,
-  ...chefMedals
+  ...chefMedals,
+  ...minigameMedals
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -75,6 +77,7 @@ function command(body){
 
 export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,requireProfile,now,ringAwards,activeTrial}){
   const pay=createTrafficPay({db,one,run,seal,fail,activeTrial,persist});
+  const minigameProgress=createMinigameProgress(db);
   // The most recent reply is sufficient: any older form has a stale serial.
   db.exec(`CREATE TABLE IF NOT EXISTS medal_wall(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
@@ -176,7 +179,9 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
       .map(row=>[row.course_id,row.completed]));
     const trials=trialProgress(db,account),weapons=weaponProgress(db,account),faces=maskProgress(db,account);
     const {completed}=readChefBook(db,account);
-    const rows=catalog.map(({id,name,rule,source,course,skill})=>{
+    const games=minigameProgress(account);
+    const rows=catalog.map(({id,name,rule,source,course,skill,game})=>{
+      if(source==='minigame')return {id,name,rule,source,game,owned:owns(p,id),eligible:games.has(game),best:games.get(game)??null};
       if(source==='chefBook')return {id,name,rule,source,skill,owned:owns(p,id),eligible:completed.includes(skill)};
       const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
       if(source==='mask')return {id,name,rule,source,owned:owns(p,id),eligible:faces.has(id)};
@@ -191,8 +196,8 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     });
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
-    // 首次学会宝典技能前，旧墙的签单和未回传的上次收据仍可核对。
-    const signed=completed.length?rows:rows.filter(m=>m.source!=='chefBook');
+    // Keep legacy tickets unchanged until a new category has progress.
+    const signed=rows.filter(m=>(m.source!=='chefBook'||completed.length)&&(m.source!=='minigame'||games.size));
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,signed.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp},look,...(hasFlag(p)?{trafficPay:pay.summary(p,time)}:{})};
   }
