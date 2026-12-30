@@ -35,6 +35,15 @@ button.cool{background:linear-gradient(#bcf5eb,#70d7cb);box-shadow:inset 0 2px w
  color:#fff7d1;font:600 16px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
 .friend-menu aside b{color:#ffe06f;font-size:19px}
 .friend-menu aside p{margin-top:12px}
+#groups.friend-menu.multi{gap:11px}
+.friend-menu.multi button{touch-action:manipulation}
+.friend-menu.multi button b{font-size:16px;white-space:nowrap}
+.friend-menu.multi aside{padding:11px 12px;font-size:15px;line-height:1.35}
+.friend-menu.multi aside p{margin-top:7px}
+.friend-menu.multi aside p:last-child{color:#c4f2e8;font-size:14px}
+#groups.six-groups.multi button{height:45px;grid-template-rows:21px 18px;font-size:15px}
+#groups.six-groups.multi img{height:39px}
+@media(pointer:coarse){#actions button,#leave{min-height:42px;touch-action:manipulation}}
 #groups.six-groups button{height:52px;padding:1px 9px;grid-template-rows:24px 21px;touch-action:manipulation}
 #groups.six-groups img{height:42px}
 #groups img{width:48px;height:46px;grid-row:span 2;object-fit:contain}

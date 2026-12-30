@@ -7,18 +7,26 @@
   const saga=['guanhai','chengzhiyuan','zhangyan','zhangfei','zhangxiu','xushu'].map(id=>'mask-'+id);
   ids.push(...Array.from({length:9},(_,i)=>'mask-tower-'+(i+1)),...saga,
     'mask-pulse','mask-cicada',...[1,5,6,7,8,9,10].map(n=>'mask-area-'+n));
-  const friendNames=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'];
-  const friendStart=ids.length,friendIds=friendNames.map((_,i)=>'challenge-friend-'+(i+1));
-  function validFriend(m,i,n){
+  const friendSets=[
+    [['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'],'沙葫芦 × 10、密令 × 150、苦石莲 × 5'],
+    [['百战不跆','身经百战','无往不利','好战之徒'],'狼头喇叭 × 10、密令 × 150、枸杞 × 5']
+  ];
+  const friendNames=friendSets.flatMap(set=>set[0]),friendStart=ids.length;
+  const friendIds=friendNames.map((_,i)=>'challenge-friend-'+(i+1));
+  // Earlier versions expose only complete sets. Counts use one total capped
+  // at each set's own final milestone, even when a later set is visible.
+  function validFriend(m,i,total){
+    const cap=4*(1+Math.floor(i/4)),n=Math.min(total,cap);
     return m.source==='challenge'&&m.name===friendNames[i]+'勋章'&&m.required===i+1&&
-      whole(n)&&n<=4&&m.count===n&&m.eligible===(n>=m.required);
+      whole(total)&&m.count===n&&m.eligible===(n>=m.required);
   }
   const trials=['守塔首领','勇者试炼 · 上','勇者试炼 · 下'];
   const group=m=>m.id.startsWith('mask-')?(m.id.startsWith('mask-tower-')?0:saga.includes(m.id)?1:2):
     m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
   const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章',minigame:'小游戏勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
-  if(location.hash==='#challenge')page='challenge';
+  let friendPage=location.hash==='#challenge2'?1:null;
+  if(location.hash==='#challenge'||friendPage!==null)page='challenge';
   const recipes={diet:'不偏食',wash:'洗碗',cut:'切菜',grain:'五谷杂粮'};
   ids.push(...Object.keys(recipes).map(key=>'chef-'+key));
   const isRecipe=m=>m.id.startsWith('chef-');
@@ -89,8 +97,12 @@
   }
   function verify({wall:w,profile:p,receipt:out,replayed},body,same){
     if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows))return false;
-    const friends=w.rows[friendStart]?.id===friendIds[0],order=ids.slice();
-    if(friends)order.splice(friendStart,0,...friendIds);
+    const order=ids.slice();
+    let friends=0;
+    while(friends<friendIds.length&&w.rows[friendStart+friends]?.id===friendIds[friends])friends++;
+    const total=friends?w.rows[friendStart+friends-1].count:0;
+    if(friends%4||!whole(total)||total>friends)return false;
+    if(friends)order.splice(friendStart,0,...friendIds.slice(0,friends));
     if(![order.length,order.length-Object.keys(miniGames).length].includes(w.rows.length))return false;
     const c=w.camp;
     if(!c||![0,1,2].includes(c.side)||![c.delivered,c.given].every(n=>Number.isSafeInteger(n)&&n>=0)||
@@ -98,7 +110,7 @@
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
     if(w.worn!==(order.slice(0,w.rows.length).includes(p.medal)&&owned(p.medal)?p.medal:'')||
       w.rows.some((m,i)=>m?.id!==order[i]||(m.id.startsWith('mini-')?!miniValid(m):m.source==='minigame')||
-      (friendIds.includes(m.id)?!validFriend(m,i-friendStart,w.rows[friendStart].count):m.source==='challenge')||
+      (friendIds.includes(m.id)?!validFriend(m,i-friendStart,total):m.source==='challenge')||
       (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
@@ -251,8 +263,23 @@
     $('title').textContent='隐卫挑战 · 挑战好友';
     list.className='friend-quests';
     const play=()=>go('friend-spar','medals',true);
-    const n=rows[0].count,held=rows.filter(m=>m.owned).length;
-    for(const m of rows){
+    const n=rows.at(-1).count,sets=rows.length/4;
+    if(friendPage===null)friendPage=n>4&&rows.slice(0,4).every(m=>m.owned)?1:0;
+    if(friendPage>=sets){friendPage=0;feedback='当前版本仅有第一组。';}
+    const at=friendPage*4,current=rows.slice(at,at+4),held=current.filter(m=>m.owned).length;
+    if(sets>1){
+      const pages=el('div',null,'friend-pages');
+      pages.setAttribute('aria-label','挑战好友分组');
+      for(let i=0;i<sets;i++){
+        const part=rows.slice(i*4,i*4+4),pending=part.filter(m=>m.eligible&&!m.owned).length;
+        const b=button(pages,'第 '+(i+1)+' 组',()=>{friendPage=i;draw(ctx,false);},
+          (friendPage===i?'accept':'quiet')+(pending?' pending':''));
+        b.setAttribute('aria-pressed',String(i===friendPage));
+        b.title='主动切磋 '+part[0].required+' 至 '+part[3].required+' 场'+(pending?'，可领 '+pending+' 枚':'');
+      }
+      nav.append(pages);
+    }
+    for(const m of current){
       const equipped=wall.worn===m.id,ready=m.owned||m.eligible;
       const card=el('article',null,'trial-card'+(equipped?' equipped':ready?' ready':''));
       const text=el('div'),name=m.name.slice(0,-2);
@@ -266,15 +293,16 @@
       list.append(card);
     }
     const summary=el('aside',null,'trial-progress'),copy=el('div');
-    copy.append(el('h2','挑战好友 '+n+' / 4 场　·　已收藏 '+held+' / 4 枚'),
-      el('p','集齐可组合领取沙葫芦 × 10、密令 × 150、苦石莲 × 5。'));
+    copy.append(el('h2','挑战好友 '+n+' / '+rows.length+' 场　·　本组已收藏 '+held+' / 4 枚'),
+      el('p','集齐可单独组合领取'+friendSets[friendPage][1]+'。'));
     summary.append(copy);
     button(summary,'去切磋',play);
     const profile=ctx.source.profile;
-    button(summary,profile.visitOwner||profile.visitTeamId?'去密道组合':'成就达人',()=>go('friend-collect','medals',true),held===4?'accept':'quiet');
+    button(summary,profile.visitOwner||profile.visitTeamId?'去密道组合':'成就达人',()=>go(friendPage?'friend-collect'+(friendPage+1):'friend-collect','medals',true),held===4?'accept':'quiet');
     list.append(summary);
-    note(feedback+(selected?'佩戴中 · '+selected.name+'。':'')+'仅计结算时仍是好友的主动普通切磋，胜负都算。'+
-      '\n本机图样与门槛 · 新局跨日累计，收徒、反抗、应战和联机 PK 不计。领章后可自行佩戴。');
+    const caveat=friendPage===1?'“百战不跆”沿用攻略写法，原名待核。':'收徒、反抗、应战和联机 PK 不计。';
+    note(feedback+(selected?'佩戴中 · '+selected.name+'。':'')+'仅计结算时仍是好友的主动普通切磋，胜负均计。'+
+      '\n本机图样与门槛 · 累计 '+(at+1)+' 至 '+(at+4)+' 场逐枚解锁。'+caveat+'领章后可自行佩戴。');
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
     button(nav,'刷新进度',refresh);
     button(nav,'试炼勋章',()=>{page='trial';stage=null;draw(ctx,false);});

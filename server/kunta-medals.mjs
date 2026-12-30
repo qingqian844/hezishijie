@@ -46,7 +46,13 @@ export function maskProgress(db,account){
 }
 // 590657 的第二页列出挑战章及组合，未写逐章条件。本机从新结算的
 // 普通好友切磋起算，只有主动一方记进度，胜负均可，同局只算一次。
-export const friendMedals=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'].map((name,i)=>({
+// 后面的组沿用同一计数。第 39 行作「百战不跆」，原名未找到独立互证。
+export const challengeSize=4;
+export const challengeBase=required=>Math.floor((required-1)/challengeSize)*challengeSize;
+export const friendMedals=[
+ '牛刀小试','磨刀擦枪','越战越勇','坚甲利兵',
+ '百战不跆','身经百战','无往不利','好战之徒'
+].map((name,i)=>({
  id:'challenge-friend-'+(i+1),source:'challenge',name:name+'勋章',required:i+1,
  rule:'本机 · 主动与好友完成 '+(i+1)+' 次道场切磋，胜负均可。'
 }));

@@ -2390,3 +2390,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm` 的 `boostRules.allowedOnMature` 为 `false`，`requiresPlantIdentity` 为 `true`。服务端按原株种植时间、实际成熟时间、次数、增产和水晶余额给出 `plot.canBoost`。
 - `POST /api/farm/action` 的 `boost` 同时提交 `plot`、`cropId`、`plantedAt` 和 `requestId`。同一份参数加 `check:true` 只查旧回单。原株已收也能核对，查不到不会补扣水晶。
+
+### 好友挑战第二组和狼头喇叭（第 725 批）
+
+- `GET /api/medals` 在 `wall.rows` 返回 `challenge-friend-5` 至 `challenge-friend-8`。`GET /api/achievements` 在 `achievements.challengeMore` 增加 `friends2`，第一组和旧分组保留。
+- `POST /api/achievements/action` 使用 `collect`、`friends2` 和本人确认的原凭单核对四枚收藏。十个装备实例、密令、枸杞与组合回单同时入账，重复查单不重复发奖。

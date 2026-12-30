@@ -51,7 +51,7 @@ function dojo(t,{wings=false}={}){
         expectedRevision:state().revision,opponentRevision:rival.kunta.revision,requestId:randomUUID()};
     }
     const wall=()=>store.getMedals(account,ctx).wall;
-    const rows=()=>wall().rows.filter(m=>m.source==='challenge');
+    const rows=(group=1)=>wall().rows.filter(m=>m.source==='challenge').slice((group-1)*4,group*4);
     const medal=(n,action='claim')=>({action,id:id(n),ticket:wall().ticket,requestId:randomUUID()});
     const take=b=>store.medalsAction(account,b,ctx);
     const page=()=>store.getAchievements(account,ctx).achievements;
@@ -237,6 +237,97 @@ test('挑战好友 · 一天四名不同好友可集齐，演示、陌生人和�
   const other=store.getPublicPlayer(b.account,a.account);
   assert.doesNotMatch(JSON.stringify(other),/challenge-friend-|friendChallenge/);
   assert.throws(()=>a.send({...a.collect(),ticket:'0'.repeat(32)}),{code:'ACHIEVEMENT_MEDALS'});
+});
+
+test('挑战好友第二组 · 首组四局直接接续，周五挑战与重放、两组原单、辅助装备与枸杞',async t=>{
+  const {a,b,friends,post,store,tick,pause}=dojo(t,{wings:true});
+  friends();
+  const combo=()=>a.page().challengeMore[0],claims=()=>a.wall().rows.filter(v=>v.source==='challenge');
+  const names=['百战不跆','身经百战','无往不利','好战之徒'];
+  const expected={itemId:'relic:61020037',name:'狼头喇叭',amount:10,orders:150,
+    tonicId:'60040011',tonic:'枸杞',quantity:5};
+  const score=()=>a.sports().wings.now.matches.find(m=>m.id==='rush').me;
+  assert.equal(a.page().challengeMore.length,1);assert.equal(combo().id,'friends2');
+  assert.deepEqual(combo().reward,expected);
+  assert.deepEqual(claims().map(r=>r.id),[1,2,3,4,5,6,7,8].map(id));
+  assert.deepEqual(a.rows(2).map(r=>[r.name,r.required]),names.map((name,i)=>[name+'勋章',i+5]));
+  let oldCmd,oldReceipt;
+  for(let n=1;n<=8;n++){
+    tick(day);a.login(n);
+    const early=a.medal(n);
+    assert.throws(()=>a.take(early),{code:'MEDAL_CLAIM'});
+    const cmd=a.prepare(b),result=a.act(cmd);
+    if(n===8){
+      assert.equal(result.growth.sports.amount,result.growth.xpAdded/10);
+      assert.equal(score().plays,1);assert.equal(score().points,result.growth.sports.amount);
+    }
+    const before=score();
+    assert.equal(a.act(cmd).replayed,true);assert.deepEqual(score(),before);
+    assert.throws(()=>a.take(early),{code:'MEDAL_STALE'});
+    assert.ok(a.rows().every(row=>row.count===Math.min(n,4)));
+    assert.ok(a.rows(2).every(row=>row.count===n&&row.eligible===(n>=row.required)&&!row.owned));
+    assert.deepEqual(combo().needs,a.rows(2).map(({rule,source,...m})=>m));
+    assert.equal(combo().ready,false);assert.equal(combo().ticket,undefined);
+    assert.ok(b.rows(2).every(row=>!row.count));
+    if(n===4){
+      for(const i of [3,1,4,2])a.take(a.medal(i));
+      oldCmd=a.collect();oldReceipt=a.send(oldCmd).receipt;
+    }
+    if(n>=4)assert.deepEqual(a.group().receipt,oldReceipt);
+  }
+  const prior=score();
+  for(const n of [8,5,7,6]){
+    const claim=a.medal(n),paid=a.take(claim);
+    assert.equal(a.take(claim).replayed,true);assert.equal(paid.replayed,false);
+    assert.throws(()=>a.take(a.medal(n)),{code:'MEDAL_CLAIM'});
+  }
+  a.take(a.medal(5,'wear'));assert.equal(a.wall().worn,id(5));
+  assert.deepEqual(score(),prior);
+  const request={...a.collect(),id:'friends2',ticket:combo().ticket};
+  assert.throws(()=>a.send({...request,requestId:oldCmd.requestId}),{code:'ACHIEVEMENT_REUSED'});
+  assert.throws(()=>a.send({...request,ticket:oldCmd.ticket}),{code:'ACHIEVEMENT_STALE'});
+  assert.throws(()=>a.send({...request,id:'friends3'}),{code:'ACHIEVEMENT_FORM'});
+  assert.throws(()=>a.send({...request,confirmed:false}),{code:'ACHIEVEMENT_FORM'});
+  assert.throws(()=>a.send({...request,reward:expected}),{code:'ACHIEVEMENT_FORM'});
+  assert.throws(()=>b.send({...request,server:1}),{code:'ACHIEVEMENT_MEDALS'});
+  pause(true);assert.throws(()=>a.send(request),{code:'ACHIEVEMENT_PAUSE'});pause(false);
+  const before=a.state(),profile=a.profile();
+  const results=await Promise.all([post(a,request),post(a,request),post(a,{...request,requestId:randomUUID()})]);
+  assert.equal(results.filter(v=>v.replayed===false).length,1);
+  const second=results.find(v=>v.replayed===false).receipt;
+  assert.deepEqual(results.find(v=>v.replayed===true).receipt,second);
+  assert.equal(results.find(v=>v.status===409).code,'ACHIEVEMENT_TAKEN');
+  assert.deepEqual(combo().receipt,second);assert.deepEqual(second.reward,expected);
+  assert.deepEqual(a.group().receipt,oldReceipt);assert.deepEqual(score(),prior);
+  assert.equal(a.state().totalXp,before.totalXp);assert.equal(a.state().secretOrders,before.secretOrders+150);
+  assert.equal(a.profile().coins,profile.coins);assert.deepEqual(a.profile().inventory.medals,profile.inventory.medals);
+  assert.deepEqual(a.profile().inventory.items.slice(-5),Array(5).fill(['枸杞','60040011',3]));
+  const relics=a.state().bag.filter(r=>r.itemId===expected.itemId);
+  assert.equal(relics.length,10);assert.equal(new Set(relics.map(r=>r.instanceId)).size,10);
+  const use=body=>a.act({requestId:randomUUID(),expectedRevision:a.state().revision,...body});
+  const equip=()=>use({action:'equip',slot:0,instanceId:relics[0].instanceId});
+  if(a.state().level<8)assert.throws(equip,{code:'KUNTA_ITEM_LEVEL'});
+  const dose=use({action:'useTonic',itemId:expected.tonicId});
+  assert.ok(dose.trainingReceipt.energyAdded>0&&dose.trainingReceipt.energyAdded<=40);
+  a.visit(room,4);
+  assert.deepEqual(a.send(oldCmd).receipt,oldReceipt);
+  assert.throws(()=>a.send(request),{code:'ACHIEVEMENT_PLACE'});
+  assert.deepEqual(combo().receipt,second);
+  tick(day);a.login(8);
+  const replay=a.send(request);assert.equal(replay.replayed,true);
+  assert.deepEqual(replay.receipt,second);
+  assert.equal(replay.profile.inventory.items.filter(r=>r[1]===expected.tonicId).length,4);
+  for(let n=0;a.state().level<8;n++){
+    assert.ok(n<22);tick(day);a.login(8);a.act(a.prepare(b));
+  }
+  equip();assert.equal(a.state().loadout.auxiliary[0].itemId,expected.itemId);
+  assert.ok(a.rows().every(r=>r.count===4&&r.owned));assert.ok(a.rows(2).every(r=>r.count===8&&r.owned));
+  assert.deepEqual(a.group().receipt,oldReceipt);assert.deepEqual(combo().receipt,second);
+  assert.equal(a.wall().worn,id(5));
+  const publicRows=store.getPublicPlayer(b.account,a.account).user.progress.medals;
+  assert.equal(publicRows.filter(r=>r.id.startsWith('challenge-')).length,8);
+  assert.ok(publicRows.find(r=>r.id===id(5)).worn);
+  a.take(a.medal(5,'remove'));assert.equal(a.wall().worn,'');
 });
 
 test('挑战好友 · 老战报、收徒和反抗均不计。普通切磋发起方胜负都计进度',t=>{
