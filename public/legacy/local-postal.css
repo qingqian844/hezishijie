@@ -41,3 +41,28 @@ body.home-arranging #mapContainer>.postal-badge,#mapContainer>.postal-badge[hidd
 .postal-delivered{margin:5px 0;padding:0 10px;justify-content:start;gap:7px;border-radius:10px;background:#e6f8eb;color:#145338;font-size:14px;font-weight:bold}
 #postalLayer .postal-delivered .postal-dish-icon{width:36px;height:32px}
 .postal-body:has(.postal-delivered) .postal-letter-text{min-height:0;padding:5px 8px}
+
+/* 感恩接力 • 旧信封与手盖邮戳 */
+.postal-panel .relay-entry{position:absolute;top:27px;right:76px;padding:6px 22px 6px 43px;color:#7b351b;font-weight:bold;background:linear-gradient(#fff7d7,#ffdc89);border:2px solid #be662f;border-radius:22px;box-shadow:0 3px #c9763a}
+.postal-panel .relay-entry:before{content:"";position:absolute;left:8px;top:-5px;width:35px;height:38px;background:url('canvas/gratitude/10067-1.svg') no-repeat center / contain;transform:rotate(-12deg)}
+.postal-panel .relay-entry:is(:hover,[aria-pressed=true]){background:#92331e;color:#fff8d9;border-color:#88351d}
+.relay-letter{display:grid;grid-template-columns:174px 1fr;min-height:232px;padding:12px;gap:20px;border:3px solid transparent;border-radius:15px;background:linear-gradient(105deg,#fff3ce,#fffaf1 58%) padding-box,repeating-linear-gradient(135deg,#ba512a 0 10px,#ffeed0 10px 16px,#2a7575 16px 26px,#ffeed0 26px 32px) border-box;color:#683b22}
+.relay-award{display:flex;flex-direction:column;justify-content:center;align-items:center;border:1px dashed #c97745;border-radius:10px;background:radial-gradient(closest-side,#fffce4 0 78%,transparent 80%) center 22px / 150px 145px no-repeat,#ffdf96}
+.relay-award strong{margin-bottom:11px}
+.relay-award b{margin-top:7px}
+.relay-award strong,.relay-award span{font-size:14px}
+#postalLayer .relay-award .relay-hat{display:block;width:128px;height:99px;filter:drop-shadow(0 4px 1px #94612d45);margin:0}
+.relay-award b{font-size:19px;line-height:26px;color:#81311a}
+.relay-copy{min-width:0;font-size:15px;line-height:23px;padding:1px 5px 0 0}
+.relay-track,.relay-stamps,.relay-actions{display:flex;align-items:center;gap:10px}
+.relay-track h3{font-size:22px;margin:0 auto 0 0;color:#71341d}
+.relay-stamps{gap:5px}
+.relay-stamps b{display:inline-grid;place-items:center;border:2px dashed #c68950;border-radius:50%;width:34px;height:34px;color:#8c511b;font-size:16px}
+.relay-stamps .ink{color:#fffbda;background:#2d796e;border:3px double #fffae5;transform:rotate(-12deg)}
+.relay-count{color:#12605a;min-width:39px;font-size:16px}
+.relay-dates{margin:5px 0 0;line-height:20px}
+.relay-result{display:block;margin:7px 0 9px;padding-left:10px;border-left:4px solid #bb582e;color:#973719;font-size:16px}
+.postal-panel .relay-actions button{padding:8px 17px;color:#68431c;border:1px solid #c58644;border-radius:20px;background:#fffdf3;font-size:15px;font-weight:bold}
+.postal-panel .relay-actions .relay-primary{background:linear-gradient(#237a70,#13584f);border-color:#175443;color:#fff}
+.postal-panel .relay-actions button:enabled:hover{box-shadow:0 2px #ad6742;transform:translateY(-1px)}
+.relay-foot{display:block;margin-top:9px;color:#795334;font-size:13px;line-height:18px}

@@ -996,6 +996,36 @@ test('柠檬娃娃 · 菠菜的盒帽在八个方向贴合头部，保留五幅�
  }
 });
 
+test('感恩接力 · 两种帽号可手动穿脱，五张方向图与八向盒盖贴合，爱之翼仍用原图',async()=>{
+  for(const id of [10067,'10067']){
+    const caps=[[id,'感恩帽',0,'Infinity','thanks-relay'],['10272','爱之翼',0,'Infinity']];
+    const e=setup({caps}),before=JSON.stringify(caps);await settle();
+    assert.equal(e.api.locateHat(['10067']),true);
+    const icon=e.nodes.get('#bpList').children.find(v=>v.dataset.inventoryFound==='10067');
+    assert.ok(icon.focused);assert.equal(icon.children[0].src,'canvas/gratitude/10067-0.svg');
+    icon.click();await settle();
+    assert.match(e.prompts.at(-1).content.children.at(-1).textContent,/感恩周.*本机绘制/);
+    assert.equal(e.requests.length,0);
+    e.responses.push(true);icon.click();await settle();
+    assert.equal(e.requests[0].id,'10067');e.state.outfit.hat='10067';e.requests[0].resolve(true);await settle();
+    const worn=e.nodes.get('#bpList').children.find(v=>v.title==='感恩帽（已穿戴）');
+    e.responses.push(true);worn.click();await settle();assert.equal(e.requests[1].id,'default');
+    e.requests[1].resolve(true);await settle();assert.equal(JSON.stringify(caps),before);
+    const views=new Set();
+    for(let d=0;d<8;d++){
+      const hat=e.api.describeHat('10067',d),wings=e.api.describeHat('10272',d);
+      assert.ok(wings.src.startsWith('canvas/cupid/wings-'));
+      assert.equal(hat.src,'canvas/gratitude/10067-'+Math.min(d,8-d)+'.svg');
+      assert.equal(hat.mirror,d>4);assert.deepEqual([...hat.headAnchor.source],[62,76]);
+      assert.deepEqual([...hat.headAnchor.target],[...wings.headAnchor.target]);
+      assert.equal(hat.width,62);assert.equal(hat.height,48);
+      const svg=fs.readFileSync(path.join(__dirname,'../public/legacy',hat.src),'utf8');
+      assert.match(svg,/感恩帽.*本机绘制/);views.add(svg);
+    }
+    assert.equal(views.size,5);
+  }
+});
+
 test('隐卫战甲 · 与英雄套装各用各图，旧数字帽行仍可手选字符串穿戴、卸下',async()=>{
  for(const id of [10373,'10373']){
   const caps=[['10372','英雄套装',0,'Infinity','achievement-v1'],[id,'隐卫战甲',0,'Infinity']];

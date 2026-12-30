@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 96" width="124" height="96">
+  <title>感恩帽 · 信笺与秋叶 · 本机绘制</title>
+  <defs>
+    <linearGradient id="crown" x1=".2" y1=".1" x2=".67" y2=".91">
+      <stop stop-color="#ffb050"/><stop offset=".55" stop-color="#e96731"/><stop offset="1" stop-color="#ad322b"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#ffed95"/><stop offset="1" stop-color="#f5a232"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#692f29" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 63C-3 72 23 85 62 85s65-13 48-22Z" fill="#8c3c27"/>
+    <path d="M21 62Q19 27 59 24Q100 22 103 62Q69 76 21 62Z" fill="url(#crown)"/>
+    <path d="M32 45Q36 36 46 34" stroke="#ffd085" stroke-width="5" fill="none"/>
+    <path d="M22 50Q57 65 102 50L106 63Q64 82 18 63Z" fill="#268b82"/>
+    <path d="M26 58Q60 70 99 58" stroke="#ffe493" stroke-width="2.5" stroke-dasharray="4 6" fill="none"/>
+    <path d="M19 61Q62 76 105 61Q114 60 116 66C119 80 78 80 62 80S4 80 8 66Q9 60 19 61Z" fill="url(#edge)"/>
+    <path d="M15 68Q31 74 51 73" stroke="#fff5b8" stroke-width="3.5" fill="none"/>
+    <g transform="translate(49 39) scale(-1 1)">
+      <path d="M-4 2Q12-4 12-31C-4-25-8-15-4 2Z" fill="#439e6b"/>
+      <path d="M-5 6Q24 8 31-17Q6-23-5 6Z" fill="url(#edge)"/>
+      <path d="M-3 4 19-9M5 0 6-8" stroke-width="2.5" fill="none"/>
+    </g>
+    <path d="M62 26Q63 39 62 51" stroke-width="2.5" fill="none"/>
+    <path d="M60 61Q50 45 40 51L42 68 61 64 82 69 84 51Q76 46 60 61Z" fill="#328978"/>
+    <circle cx="62" cy="60" r="6" fill="#ffce54"/>
+  </g>
+</svg>

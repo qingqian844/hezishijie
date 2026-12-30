@@ -2566,3 +2566,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/yard/action` 的 `pollinate` 成功后更新 `record.progress.pollen`。`GET /api/box-record` 返回奖杯持有及仓库状态，第六步待领，第七步已领。
 - `POST /api/box-record/action` 的 `claim` 要求本人在 BOX 乐园确认，写入一次领奖记录与 `local-box-record` 家具。`check` 按原单核对。
+
+### 邮局感恩接力（第 760 批）
+
+- `GET /api/postal/relay` 按本人已成功寄出的贺卡计算当年进度，最多三位不同收件人。接力面板不返回收件人或信件正文。
+- `POST /api/postal/relay/action` 以 `claim` 确认年份、站台、票据、库存和时段。`check` 只查本人原单，领帽记录按账号去重。

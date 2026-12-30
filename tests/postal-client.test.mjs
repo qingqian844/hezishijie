@@ -524,3 +524,95 @@ test('生活送祝福 · 中文引号与句号换行，组合表情、空行和�
   assert.ok(lines.includes(''));assert.ok(lines.some(s=>s.includes('👨‍👩‍👧‍👦')));
   for(const row of lines)assert.doesNotMatch(row,/^。|「$/);
 });
+
+const relayOpen=Date.UTC(2026,10,27,8);
+function relaySheet(data={},serverTime=relayOpen){
+  return {serverTime,relay:{year:2026,from:Date.UTC(2026,10,21,16),until:Date.UTC(2026,10,28,16),
+    account:'1234567',server:1,opens:relayOpen,closes:relayOpen+600000,count:3,
+    held:false,listed:false,room:true,ready:true,ticket:'a'.repeat(32),receipt:null,...data}};
+}
+const relayResult=(requestId,replayed=true)=>({
+  ...relaySheet({held:true,ready:false,ticket:null,receipt:{id:'70000000-0000-4000-8000-000000000004',
+    itemId:'10067',name:'感恩帽',year:2026,server:1,claimedAt:relayOpen,requestId}}),
+  replayed,profile:{account:'1234567',coins:999998}
+});
+async function startRelay(env,sheet=relaySheet()){
+  await env.compose();env.button('感恩接力').click();
+  const request=env.requests.at(-1);
+  checkRequest(request,'GET','/api/postal/relay');
+  if(sheet){request.resolve(sheet);await settle();}
+  return request;
+}
+
+test('感恩接力仅在邮局查阅，集戳可跳回原感恩卡，寄信前不提交领取',async()=>{
+  const e=setup();e.setScene('station1');await e.compose();
+  assert.equal(e.button('感恩接力'),undefined);e.setScene('mail');
+  await startRelay(e,relaySheet({count:2,ready:false,ticket:null}));
+  assert.equal(e.get('.relay-count').textContent,'2 / 3');
+  assert.equal(e.button('领取感恩帽'),undefined);e.button('寄感恩卡').click();
+  assert.equal(e.requests.at(-1).url,'/api/postal/catalog');
+  e.requests.at(-1).resolve(e.catalog());await settle();
+  assert.equal(e.button('送感恩祝福').getAttribute('aria-pressed'),'true');
+  assert.equal(e.requests.filter(r=>r.options.method==='POST').length,0);
+});
+
+test('感恩接力先确认可撤销，过期按钮与双击不加单，已领只刷新资料',async()=>{
+  const e=setup();let refreshed=0;e.context.BoxAPI.refresh=async()=>{refreshed++;};
+  await startRelay(e);e.button('领取感恩帽').click();
+  const old=e.button('确认领帽');e.button('先不领').click();old.click();
+  assert.equal(e.requests.length,2);e.button('领取感恩帽').click();
+  const claim=e.button('确认领帽');claim.click();claim.click();
+  assert.equal(e.requests.length,3);const q=e.requests.at(-1),body=q.options.body;
+  checkRequest(q,'POST','/api/postal/relay/action');
+  assert.deepEqual({...body},{action:'claim',owner:'1234567',year:2026,server:1,ticket:'a'.repeat(32),confirmed:true,requestId:body.requestId});
+  q.resolve(relayResult(body.requestId,false));await settle();
+  assert.equal(refreshed,1);assert.equal(e.profile.coins,2718);
+  assert.match(e.get('.relay-result').textContent,/已领取/);assert.equal(e.button('领取感恩帽'),undefined);
+});
+
+test('感恩接力断线单在重开后只查原单，回执身份错误不写账号或背包',async()=>{
+  const e=setup(),store=new Map();
+  e.context.sessionStorage={setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)};
+  await startRelay(e);e.button('领取感恩帽').click();e.button('确认领帽').click();
+  const first=e.requests.at(-1),requestId=first.options.body.requestId;
+  assert.deepEqual([...store.values()],[requestId]);e.api.close();assert.equal(first.options.signal.aborted,true);
+  first.resolve(relayResult(requestId,false));await settle();assert.equal(e.api.visible,false);
+  await e.compose();e.button('感恩接力').click();const check=e.requests.at(-1);
+  assert.deepEqual({...check.options.body},{action:'check',owner:'1234567',requestId});
+  check.resolve(relayResult('10000000-0000-4000-8000-000000000088'));await settle();
+  assert.equal(store.size,1);assert.equal(e.button('领取感恩帽'),undefined);
+  e.button('核对原单').click();e.requests.at(-1).resolve(relayResult(requestId));await settle();
+  assert.equal(store.size,0);assert.match(e.get('.postal-status').textContent,/原单已核对/);
+  assert.equal(e.profile.coins,2718);
+});
+
+test('感恩接力在路上换号、换站或切场景，旧进度和即将领取的按钮失效',async()=>{
+  for(const swap of [e=>e.update({...e.profile,account:'2345678'}),e=>e.update({...e.profile,server:2}),e=>e.setScene('station1')]){
+    const e=setup(),q=await startRelay(e,null);swap(e);q.resolve(relaySheet());await settle();
+    assert.equal(e.api.visible,false);assert.equal(e.button('领取感恩帽'),undefined);
+    const f=setup();await startRelay(f);f.button('领取感恩帽').click();const claim=f.button('确认领帽');
+    swap(f);claim.click();assert.equal(f.requests.length,2);
+  }
+});
+
+test('感恩接力核对时间和身份，提前、截止、其他账号、进度不符均不出现可领按钮',async()=>{
+  for(const sheet of [relaySheet({},relayOpen-1),relaySheet({},relayOpen+600000),
+    relaySheet({count:2}),relaySheet({account:'0000000'}),relaySheet({year:2027}),relaySheet({listed:true}),relaySheet({room:false})]){
+    const e=setup();await startRelay(e,sheet);
+    assert.equal(e.button('领取感恩帽'),undefined);assert.equal(e.get('.postal-status').getAttribute('role'),'alert');
+  }
+});
+
+test('感恩接力收到撤回时作废确认，单号确实未提交时重读进度，不自动发奖',async()=>{
+  const e=setup();await startRelay(e);e.button('领取感恩帽').click();
+  const old=e.button('确认领帽');
+  assert.equal(e.api.onRealtime({type:'moderation-retracted',account:e.profile.account,channel:'postal',context:{id:id(99),peer:'7654321'}}),true);
+  old.click();assert.equal(e.requests.length,2);assert.equal(e.button('确认领帽'),undefined);
+  e.button('重读接力卡').click();e.requests.at(-1).resolve(relaySheet());await settle();
+  e.button('领取感恩帽').click();e.button('确认领帽').click();
+  e.requests.at(-1).reject(new Error('offline'));await settle();
+  e.button('核对原单').click();e.requests.at(-1).reject(Object.assign(new Error('无此单'),{code:'THANKS_RELAY_MISSING'}));await settle();
+  e.button('重读接力卡').click();checkRequest(e.requests.at(-1),'GET','/api/postal/relay');
+  e.requests.at(-1).resolve(relaySheet({count:2,ready:false,ticket:null}));await settle();
+  assert.equal(e.button('领取感恩帽'),undefined);assert.equal(e.requests.filter(q=>q.options.body?.action==='claim').length,1);
+});

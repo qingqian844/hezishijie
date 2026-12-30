@@ -552,6 +552,7 @@
   activityCaps('canvas/island/school',{10210:55,10209:58,10212:58,10208:58});
   activityCaps('canvas/island/sport',{10211:57,10056:58,10013:60,10006:65,10149:58});
   activityCaps('canvas/station-tree',{10357:61});
+  activityCaps('canvas/gratitude',{10067:62});
   activityCaps('canvas/summer-stars',{10371:60});
   activityCaps('canvas/achievements',{10372:60,10373:60});
   activityCaps('canvas/paint',{10100:62,10102:60});
@@ -1059,6 +1060,7 @@
       if(kind==='items'&&id==='12108')item.description='请朋友给自家小花授粉，再摘果实。2 颗果实可换 1 张蜂王卡。';
       if(kind==='items'&&id==='16025')item.description='敌方能量中心圈油获得。可以回本队营地加油，或到火焰山卖给七大大，每桶 10 盒币。';
       if(kind==='items'&&id==='yellowStar')item.description='巴拉布城东和妞妞小庄的星星雨。去盒子广场兑换盒帽，每顶 100 颗。';
+      if(kind==='caps'&&id==='10067')item.description='感恩周 · 三位好友的祝福邮戳。秋叶与信封为本机绘制。';
       if(kind==='caps'&&id==='10373')item.description='成就达人 · 挑战好友第四组盒帽。外观为本机示意，不增加战力。';
       if(kind==='caps'&&id==='10371')item.description='暑期活跃星 · 点亮 30 颗星的纪念套装';
       if(kind==='caps'&&['10369','10370'].includes(id))item.description='盒子广场 · 黄星星兑换纪念帽';
