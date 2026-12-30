@@ -31,6 +31,7 @@ import {createWhisperStore} from './whisper-store.mjs';
 import {createPuzzleStore} from './puzzle-store.mjs';
 import {createBeeKingStore} from './bee-king-store.mjs';
 import {createCherryStore} from './cherry-store.mjs';
+import {creditHelmet,canEquipHelmet,spaceId} from './cap-medal.mjs';
 import {createMedalsStore} from './medals-store.mjs';
 import {createMemoryStore} from './memory-store.mjs';
 import {createRallyStore} from './rally-store.mjs';
@@ -229,7 +230,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     }
     finally {transactionDepth--;}
   }
-  function getProfile(account) { const row=one('SELECT profile FROM users WHERE account=?',String(account));if(!row)return null;const p=JSON.parse(row.profile);dropExpiredRentals(p,now());if(!Number.isSafeInteger(p.revision)||p.revision<0)p.revision=0;if(!Array.isArray(p.inventory.spirits))p.inventory.spirits=[];if(!personalFollower(p)&&!p.inventory.spirits.some(item=>item.id===p.spirit))p.spirit=null;return presentTransportProfile(p); }
+  function getProfile(account) { const row=one('SELECT profile FROM users WHERE account=?',String(account));if(!row)return null;const p=JSON.parse(row.profile);dropExpiredRentals(p,now());if(!Number.isSafeInteger(p.revision)||p.revision<0)p.revision=0;if(!Array.isArray(p.inventory.spirits))p.inventory.spirits=[];if(!personalFollower(p)&&!p.inventory.spirits.some(item=>item.id===p.spirit))p.spirit=null;creditHelmet(p);return presentTransportProfile(p); }
   function requireProfile(account) { const p=getProfile(account); if(!p)throw new ApiError(404,'ACCOUNT_NOT_FOUND','账号不存在，请先注册账号并设置密码'); return p; }
   const garageNeighbors=createGarageNeighbors({one,now,getLiveActor,blocked:(a,b)=>social.isSocialBlocked(a,b)});
   function persist(p) {
@@ -304,7 +305,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
         const legacyChefHat=(outfit.hat==='10318'||outfit.hat==='10319')&&
           p.inventory.caps.some(row=>Array.isArray(row)&&row[0]===Number(outfit.hat));
         // 10373 是成就达人盒帽，旧数字帽号也认。交通工具和普通道具同号不算。
-        const ownsWearable=outfit.hat==='default'||(outfit.hat==='10373'
+        const ownsWearable=outfit.hat==='default'||(spaceId(outfit.hat)?canEquipHelmet(p,outfit.hat):outfit.hat==='10373'
           ?p.inventory.caps.some(row=>Array.isArray(row)&&(row[0]==='10373'||row[0]===10373))
           :[...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat));
         if(!ownsWearable&&
@@ -312,7 +313,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
         if(transportRule(outfit.hat,p)&&!hasDrivingLicense(p))throw new ApiError(403,'DRIVING_LICENSE_REQUIRED','你还没有驾照，不能驾驶交通工具。请先到赛车场参加驾照考试。');
         if(isMiddleCar(outfit.hat)&&(!hasMiddleLicense(p)||!vehicleRow(p,outfit.hat)))throw new ApiError(403,'ROAD_LICENSE','请先在赛车场舞台考取中级驾照，再驾驶这辆车。');
         if(transportRule(outfit.hat,p)&&!remainingPower(vehicleRow(p,outfit.hat)))throw new ApiError(409,'CAR_BATTERY_EMPTY','你的小车没电了！请到火焰山的电霸充电机充电。');
-        p.outfit={hat:outfit.hat};}
+        p.outfit={hat:outfit.hat};
+        creditHelmet(p);
+      }
       if('skin' in patch){if(typeof patch.skin!=='string')throw new ApiError(400,'INVALID_SKIN','请选择支持的角色颜色');if(patch.skin!==p.skin)throw new ApiError(403,'SKIN_REQUIRES_PAYMENT','请到码头变色屋确认颜色与费用');}
     }).profile;
   }
@@ -420,6 +423,12 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
       const existing=p.inventory.caps.find(row=>ids.includes(String(row[0])));
       if(!existing&&p.inventory.caps.length>=10000)throw new ApiError(409,'BAG_FULL','背包已满，先整理盒帽吧。');
       run('INSERT INTO claims VALUES(?,?,?)',account,claim,now());
+      // A stale outfit pointer in an old import is not a decision to equip
+      // the newly claimed helmet. Receiving it must leave it in the bag.
+      if(claim==='space'&&!existing&&spaceId(p.outfit?.hat??p.hat)){
+        p.outfit={...p.outfit,hat:'default'};
+        if(Object.hasOwn(p,'hat'))p.hat='default';
+      }
       if(!existing){p.inventory.caps.push([gift[0],gift[1],0,'Infinity']);if(claim==='swim'||claim==='shark')p.outfit={hat:gift[0]};}
       return {item:{id:existing?String(existing[0]):gift[0],name:gift[1],category:'caps',...(claim==='baozi'?{sourceId:'10180'}:sourceId?{sourceId}:{})},...(sourceId?{alreadyOwned:!!existing}:{})};
     });

@@ -104,3 +104,17 @@ test('可选资源清单按背包的实际版次收齐八方向盒帽，入口�
     }
   }
 });
+test('精灵和座驾弹窗首次使用才加载样式，场景切磋旗随首屏就绪',()=>{
+  const html=fs.readFileSync(path.join(legacy,'game.html'),'utf8');
+  const panel=html.match(/id="companionPanelsAnchor" data-href="(local-companions\.css\?v=[^"]+)"/);
+  assert.ok(panel);
+  const {game,gameEntry}=context.BoxLoading.assetGroups;
+  const pathOf=src=>new URL(src,gameURL).pathname;
+  assert.ok(!gameEntry.some(src=>pathOf(src)===pathOf(panel[1])));
+  assert.ok(game.some(src=>new URL(src,gameURL).href===new URL(panel[1],gameURL).href));
+  assert.ok(fs.statSync(path.join(legacy,panel[1].split('?')[0])).size>0);
+  assert.ok(gameEntry.some(src=>pathOf(src)==='/legacy/local-scene-companions.css'));
+  const css=fs.readFileSync(path.join(legacy,'local-scene-companions.css'),'utf8');
+  assert.match(css,/\.box-scene-companions \.scene-practice-flag\{/);
+  assert.match(css,/\.companion-pending>\.companion-panel\{display:none\}/);
+});

@@ -2500,3 +2500,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/summer` 的 `summer.books.remedy` 仅在 `shadow` 和 `tiny` 完成后解锁。`POST /api/summer/action` 按 `plan`、`poster`、`sale`、`float`、`offer`、`receive`、`rescue` 处理。
 - `poster` 的 `facet` 可按任意顺序点满四角，重复不推进。交换只在码头按指定顺序接受两种解药，回单分开保留。
+
+### 公民盒帽系列的太空头盔勋章（第 747 批）
+
+- `GET /api/medals` 的 `cap-space` 单列 `hasHat`、`wearing` 和 `owned`。商城 `POST /api/claims` 领取后，`PATCH /api/profile` 确认实戴本人永久 `10007`，兼容 `space` 旧值。
+- `POST /api/medals/action` 通过 `wear`、`remove` 配合原 `ticket` 与 `requestId` 改变展示，不能直接请求授予本枚勋章。

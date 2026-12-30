@@ -89,9 +89,10 @@ test('六项成就 · 完整登记与结算，灭蚁逐帧回放，逐枚手领�
   const x=table(t),{player,store}=x,a=player('小豆包'),b=player('晴天豆');
   const rows=category(a.wall());
   assert.deepEqual(rows.map(r=>[r.id,r.game,r.name]),games.map((g,i)=>[medal(g),g,names[i]+'勋章']));
-  assert.deepEqual(a.wall().rows.slice(-6),rows);
+  assert.equal(a.wall().rows.at(-1).id,'cap-space');
+  assert.deepEqual(a.wall().rows.slice(-7,-1),rows);
   assert.ok(rows.every(r=>!r.eligible&&!r.owned&&r.best===null));
-  const old=a.wall().rows.slice(0,-6);
+  const old=a.wall().rows.filter(m=>m.source!=='minigame');
   for(const [i,g] of games.entries()){
     let score=[1,90,5,100,0,20][i];
     if(g==='antguard')score=antguard(x,a);
@@ -103,7 +104,7 @@ test('六项成就 · 完整登记与结算，灭蚁逐帧回放，逐枚手领�
     assert.deepEqual(a.row(g).best,{score,server:1});
     assert.equal(a.board().games.find(r=>r.id===g).best.score,score);
   }
-  assert.deepEqual(a.wall().rows.slice(0,-6),old);
+  assert.deepEqual(a.wall().rows.filter(m=>m.source!=='minigame'),old);
   assert.ok(category(b.wall()).every(r=>!r.eligible&&r.best===null));
   const board=a.board(),coins=a.profile().coins;
   for(const [i,g] of games.entries()){

@@ -49,9 +49,24 @@
     return b===null?!m.eligible:m.eligible&&whole(b?.score)&&b.score>0&&whole(b.server)&&
       b.server>0&&b.server<=120&&Object.keys(b).length===2;
   }
+  // 7k7k 583994 identifies the space helmet. Only the server's verified
+  // collection can light the medal. A visit or a preview cannot wear it.
+  const capId='cap-space';
+  const spaceId=id=>id==='space'||id==='10007'||id===10007;
+  const helmetRow=r=>Array.isArray(r)&&spaceId(r[0])&&(r.length<4||r[3]==='Infinity')&&r[4]==null;
+  function validCap(m,p){
+    const has=Array.isArray(p.inventory?.caps)&&p.inventory.caps.some(helmetRow);
+    const on=has&&spaceId(p.outfit?.hat??p.hat);
+    return m.source==='cap'&&m.name==='太空头盔勋章'&&m.hat==='10007'&&m.automatic===true&&
+      m.rule==='到盒子商城领取太空头盔，在公民背包里戴上。'&&m.hasHat===has&&m.wearing===on&&
+      m.eligible===m.owned&&(!on||m.owned);
+  }
+  let series=false,showCap=false;
   function medalArt(el,m){
     const img=el('img');img.alt='';
-    if(m.source==='minigame'){
+    if(m.id===capId){
+      img.setAttribute('data-cap','space');img.src='../mall/assets/wear/space.png';
+    }else if(m.source==='minigame'){
       img.setAttribute('data-mini',m.game);img.src=miniGames[m.game][2];
     }else img.src=m.id+'.svg';
     return img;
@@ -59,7 +74,7 @@
   let cookbook=location.hash==='#chefBook';
   if(cookbook)page='career';
   let stage=null;
-  const section=m=>friendIds.includes(m.id)?'challenge':m.id.startsWith('mini-')?'minigame':m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>m.id===capId?'cap':friendIds.includes(m.id)?'challenge':m.id.startsWith('mini-')?'minigame':m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -105,13 +120,18 @@
     const total=friends?w.rows[friendStart+friends-1].count:0;
     if(friends%4||!whole(total)||total>friends)return false;
     if(friends)order.splice(friendStart,0,...friendIds.slice(0,friends));
-    if(![order.length,order.length-Object.keys(miniGames).length].includes(w.rows.length))return false;
+    // Earlier clients can omit the six minigames, the helmet, or both.
+    if(!w.rows.some(m=>m?.source==='minigame'))order.splice(-Object.keys(miniGames).length);
+    if(w.rows.at(-1)?.id===capId)order.push(capId);
+    if(order.length!==w.rows.length)return false;
     const c=w.camp;
     if(!c||![0,1,2].includes(c.side)||![c.delivered,c.given].every(n=>Number.isSafeInteger(n)&&n>=0)||
       (!c.side&&(c.delivered||c.given)))return false;
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
     if(w.worn!==(order.slice(0,w.rows.length).includes(p.medal)&&owned(p.medal)?p.medal:'')||
+      (p.medal===capId&&w.worn!==capId)||
       w.rows.some((m,i)=>m?.id!==order[i]||(m.id.startsWith('mini-')?!miniValid(m):m.source==='minigame')||
+      (m.id===capId?!validCap(m,p):m.source==='cap')||
       (friendIds.includes(m.id)?!validFriend(m,i-friendStart,total):m.source==='challenge')||
       (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
@@ -129,6 +149,7 @@
       return (body.action==='signup'?w.scene==='1':known(posts,w.scene))&&out.id==='10035'&&
         out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
     if(out.id!==body.id||!owned(body.id))return false;
+    if(body.id===capId&&(body.action==='claim'||out.after===body.ticket||w.rows.at(-1)?.id!==capId))return false;
     if((body.id?.startsWith('mini-')||friendIds.includes(body.id))&&(out.after===body.ticket||
       !w.rows.some(m=>m.id===body.id&&m.owned&&(body.action!=='claim'||m.eligible))))return false;
     return body.action==='claim'||body.action==='wear'&&w.worn===body.id||body.action==='remove'&&!w.worn;
@@ -382,7 +403,7 @@
     button(nav,'公民勋章册',()=>{page='town';stage=null;draw(ctx,false);},'quiet');
   }
   function validRanking(r,wall){
-    const count=n=>Number.isInteger(n)&&n>0&&n<=ids.length+friendIds.length;
+    const count=n=>Number.isInteger(n)&&n>0&&n<=ids.length+friendIds.length+1;
     if(!r||r.account!==wall.account||r.server!==wall.server||r.scene!==wall.scene||
        !Number.isSafeInteger(r.total)||r.total<0||!Array.isArray(r.rows)||r.rows.length!==Math.min(10,r.total)||
        !r.mine||r.mine.count!==wall.rows.filter(m=>m.owned).length)return false;
@@ -452,6 +473,82 @@
       note('收藏不受影响。',true);
     }
   }
+  function citizenShelf(ctx,m){
+    const {button,el,list}=ctx;
+    list.className='citizen-index';
+    const bar=el('div',null,'citizen-path');
+    const toggle=button(bar,'公民系列',()=>{
+      series=!series;draw(ctx,false);
+    },'series-switch');
+    toggle.setAttribute('aria-expanded',String(series));
+    if(series){
+      bar.append(el('strong','公民勋章册'));
+      const hats=button(bar,'盒帽系列',()=>{showCap=true;draw(ctx,false);},'accept');
+      hats.title='查看太空头盔勋章';
+      bar.append(el('span',m.owned?'太空头盔已点亮':'太空头盔待点亮'));
+    }else bar.append(el('strong','公民勋章册'),el('span','点「公民系列」查看盒帽徽章'));
+    list.append(bar);
+  }
+  function drawCap(ctx,m,showReceipt){
+    const {source,el,button,nav,note,list,go,send,refresh,$}=ctx;
+    const {wall,receipt}=source,worn=wall.worn===capId;
+    $('title').textContent='荣誉墙 · 盒帽系列';
+    list.className='cap-shelf';
+    list.setAttribute('aria-label','公民系列 · 盒帽系列');
+    const plate=el('section',null,'cap-plate'),guide=el('section',null,'cap-guide');
+    plate.setAttribute('data-lit',String(m.owned));
+    plate.append(el('strong',worn?'佩戴中':m.owned?'已点亮':'未点亮'));
+    const art=button(plate,'',reveal,'cap-icon');
+    art.setAttribute('aria-label','查看太空头盔勋章的获得方式');
+    art.title=m.rule;
+    art.append(medalArt(el,m));
+    art.onmouseenter=art.onfocus=()=>{if(art.isConnected)reveal();};
+    plate.append(el('h2',m.name));
+    const lead=el('p',m.owned?'已经收藏，摘下头盔也会保留。':m.hasHat?'头盔就在背包里，点头盔戴上就能点亮。':'去城西的盒子商城，找左边的圆展台。');
+    const summary=lead.textContent;
+    const more=button(plate,'看获得方式',()=>{
+      if(lead.textContent!==m.rule)return reveal();
+      lead.textContent=summary;more.textContent='看获得方式';more.setAttribute('aria-expanded','false');
+    },'cap-how');
+    function reveal(){
+      lead.textContent=m.rule;
+      more.textContent='收起获得方式';
+      more.setAttribute('aria-expanded','true');
+    }
+    more.setAttribute('aria-expanded','false');
+    guide.append(el('h2','太空头盔'),lead);
+    const line=(text,done,n)=>{
+      const row=el('div',null,'cap-step');
+      row.setAttribute('data-done',String(done));
+      row.append(el('b',done?'✓':n),el('span',text));
+      guide.append(row);
+    };
+    line(m.hasHat?'太空头盔已在盒帽栏':'免费领取太空头盔',m.hasHat,'1');
+    line(m.wearing?'正在戴太空头盔':m.owned?'已戴过太空头盔':'在公民背包点头盔戴上',m.owned,'2');
+    line(worn?'勋章已显示在名字旁':m.owned?'点下方按钮佩戴勋章':'点亮后可佩戴勋章',worn,'3');
+    const actions=el('div',null,'cap-actions');
+    const locate=()=>{
+      const online=root.parent.BoxOnline;
+      if(online&&(!online.ready||online.room?.scene!==wall.scene||online.room.server!==wall.server)){
+        note('还没连上本站，等场景同步后再试。',true);return;
+      }
+      go(m.hasHat?'cap-bag':'cap-mall','medals',true);
+    };
+    if(m.owned){
+      const action=worn?'remove':'wear';
+      button(actions,labels[action]+m.name,()=>send({id:m.id,action,ticket:wall.ticket}),worn?'quiet':'accept');
+    }
+    button(actions,m.hasHat?(m.wearing?'去背包看头盔':'去背包戴头盔'):'去领太空头盔',locate,m.owned?'quiet':'accept');
+    guide.append(actions);list.append(plate,guide);
+    const changed=showReceipt&&receipt?.id===m.id;
+    note((changed?(source.replayed?'已核对原收据，':'已')+labels[receipt.action]+m.name+'。':'')+
+      '盒帽系列 · 已收藏 '+Number(m.owned)+' / 1\n'+
+      (m.owned?'勋章和盒帽分开佩戴。同场小盒子可以查看你的勋章。':'只看或领到头盔还不会点亮，要在背包点头盔戴上。'));
+    button(nav,'公民系列',()=>{showCap=false;series=true;draw(ctx,false);},'quiet');
+    button(nav,'刷新进度',()=>refresh());
+    button(nav,'装扮荣誉墙',()=>decorate(ctx,()=>draw(ctx,false)),'quiet');
+    button(nav,'关闭荣誉墙',()=>go(),'quiet');
+  }
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
@@ -481,6 +578,12 @@
     paint(list,look);
     paint($('title'),look);
     $('title').textContent='荣誉墙 · '+titles[page];
+    if(page==='town'){
+      const cap=wall.rows.find(m=>m.id===capId);
+      if(cap&&showCap)return drawCap(ctx,cap,showReceipt);
+      if(cap)citizenShelf(ctx,cap);
+      else series=showCap=false;
+    }
     if(traffic)station(ctx,entries[0]);
     if(jobs){
       const tabs=el('div',null,'career-pages');
@@ -596,5 +699,5 @@
     if(page==='town'&&entries.some(m=>m.source==='duty'&&(m.owned||m.eligible)))button(nav,'轮值板',()=>go('duty','medals'));
     if(page==='town'&&!entries.some(m=>!m.owned&&!m.eligible&&m.source!=='rules'))button(nav,'回我的小家',()=>go('home','medals'));
   }
-  root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[p.coins,registered(p),p.outfit?.hat,p.honorWall,p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});
+  root.BoxCounter({path:'/api/medals',verify,draw,watch:p=>[p.coins,registered(p),p.outfit?.hat,p.inventory?.caps?.filter(helmetRow),p.honorWall,p.medal,p.inventory?.medals,p.inventory?.items?.filter(r=>String(r?.[1])==='12137')]});
 })(window);

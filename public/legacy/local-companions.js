@@ -138,6 +138,59 @@
     const temperament=typeof row.temperament==='string'&&row.temperament.trim()?row.temperament.trim():null;
     info.append(stat('等级',knownNumber(row.level),'storage-level'),stat('升级所需经验',knownNumber(row.experienceToNextLevel),'storage-experience'),stat('进化等级',evolutionLabel(row),'storage-evolution'),stat('图鉴序号',knownNumber(row.catalogueNumber),'storage-catalogue'),stat('性格',temperament,'storage-temperament'));return info;
   }
+  // Keep the CSS in its original cascade position. Remounts share one
+  // request, but only the current dialog can regain focus or offer a retry.
+  let sheetReady=false,sheetRequest,sheetAttempt=0;
+  function loadPanelStyle(anchor){
+    if(sheetRequest)return sheetRequest;
+    sheetRequest=new Promise(resolve=>{
+      const link=document.createElement('link');
+      // Chromium may reuse a stalled request even after its link is removed.
+      const href=anchor.dataset.href;
+      link.rel='stylesheet';
+      link.href=sheetAttempt?href+(href.includes('?')?'&':'?')+'attempt='+sheetAttempt:href;
+      function finish(ok){
+        clearTimeout(timer);link.onload=link.onerror=null;
+        sheetReady=ok;
+        if(!ok)link.remove();
+        resolve(ok);
+      }
+      const timer=setTimeout(()=>{sheetAttempt++;finish(false);},15000);
+      link.onload=()=>finish(true);
+      link.onerror=()=>finish(false);
+      anchor.before(link);
+    }).finally(()=>{sheetRequest=null;});
+    return sheetRequest;
+  }
+  function showPanelWhenReady(host,content){
+    const anchor=document.getElementById?.('companionPanelsAnchor');
+    if(sheetReady||!anchor?.dataset?.href){content.focus();return;}
+    host.classList.add('companion-pending');
+    content.inert=true;
+    const prompt=make('div','companion-pending-box'),message=make('span');
+    prompt.setAttribute('role','dialog');prompt.setAttribute('aria-modal','true');
+    prompt.setAttribute('aria-label',content.getAttribute('aria-label'));
+    message.setAttribute('role','status');
+    const retry=button('companion-retry','重试',start),cancel=button('companion-dismiss','关闭',close);
+    retry.textContent='重试';cancel.textContent='关闭';
+    prompt.append(message,retry,cancel);host.append(prompt);
+    function start(){
+      retry.hidden=true;message.textContent='正在准备面板…';cancel.focus();
+      loadPanelStyle(anchor).then(ok=>{
+        if(layer!==host||!host.isConnected)return;
+        const focus=prompt.contains(document.activeElement);
+        if(!ok){
+          retry.hidden=false;message.textContent='面板加载失败，请重试。';
+          if(focus)retry.focus();
+          return;
+        }
+        prompt.remove();host.classList.remove('companion-pending');
+        content.inert=false;
+        if(focus)content.focus();
+      });
+    }
+    start();
+  }
   function statusText(){const status=make('div','companion-status',errorText);status.setAttribute('role',errorText?'alert':'status');status.setAttribute('aria-live','polite');return status;}
   function close(){
     courseVisit=null;podiumVisit=null;
@@ -170,6 +223,12 @@
     layer.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(decision){decision=null;refresh();}else close();return;}
       if(event.key==='Tab'){
+        if(panel.inert){
+          event.preventDefault();event.stopPropagation();
+          const actions=layer.querySelectorAll('.companion-pending-box button:not([hidden])');
+          const target=actions.length===2&&document.activeElement===actions[0]?actions[1]:actions[0];
+          target?.focus();return;
+        }
         const controls=[...panel.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter(el=>!el.hidden);
         if(!controls.length){event.preventDefault();panel.focus();return;}
         const first=controls[0],last=controls[controls.length-1];
@@ -177,7 +236,7 @@
         else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===panel)){event.preventDefault();first.focus();}
       }event.stopPropagation();
     });
-    panel.focus();return panel;
+    showPanelWhenReady(layer,panel);return panel;
   }
   function accept(value){if(!value?.account||value.account!==profile.account)return;if(Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return;profile=value;settings.applyProfile?.(value);}
   function fail(error){errorText=error?.message||'连接服务器失败，请重试';if(layer){let status=layer.querySelector('.companion-status');if(status){status.textContent=errorText;status.setAttribute('role','alert');}}settings.onError?.(error);}

@@ -193,3 +193,39 @@ main:has(.rank-tab) #title[data-trim]:not([data-trim=""]){font-size:23px;letter-
 .booth .post-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 15px}
 .booth .post-grid button{font-size:15px;padding:4px 12px}
 .briefing small{font-size:14px;color:#67391a}
+
+/* 公民系列沿用本机荣誉墙、商城头盔和现有奖章边框。 */
+#list.citizen-index{grid-template-rows:42px minmax(0,1fr);padding-block:7px}
+.citizen-path{grid-column:1/-1;display:flex;align-items:center;gap:15px;color:#fffde2;padding-inline:3px;font-size:16px;text-shadow:0 1px #793510}
+.citizen-path button{padding:6px 18px;min-width:136px;min-height:38px;touch-action:manipulation}
+.citizen-path strong{padding-inline:4px}
+.citizen-path span{margin-left:auto;color:#fff1bb;font-size:15px}
+.series-switch::after{content:"";display:inline-block;margin-left:14px;border:6px solid transparent;border-right:0;border-left:8px solid #813b12}
+.series-switch[aria-expanded=true]::after{transform:rotate(90deg)}
+#list.citizen-index .medal{grid-template-rows:26px minmax(0,1fr) 28px 50px 44px}
+#list.citizen-index .medal img{min-height:0;max-height:100%;max-width:110px;object-fit:contain}
+#list.citizen-index .medal h2{font-size:16px}
+#list.citizen-index .medal p{font-size:13px;line-height:1.23}
+#list img[data-cap]{background:url(mini-rim.svg) center/contain no-repeat;object-fit:contain}
+#list .showcase img[data-cap]{padding:10px 13px 17px}
+#list .showcase:has(>div:nth-child(9)) img[data-cap]{padding:7px 10px 13px}
+#list.cap-shelf{grid-template-columns:294px minmax(0,1fr);gap:12px;padding:12px;grid-template-rows:minmax(0,1fr)}
+.cap-shelf>section{border-radius:15px;border:2px solid #783610;box-shadow:0 2px 2px #602714,inset 0 0 0 4px #ffe7a6}
+.cap-plate{display:grid;justify-items:center;align-items:center;grid-template-rows:31px minmax(0,1fr) 35px 43px;padding:12px 12px 15px;
+ background:radial-gradient(ellipse at 50% 43%,#fffdec,#ffcf7e 78%)}
+.cap-plate>strong{padding:2px 24px;font-size:16px;border-radius:20px;color:white;background:#80604c}
+.cap-plate[data-lit=true]>strong{background:#368147}
+.cap-icon{padding:0;outline-offset:0;background:transparent;border:0;box-shadow:none;height:100%;aspect-ratio:1;min-height:0}
+.cap-icon img{display:block;width:100%;height:100%;padding:17% 22% 29%;filter:drop-shadow(0 3px 2px #783c2866)}
+.cap-plate[data-lit=false] .cap-icon img{filter:grayscale(.94) contrast(.8)}
+#list.cap-shelf .cap-plate h2{font-size:22px}
+.cap-how{padding:6px 19px;font-size:15px;min-width:160px}
+.cap-guide{padding:16px 30px 19px;display:grid;align-items:center;grid-template-rows:35px 40px repeat(3,minmax(0,1fr)) 58px;background:linear-gradient(#fffbe6,#ffedbd)}
+#list.cap-shelf .cap-guide h2{font-size:25px;letter-spacing:2px}
+.cap-guide p{font-weight:bold;font-size:17px;color:#7d471c}
+.cap-step{display:flex;align-items:center;gap:14px;border-top:1px dashed #d3a55d;height:100%;font-weight:bold;font-size:17px}
+.cap-step b{text-align:center;background:#b46722;color:white;width:29px;line-height:29px;border-radius:50%}
+.cap-step[data-done=true]{color:#31652b}
+.cap-step[data-done=true] b{background:#488138}
+.cap-actions{display:flex;gap:18px;align-self:end}
+.cap-actions button{font-size:17px;min-width:165px;touch-action:manipulation}

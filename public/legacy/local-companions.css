@@ -781,7 +781,7 @@
 /* The opt-in lives on the host's personal training card. Visitors see
    only the short-lived challenge flag on an existing public plinth. */
 .companion-growth .companion-panel .growth-practice{left:100px;top:335px;width:168px;height:36px;background:linear-gradient(#e5ff98,#84c937);border-color:#63821a;color:#364b08;font-size:17px;line-height:23px}
-.box-scene-companions .scene-practice-flag{position:absolute;top:-19px;left:18px;width:84px;color:#542700;background:linear-gradient(#fffa8d,#ffb139);border:2px solid #ae5516;border-radius:16px;box-shadow:0 2px 3px #65441366;font:bold 15px/24px "Microsoft YaHei",sans-serif;text-align:center;pointer-events:none}
+
 .companion-friendship .practice-guide{box-sizing:border-box;padding:26px 21px;background:radial-gradient(ellipse at top,#9662be,#433476);font-size:17px}
 .practice-guide b{display:block;color:#fff3be;letter-spacing:2px}
 .practice-guide strong{display:block;font-size:29px;line-height:50px;margin:13px 0 0;color:#fff180;text-shadow:0 2px #583977}

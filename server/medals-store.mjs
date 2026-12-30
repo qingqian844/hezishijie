@@ -6,6 +6,7 @@ import {ApiError} from './auth.mjs';
 import {kuntaMedals,trialProgress,weaponProgress,maskProgress,friendChallengeCount,challengeBase,challengeSize} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
 import {readChefBook,chefMedals} from './chef-book.mjs';
+import {spaceMedal,hasHelmet,wearsHelmet} from './cap-medal.mjs';
 import {createMinigameProgress,minigameMedals} from './minigame-medals.mjs';
 
 // Only medals with a corresponding playable event have an unlock rule.
@@ -33,7 +34,8 @@ const catalog=[
   {id:'career-racer',name:'车库新星勋章',rule:'小赛车手 · 完成「车库报到」的五道实习题。',source:'career',course:'racer-garage'},
   ...kuntaMedals,
   ...chefMedals,
-  ...minigameMedals
+  ...minigameMedals,
+  spaceMedal
 ];
 const fail=(code,message,status=409)=>{throw new ApiError(status,'MEDAL_'+code,message);};
 const seal=(...values)=>createHash('sha256').update(JSON.stringify(values)).digest('hex').slice(0,32);
@@ -136,8 +138,11 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
   // All local stations share one collection. Count exactly what a public
   // card would show. No timestamps, worn state or pending awards enter ties.
   const collections=db.prepare(`SELECT account,json_extract(profile,'$.name') AS name,
-    json_extract(profile,'$.inventory.medals') AS medals FROM users u
-    WHERE json_type(profile,'$.inventory.medals')='array'
+    CASE WHEN json_type(profile,'$.inventory.medals')='array'
+      THEN json_extract(profile,'$.inventory.medals') END AS medals,
+    COALESCE(json_extract(profile,'$.outfit.hat'),json_extract(profile,'$.hat')) IN ('space','10007',10007) AS helmet
+    FROM users u
+    WHERE (json_type(profile,'$.inventory.medals')='array' OR helmet)
       AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.actor=? AND b.target=u.account)
       AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE b.target=? AND b.actor=u.account)
     ORDER BY u.account`);
@@ -146,7 +151,11 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     // Keep at most ten names per score, even in a tie across the cutoff.
     const buckets=new Map(),rows=[];
     for(const r of collections.iterate(account,account)){
-      const count=publicMedals({inventory:{medals:JSON.parse(r.medals)}}).length;
+      const stored={inventory:{medals:r.medals?JSON.parse(r.medals):[]}};
+      // Only old equipped saves without a committed medal need the same
+      // read-only ownership check as a player card. Never rank an outfit alone.
+      const visible=r.helmet&&!owns(stored,spaceMedal.id)?requireProfile(r.account):stored;
+      const count=publicMedals(visible).length;
       if(!count)continue;
       if(!buckets.has(count))buckets.set(count,{size:0,entries:[]});
       const group=buckets.get(count);
@@ -182,6 +191,10 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const games=minigameProgress(account);
     const friendCount=friendChallengeCount(db,account);
     const rows=catalog.map(({id,name,rule,source,course,skill,game,required:goal})=>{
+      if(source==='cap'){
+        const owned=owns(p,id);
+        return {...spaceMedal,hasHat:hasHelmet(p),wearing:wearsHelmet(p),owned,eligible:owned};
+      }
       if(source==='challenge')return {id,name,rule,source,required:goal,count:Math.min(friendCount,challengeBase(goal)+challengeSize),owned:owns(p,id),eligible:friendCount>=goal};
       if(source==='minigame')return {id,name,rule,source,game,owned:owns(p,id),eligible:games.has(game),best:games.get(game)??null};
       if(source==='chefBook')return {id,name,rule,source,skill,owned:owns(p,id),eligible:completed.includes(skill)};
@@ -199,7 +212,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
     // Keep legacy tickets unchanged until a new category has progress.
-    const signed=rows.filter(m=>(m.source!=='challenge'||friendCount>challengeBase(m.required))&&(m.source!=='chefBook'||completed.length)&&(m.source!=='minigame'||games.size));
+    const signed=rows.filter(m=>(m.source!=='cap'||m.owned)&&(m.source!=='challenge'||friendCount>challengeBase(m.required))&&(m.source!=='chefBook'||completed.length)&&(m.source!=='minigame'||games.size));
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,signed.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp},look,...(hasFlag(p)?{trafficPay:pay.summary(p,time)}:{})};
   }

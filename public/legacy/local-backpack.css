@@ -181,6 +181,7 @@
 [data-medal="mini-mailhelper"]{--medal-icon:url("map/npc/emeimei.png") 50% 40%/53% auto no-repeat,url("canvas/medals/mini-rim.svg")}
 [data-medal="mini-zuma"]{--medal-icon:url("canvas/medals/mini-orbs.svg") 50% 40%/52% auto no-repeat,url("canvas/medals/mini-rim.svg")}
 [data-medal="mini-antguard"]{--medal-icon:url("canvas/antguard/images/hero_full.png") 50% 40%/51% auto no-repeat,url("canvas/medals/mini-rim.svg")}
+[data-medal="cap-space"]{--medal-icon:url("canvas/mall/assets/wear/space.png") 50% 39%/40% auto no-repeat,url("canvas/medals/mini-rim.svg")}
 [data-medal="mini-supperzzle"]{--medal-icon:url("canvas/supperzzle/img/uni/0.png") 50% 40%/52% auto no-repeat,url("canvas/medals/mini-rim.svg")}
 
 /* The same car is visible in the passport, even outside the garage scene. */
