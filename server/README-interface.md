@@ -2712,3 +2712,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `POST /api/iron-palm/action`。`summitView` 查看当前轮，`summitStart` 核对转盘，`summitStep` 逐段提交 `runId`、`zone`、`phase`、`frames` 和 `moves`，按同一套落点规则复核。
 - `summitQuit` 需明确确认。`summitCheck` 只按本人 `requestId` 读原单与当前进度，不再增加贡献。每日贡献按账号汇总。落回同一只黄兔时，高跳与自救可同时计数。验单分别比对两项与总跳数，连续回弹也能继续、查单和重开。
+
+### 四人木筏轮流进攻与两种特殊投掷（第 789 批）
+
+- 沿用 `GET /api/raft-duel` 及 `POST /api/raft-duel/action`。新场各动作带 `mode: 'turns'`，没有该字段的旧房和原单继续按同时投掷处理。
+- 守方不能操作攻方，也看不到出手前的角度和物品。服务端复核双方阵营、海滩席位与投手背包，结算后公开本次投掷。

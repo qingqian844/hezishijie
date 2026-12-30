@@ -106,4 +106,34 @@ dialog p{font-weight:500;font-size:17px;margin-top:6px}
 #ask{width:490px;text-align:center;padding:28px}
 #ask p{font-size:19px;margin:17px 0}
 #ask button{margin:6px}
+#modes{grid-row:3;grid-column:1/-1;display:flex;gap:12px;justify-content:stretch}
+#modes button{flex:1;min-height:48px;white-space:nowrap}
+#modes #turns{min-width:221px;font-size:20px}
+.pass.kit #check{grid-area:1/2/2/3;text-align:right;font-size:17px}
+.pass.kit #next{grid-area:2/1/3/3;max-width:none}
+#resign{color:#6e211a;border-color:#8a4023;background:linear-gradient(#fff0da,#ffcfad);box-shadow:0 3px #6d3923}
+#watching{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border:2px solid #357b82;
+ border-radius:18px;background:linear-gradient(#f9fffa,#b6e8e7);box-shadow:inset 0 0 0 4px #e2ffff,0 2px #42727b}
+#watching .ticket{background:#dbf7fa;border-color:#3a7c84}
+#watching .ticket strong{color:#165d79;font-size:29px;letter-spacing:1px}
+#watching .ticket span,#watching .ticket p{color:#165562;font-size:17px}
+.watchCenter{flex:1;color:#124c5e;text-align:center}
+.watchCenter h2{font-size:24px}
+.watchCenter p{font-size:17px;margin:5px auto}
+#guardGear{display:flex;justify-content:center;gap:9px;margin-top:10px}
+#guardGear span{display:flex;align-items:center;gap:3px;background:#fffeee;border:2px solid #469092;border-radius:17px;
+ color:#674123;padding:4px 9px;font-size:16px}
+#guardGear img{height:29px;width:29px}
+#foldAsk{width:510px;text-align:center;padding:25px}
+#foldAsk h2{color:#882f1b}
+#foldAsk p{font-size:19px;margin:15px auto}
+#foldAsk button{margin:7px}
+#rules{padding-top:15px;padding-bottom:14px}
+#rules h3{margin:7px 0 0}
+#rules p{margin:4px 0;font-size:17px;line-height:1.4}
+#rooms button b{white-space:nowrap}
+.team.attacking .bar{outline:3px solid #ffdf69;outline-offset:1px}
+.team.attacking .seats>div{border-top-color:#ffd74e}
+#munitions button{width:157px}
+#munitions button span{font-size:16px;line-height:1.17;white-space:pre-line}
 @media (prefers-reduced-motion:reduce){button{transform:none!important}}

@@ -1,4 +1,5 @@
-import {ITEMS,range,gap,lands,role} from './course.mjs';
+import {ITEMS,range,gap,lands} from './course.mjs';
+import {jobAt} from './turns.mjs?v=video-789';
 
 const hull=['#007d8d','#c64b39'],linen=['#41e6d4','#ff9d62'],ink='#623725';
 const at=(side,step)=>side?823-step*78:121+step*78;
@@ -132,12 +133,14 @@ export function seaPainter(canvas){
     }
     for(const s of [0,1]){
       const crew=r?[!!r.crew[s*2],!!r.crew[s*2+1]]:[true,true];
-      const impact=flight&&r.last.shots[1-s].hit&&bounce>.7?Math.sin((bounce-.7)/.3*Math.PI):0;
-      boat(s,at(s,display[s]),tick,crew,!!r?.ice[s],!!r?.large[s],!!preview&&s===side,impact,r&&s===side?role(r.seat,r.round||1):null);
+      const impact=flight&&r.last.shots[1-s]?.hit&&bounce>.7?Math.sin((bounce-.7)/.3*Math.PI):0;
+      boat(s,at(s,display[s]),tick,crew,!!r?.ice[s],!!r?.large[s],!!preview&&s===side,impact,r&&s===side?jobAt(r,r.seat):null);
     }
     if(flight){
       const frac=Math.min(1,bounce/.74);
-      if(frac<1)r.last.shots.forEach(({angle,item},s)=>{
+      if(frac<1)r.last.shots.forEach((shot,s)=>{
+        if(!shot)return;
+        const {angle,item}=shot;
         const path=trajectory(s,r.last.boats[s],angle);
         ordnance(path(frac),item,(s?-1:1)*frac*Math.PI*2);
       });

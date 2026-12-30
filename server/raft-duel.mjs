@@ -1,24 +1,28 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {count} from './island-inventory.mjs';
-import {ANGLES,CAMPS,ITEMS,RACE,role,canRow,resolveVolley,exitStage} from '../public/legacy/canvas/rafts/course.mjs';
+import {ANGLES,CAMPS,ITEMS,RACE,canRow,resolveVolley,exitStage} from '../public/legacy/canvas/rafts/course.mjs';
+import {turns,acting,jobAt,canLaunch,resolveTurn} from '../public/legacy/canvas/rafts/turns.mjs';
 
 const reject=(key,message,status=409)=>{throw new ApiError(status,'RAFT_DUEL_'+key,message);};
 const invalid=()=>reject('FORM','请按四人木筏的选项操作。',400);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(v);
 const common=['action','owner','station','requestId'];
 const fields=new Map([
+  ['resign',['roomId','round']],
   ['create',['camp']],['join',['camp','roomId']],['ready',['roomId','lineup']],
   ['row',['roomId','round','step']],['aim',['roomId','round','angle','item']],['leave',['roomId','stage']]
 ]);
 function validate(body){
   if(!body||Array.isArray(body)||typeof body!=='object'||!fields.has(body.action))invalid();
   const keys=common.concat(fields.get(body.action));
+  if(turns(body))keys.push('mode');
+  else if(body.action==='resign')invalid();
   if(keys.length!==Object.keys(body).length||keys.some(k=>!Object.hasOwn(body,k))||
      !uuid(body.requestId)||typeof body.owner!=='string'||!Number.isSafeInteger(body.station)||body.station<1||
      'roomId' in body&&!uuid(body.roomId)||'stage'in body&&!['board','active','result'].includes(body.stage)||'camp' in body&&!CAMPS.includes(body.camp)||
      'lineup' in body&&(!Number.isSafeInteger(body.lineup)||body.lineup<1)||
-     'round' in body&&(!Number.isInteger(body.round)||body.round<1||body.round>RACE.rounds)||
+     'round' in body&&(!Number.isSafeInteger(body.round)||body.round<1||!turns(body)&&body.round>RACE.rounds)||
      'step' in body&&![-1,0,1].includes(body.step)||
      'angle' in body&&(!ANGLES.includes(body.angle)||!ITEMS.includes(body.item)))invalid();
   return JSON.stringify(keys.map(k=>body[k]));
@@ -138,7 +142,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
   }
   function launch(r,t){
     if(!eligible(r))return finish(r,t,'kit');
-    const volley=resolveVolley(r);
+    const volley=turns(r)?resolveTurn(r):resolveVolley(r);
     r.last={...volley,at:t};r.hp=volley.after;r.ice=volley.ice;r.large=volley.big;
     if(volley.reason)finish(r,t,volley.reason,volley.winner);
     else begin(r,t);
@@ -179,7 +183,8 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     for(const row of pending.iterate(p.server,t)){
       const r=JSON.parse(row.state);
       if(full(r)||!fresh(r,t)||incompatible(r,p.account)||!r.crew.some(m=>connected(r,m,t)))continue;
-      rooms.push({id:r.id,code:r.code,names:r.crew.map(m=>m?.name??null),due:r.due});
+      rooms.push({id:r.id,code:r.code,names:r.crew.map(m=>m?.name??null),due:r.due,
+        ...(turns(r)?{mode:r.mode,first:r.first}:{})});
       if(rooms.length>=50)break;
     }
     return rooms;
@@ -192,7 +197,8 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     // launch. The public boat positions are shared as the paddlers move.
     const orders=r.orders.map((o,i)=>!o||(i>>1)!==(seat>>1)?null:o);
     const {id,code,phase,lineup,round,due,paused,hp,boats,ice,large,last,reason,winner}=r;
-    return {id,code,phase,lineup,round,due,paused,hp,boats,ice,large,last,reason,winner,seat,crew,orders};
+    return {id,code,phase,lineup,round,due,paused,hp,boats,ice,large,last,reason,winner,seat,crew,orders,
+      ...(turns(r)?{mode:r.mode,first:r.first}:{}),...(reason==='resign'?{resigned:r.resigned}:{})};
   }
   function packet(p,t,r){
     const {account,server,scene}=p;
@@ -213,6 +219,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     let r;
     if(b.action==='create'){
       r=newRoom(p.server,code(),t);
+      if(turns(b)){r.mode='turns';r.first=CAMPS.indexOf(b.camp);}
       ensure(create.run(r.id,r.code,r.server,r.phase,r.due,JSON.stringify(r)));
     }else{
       const row=byId.get(b.roomId);
@@ -221,6 +228,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
          incompatible(r,p.account)||!r.crew.some(m=>connected(r,m,t)))
         reject('ROOM','这条筏已开走或不在本站，请刷新码头。');
     }
+    if(turns(r)!==turns(b))reject('MODE','请按码头标明的玩法重新选房。');
     const i=freeSeat(r,b.camp);
     if(i<0)reject('FULL','本阵营的两个席位已满。');
     r.crew[i]={account:p.account,name:p.name,ready:false,seen:t};
@@ -246,6 +254,7 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
       return board(p,b,t);
     }
     if(!r||b.roomId!==r.id)reject('ROOM','这条筏已经不在原处。');
+    if(turns(r)!==turns(b))reject('MODE','本房玩法不同，请重新打开木筏。');
     if(b.action==='leave'){
       if(b.stage!==exitStage(r.phase))reject('STAGE','木筏状态变了，请重新确认是否离开。');
       leave(r,account,t);return null;
@@ -254,6 +263,12 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     checkKit(p,b);
     const seat=r.crew.findIndex(m=>m?.account===account),side=seat>>1;
     if(CAMPS[side]!==camp(account))reject('CAMP','阵营有变，请退出后重新入场。');
+    if(b.action==='resign'){
+      if(!turns(r)||r.phase!=='orders'||b.round!==r.round)
+        reject('TURN','已经倒数或换手，请重新查看本场。');
+      r.resigned=seat;
+      finish(r,t,'resign',1-side);save(r);return r;
+    }
     if(b.action==='ready'){
       if(r.phase!=='board'||b.lineup!==r.lineup||!full(r)||r.crew[seat].ready)
         reject('LINEUP','请等两队各到两人，再按当前名单准备。');
@@ -266,12 +281,13 @@ export function createRaftDuel({db,now,transaction,requireProfile,getLiveActor,b
     }else{
       if(r.phase!=='orders'||b.round!==r.round||r.orders[seat])
         reject('TURN','这一手已经锁好或已换回合。');
-      if(role(seat,r.round)!==b.action)reject('ROLE','这一回合请按你的分工操作。');
+      if(!acting(r,seat))reject('WAIT','现在由对方进攻，下次轮到本队。');
+      if(jobAt(r,seat)!==b.action)reject('ROLE','这一回合请按你的分工操作。');
       if(b.action==='row'){
         if(!canRow(r.boats[side],b.step,r.ice[side]))reject('WATER','这一步划不动，请按当前船位选择。');
         r.orders[seat]={step:b.step};r.boats[side]+=b.step;
       }else r.orders[seat]={angle:b.angle,item:b.item};
-      if(r.orders.every(Boolean)){
+      if(canLaunch(r)){
         r.phase='countdown';markMissing(r,t);
         r.paused=r.crew.some(m=>m.awaiting);
         r.due=t+(r.paused?RACE.grace:RACE.countdown);

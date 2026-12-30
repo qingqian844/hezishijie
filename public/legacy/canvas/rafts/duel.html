@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <title>你来划我来砸 · 四人木筏</title>
-  <link rel="stylesheet" href="duel.css?v=video-783">
+  <link rel="stylesheet" href="duel.css?v=video-789">
   <script defer src="../../local-api.js"></script>
-  <script type="module" src="duel.mjs?v=video-783"></script>
+  <script type="module" src="duel.mjs?v=video-789"></script>
 </head>
 <body>
 <main id="harbor">
   <header>
     <img src="../../UI/item/12098.svg" alt="">
     <h1>你来划<span>我来砸</span></h1>
-    <strong>四人木筏</strong><b id="place">恐龙岛海滩</b>
+    <strong id="matchType">四人木筏</strong><b id="place">恐龙岛海滩</b>
     <button id="how" class="foam">玩法</button>
     <button id="return" class="amber">回双人码头</button>
+    <button id="resign" class="foam" hidden>认输</button>
     <button id="leave" class="amber" hidden>退出本场</button>
   </header>
   <section class="bay" aria-label="海上赛场">
@@ -31,7 +32,10 @@
         <h2>我的船票</h2>
         <p id="check"></p>
         <p id="next"></p>
-        <button id="create" class="amber">开一间房</button>
+        <div id="modes" hidden>
+          <button id="turns" class="amber">轮流进攻 · 开房</button>
+          <button id="create" class="foam">同时投掷</button>
+        </div>
         <button id="tide" class="amber" hidden>去赶海</button>
         <button id="camp" class="amber" hidden>看入队路线</button>
       </article>
@@ -43,6 +47,19 @@
         <h2 id="aboard"></h2><p id="invite"></p><p id="roleHint"></p>
       </div>
       <button id="ready" class="amber">我准备好了</button>
+    </div>
+    <div id="watching" hidden>
+      <div class="position">
+        <small id="ourCamp"></small><h2>我来守</h2><p id="ourJob"></p>
+      </div>
+      <div class="watchCenter">
+        <h2 id="nextThrow"></h2>
+        <p id="watchPlan"></p>
+        <div id="guardGear" aria-label="我的投掷物"></div>
+      </div>
+      <div class="ticket">
+        <span id="watchTeam"></span><strong id="watchReady"></strong><p id="watchHint"></p>
+      </div>
     </div>
     <div id="controls" hidden>
       <div class="position">
@@ -82,13 +99,19 @@
   <dialog id="rules" aria-labelledby="ruleTitle">
     <h2 id="ruleTitle">四人木筏怎么玩</h2>
     <h3>2011 年攻略里的玩法</h3>
-    <p>海滩左行到巨石阵，在中央圆盘加入阵营。回海滩点海星赶海，每人带一只螃蟹。两位恐龙队员和两位土著队员在同站开打。</p>
-    <p>两队轮流进攻。一人按黄箭头划船，一人瞄准，按红箭头变绿就准备好了。看云上倒数，下一回合和搭档换手。</p>
+    <p>到巨石阵点圆盘选阵营，回海滩赶海找螃蟹。恐龙和土著各两人，每人至少带一只。冰西瓜能冻住对方，发酵粉能让对方膨胀。</p>
+    <p>两队轮流进攻。一人按黄箭头划船，一人选投掷物和角度。红箭头变绿就准备好了，云上倒数归零后出手。轮到本队再攻时，两人换手。</p>
     <h3>本机实战规则</h3>
-    <p>本场改为两队同时操作。划手选一步或停船，投手选射程。四人都锁定后倒数 4 秒，同时出手。螃蟹打 2 点，冰西瓜打 1 点并冻住对方一轮，发酵粉打 1 点并让对方下轮左右多一格也会中。</p>
-    <p>每队 4 点耐久，先归零的一方输。最多 6 回合，比较剩余耐久，同分或同时归零算平局。只查背包，不消耗道具，不发奖。</p>
-    <p>组队限 5 分钟，每回合等候 150 秒。关窗可在 90 秒内回来。开战后退出、离开海滩或掉线太久都不判胜负。</p>
+    <p>轮流进攻由开房一方先手，攻方两人锁定后倒数 4 秒。每队 4 点耐久，先耗尽的一方输。螃蟹打 2 点，另两种各打 1 点。冻住的船下次只能停船。膨胀持续到下次被投，左右多一格也算命中。</p>
+    <p>旧版同时投掷要四人锁定，两队齐发。最多 6 轮，比剩余耐久，可打平。两种玩法都只查持有，不扣道具，不发战利品。</p>
+    <p>组队限 5 分钟，每手等候 150 秒，失联可在 90 秒内回来。轮流场确认认输判对手胜。退出本场、离开海滩或失联超时不判胜负。</p>
     <button id="understood" class="amber">知道了</button>
+  </dialog>
+  <dialog id="foldAsk" aria-labelledby="foldTitle">
+    <h2 id="foldTitle">确定要替全队认输吗？</h2>
+    <p id="foldText"></p>
+    <button id="playOn" class="foam">继续比赛</button>
+    <button id="fold" class="amber">确认认输</button>
   </dialog>
   <dialog id="ask" aria-labelledby="askTitle">
     <h2 id="askTitle">要退出木筏吗？</h2>
