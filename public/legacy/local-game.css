@@ -450,6 +450,17 @@ body:has(#game2 iframe[src^="canvas/creative-cup.html"]) #mapContainer .social-o
 #mapContainer>#sharingBoard{background-image:url('canvas/medals/50004.svg');background-size:72px auto;z-index:143}
 #mapContainer>#homeTree{background-image:url('canvas/home-tree/tree.svg');background-size:auto 139px;z-index:143}
 
+#mapContainer>#duelBlocks{
+  z-index:172;align-items:center;gap:6px;padding:0 2px 2px 0;transform:rotate(-6deg);
+  color:#fff9ba;font-size:19px;text-shadow:0 2px 0 #5b2913;
+  border:3px solid #603217;border-radius:16px;
+  background:linear-gradient(#54d8ce 0%,#219599 49%,#0c6f76 51%,#1b9490);
+  box-shadow:inset 0 0 0 3px #ffe580,0 3px 0 #9d5e2a,0 5px 6px #3e261455
+}
+#mapContainer>#duelBlocks::before{
+  content:'';margin:0 20px 11px 0;width:9px;height:9px;border-radius:2px;background:#fff9b0;
+  box-shadow:0 11px #ffba23,10px 11px #ffba23,20px 11px #ffba23,20px 1px #ff8273
+}
 #mapContainer>#tigerCat{background-image:url('canvas/tiger-cat/racer.svg');background-size:94px auto;z-index:170}
 
 #mapContainer>#kungFuPost{align-items:flex-start;padding-top:9px;color:#fff6a3;z-index:143}

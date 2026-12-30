@@ -547,6 +547,11 @@
         "id": "tigerCat",
         "type": 0,
         "label": "虎猫赛跑"
+      },
+      {
+        "id": "duelBlocks",
+        "type": 3,
+        "label": "对战俄罗斯"
       }
     ],
     "doors": [

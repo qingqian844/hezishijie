@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>对战俄罗斯 · 游戏大棚</title>
+  <link rel="stylesheet" href="duel.css?v=video-757">
+  <script defer src="../../local-api.js"></script>
+  <script defer src="../tetris/engine.js"></script>
+  <script type="module" src="duel.mjs?v=video-757"></script>
+</head>
+<body>
+<main>
+  <header>
+    <span id="station">游戏大棚</span>
+    <h1>对战俄罗斯</h1>
+    <button id="rules">玩法</button>
+  </header>
+  <section id="lobby" hidden>
+    <div class="host ticket">
+      <div class="blocks" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2>两个人，同一套方块</h2>
+      <p>60 秒比消行，先堆到顶就输！</p>
+      <button id="create" class="gold">我来开桌</button>
+      <div id="ledger" class="ledger"></div>
+      <button id="recent" hidden>回看上一局</button>
+    </div>
+    <div class="tables ticket">
+      <div class="line"><h2>同站等候桌</h2><button id="refresh">刷新</button></div>
+      <div id="waiting"></div>
+      <p>也可以请朋友来本站游戏大棚加入。</p>
+    </div>
+  </section>
+  <section id="match" hidden>
+    <div class="side" id="me">
+      <h2><span>我</span><b></b></h2>
+      <canvas width="210" height="420" aria-label="我的方块"></canvas>
+      <div><small>下块</small><canvas width="64" height="34"></canvas><strong></strong></div>
+    </div>
+    <div class="console">
+      <div id="meter">
+        <b id="myLines"></b><div><small id="status"></small><strong id="time"></strong></div><b id="theirLines"></b>
+      </div>
+      <section id="chair" hidden>
+        <h2>等朋友来加入</h2>
+        <p>告诉朋友你的昵称，请对方在同一站点打开「对战俄罗斯」，选你的桌子加入。</p>
+        <button id="cancel">撤桌</button>
+      </section>
+      <section id="gamepad" hidden>
+        <p id="help"></p>
+        <div class="buttons">
+          <button data-key="back" aria-label="逆转"><b>↶</b>逆转 Z</button>
+          <button data-key="rotate" aria-label="顺转"><b>↷</b>顺转 ↑</button>
+          <button data-key="down" aria-label="下移"><b>↓</b>下移</button>
+          <button data-key="left" aria-label="左移"><b>←</b>左移</button>
+          <button data-key="drop" class="gold" aria-label="落底"><b>⤓</b>落底 空格</button>
+          <button data-key="right" aria-label="右移"><b>→</b>右移</button>
+        </div>
+        <button id="leave">离桌</button>
+      </section>
+      <section id="summary" class="ticket" hidden>
+        <h2 id="outcome"></h2><p id="reason"></p>
+        <div id="total" class="ledger"></div>
+        <button id="again" class="gold">回到选桌</button>
+      </section>
+      <section id="away" class="ticket" hidden>
+        <p id="where"></p>
+        <button id="abandon">放弃原桌</button>
+      </section>
+    </div>
+    <div class="side" id="peer">
+      <h2><span>友</span><b></b></h2>
+      <canvas width="210" height="420" aria-label="对手的方块"></canvas>
+      <div><small>下块</small><canvas width="64" height="34"></canvas><strong></strong></div>
+    </div>
+  </section>
+  <footer><span id="notice" role="status">正在找同站的桌子…</span><button id="retry" hidden>重连</button></footer>
+</main>
+<dialog id="guide" aria-labelledby="how">
+  <h2 id="how">同桌比消行</h2>
+  <p>同站的两人各玩一边，左边总是自己。方块顺序相同，摆满一行就消掉。准备三秒后开赛。</p>
+  <p>双方各实际操作至少三块才判胜负。先堆到顶就输。60 秒到，消行多的赢，同数平局。</p>
+  <p>关窗后计时继续，15 秒内可回原桌。离桌、换站或断线超时，不计胜负。</p>
+  <p>这里按本机规则比赛，不发盒币。想玩单人计分，请点游戏大棚左边的原机。</p>
+  <button class="gold">知道了</button>
+</dialog>
+<dialog id="confirm" aria-labelledby="question">
+  <h2 id="question">要离开这桌吗？</h2>
+  <p>离桌会立即结束本局，双方都不计胜负。</p>
+  <div class="line"><button id="exit">确定离桌</button><button id="stay" class="gold">继续留桌</button></div>
+</dialog>
+</body>
+</html>

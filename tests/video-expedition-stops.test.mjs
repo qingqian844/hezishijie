@@ -826,6 +826,18 @@ test('家园树和爱分享榜在各自场景生效，旧按钮不能越图操�
  get('sharingBoard').click();assert.match(h.calls.at(-1)[1],/^canvas\/home-tree\/index\.html/);
 });
 
+test('游戏大棚 · 对战俄罗斯独立招牌可点可按，离开后不再进桌',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('gamehall');const spot=get('duelBlocks');
+ assert.equal(spot.tabIndex,0);assert.equal(spot.textContent,'对战俄罗斯');
+ for(const id of ['tetris','tetris2','clawMachine','tigerCat','gamehallO'])assert.ok(get(id).isConnected);
+ const n=h.calls.length;
+ spot.emit('keydown',{key:'Enter',repeat:true});assert.equal(h.calls.length,n);
+ spot.click();spot.emit('keydown',{key:'Enter'});spot.emit('keydown',{key:' '});
+ assert.equal(h.calls.length,n+3);
+ for(const row of h.calls.slice(n))assert.equal(row[1],'canvas/duel-blocks/index.html?v=video-757');
+ load('2');spot.click();spot.emit('keydown',{key:'Enter'});assert.equal(h.calls.length,n+3);
+});
+
 test('游戏大棚 · 虎猫赛跑入口与机器分开，离开大棚不再开局',()=>{
  const h=traceHotspots(),{load,get}=world({handler:h.run});load('gamehall');const spot=get('tigerCat');
  assert.equal(spot.tabIndex,0);spot.click();assert.match(h.calls.at(-1)[1],/^canvas\/tiger-cat\/index\.html/);

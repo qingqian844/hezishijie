@@ -2551,3 +2551,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/box-record` 将 `openThrough` 扩到 3，由 `record.progress.sweep` 保存合格次数。
 - 沿用 `POST /api/yard/action` 的 `start` 和 `sweep`。持票的本人完成清扫后，在同一事务中写入院子和任务。核对进度只读挑战簿。
+
+### 游戏大棚双人对战（第 757 批）
+
+- `GET /api/duel-blocks` 返回本人的可用桌、当前桌和最近战绩。`POST /api/duel-blocks/action` 处理 `create`、`join`、`sync`、`key`、`leave` 和 `check`。
+- 服务端按时间推进双方棋盘，按本人 `seq` 依次处理操作，原单重放不重复落块。等待名单按同站和屏蔽关系过滤。
