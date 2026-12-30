@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="162" viewBox="0 0 152 162" stroke="#76402a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <title>本机试战 · 扬爪提示</title>
+ <path d="M83 10L90 37L118 18L116 43L144 45L126 68L140 90L112 94L91 123L70 103L48 121L43 98L11 103L21 75L6 58L33 45L34 24L62 38Z" fill="#fff5a5" stroke="#f6a442"/>
+ <g transform="translate(5 9) rotate(-17 72 72)" fill="#df6a42">
+  <ellipse cx="32" cy="61" rx="13" ry="17"/><ellipse cx="62" cy="46" rx="13" ry="19"/>
+  <ellipse cx="94" cy="48" rx="13" ry="18"/><ellipse cx="115" cy="74" rx="12" ry="16"/>
+  <path d="M42 96Q72 42 100 102Q100 120 72 113Q42 115 42 96Z"/>
+ </g>
+ <path d="M61 150L58 129M97 150L89 127" stroke="#e77740" stroke-width="6"/>
+</svg>

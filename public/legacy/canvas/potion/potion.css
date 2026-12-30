@@ -42,3 +42,17 @@ header span{font-size:16px;font-weight:800}
 #hint{font-size:16px;line-height:1.35}
 #nav button{padding:8px 20px;min-height:40px}
 #rules{font-size:14px;line-height:18px}
+.illustration.shell .item-egg{height:48%}
+.illustration.measure .item-measure{width:97%;height:99%}
+.illustration .item-green,.illustration .item-rest{height:83%}
+.trial .item-green{height:66%}
+.illustration.trial[data-count='2'] :is(.item-warn,.item-opening){width:41%;height:74%}
+.trial{background:linear-gradient(transparent 72%,#ebd598 73%);border-radius:13px}
+@media(prefers-reduced-motion:no-preference){
+ .measure .item-measure{animation:rulerIn .26s ease-out}
+ .trial .item-warn{animation:pawUp .32s ease-out}
+ .trial .item-opening{animation:lowerPaw .32s ease-out}
+}
+@keyframes rulerIn{from{transform:translateY(-8px);opacity:.3}}
+@keyframes pawUp{from{transform:translateY(9px) rotate(7deg)}}
+@keyframes lowerPaw{from{transform:translateY(-9px) rotate(-7deg)}}

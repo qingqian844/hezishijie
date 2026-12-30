@@ -7,9 +7,10 @@
   // 城西原任务、码头和海滩补给共用商人。统一按服务器的北京时间换摊，
   // 不在的两处保留寄售箱；只更换外观，不重建房间、航程或交易窗口。
   // Use a separate story sign. The real merchant, missions and doors remain usable.
-  const potionPlaces={3:[515,288,72,76],4:[522,318,72,76],matou:[455,301,72,76]};
+  const potionPlaces={3:[515,288,72,76],4:[522,318,72,76],matou:[455,301,72,76],oasis:[547,233,72,76]};
   const potionRoutes={
-    shadow:{name:'黑衣人的阴谋',rooms:['3','3','4','4','matou','matou'],spots:['路易88','追黑影','听争吵','问去向','找脚印','黑衣人']}
+    shadow:{name:'黑衣人的阴谋',rooms:['3','3','4','4','matou','matou'],spots:['路易88','追黑影','听争吵','问去向','找脚印','黑衣人']},
+    tiny:{name:'迷你小绿仙',rooms:['4','4','4','oasis','oasis'],spots:['找米诺','量一量','带小绿仙','试身手','停战救助']}
   };
   function potionClue(stories){
     for(const [story,chapter] of Object.entries(potionRoutes)){

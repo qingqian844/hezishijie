@@ -85,12 +85,16 @@ test('绿洲冷加载，预备地图不读背包，四个旧入口与七个物�
  vm.runInNewContext(code,root);tags[0].onload();links[0].onload();await fresh;await prepare('oasis');
  assert.equal(tags.length,1);assert.equal(typeof root.BoxOasisFinds.mount,'function');assert.ok(!document.getElementById('oasisFinds'));
  assert.match(read('game.html'),/id="oasisFindsStylesAnchor"/);
- const source=read('local-scenes.js'),places=JSON.parse(source.match(/const SCENES = (.*);/)[1]).oasis;
+ const source=read('local-scenes.js'),ctx={addEventListener(){}};ctx.window=ctx;
+ vm.runInNewContext(source,ctx);
+ const places=ctx.BoxScenes.scenes.oasis;
+ const clue=places.ops.find(o=>o.op==='sign'&&o.id==='potionClue');
+ assert.equal(clue.summer,'potion');assert.equal(clue.rect.length,4);
  assert.match(source,/if\(id==='oasis'\)leaveActivity=window.BoxOasisFinds\?\.mount/);
  for(const id of ['momoOasis','desertFight','oasisO','mirrorOasisIn'])assert.ok(places.ops.some(o=>o.id===id));
  assert.equal(places.doors.oasisO,'6');assert.equal(places.doors.mirrorOasisIn,'mirrorOasis');
  const style=read('local-oasis-finds.css');assert.match(style,/UI\/item\/oasis-finds\.svg/);assert.match(style,/touch-action:manipulation/);
- const obstacles=[[317,220,104,108],[675,281,165,66],[890,455,100,40],places.mirrorPortal.rect,[195,138,188,53]];
+ const obstacles=[[317,220,104,108],[675,281,165,66],[890,455,100,40],places.mirrorPortal.rect,[195,138,188,53],clue.rect];
  const x=await setup(t),u=await x.page();
  assert.equal(u.spots().length,7);
  for(const spot of u.spots()){

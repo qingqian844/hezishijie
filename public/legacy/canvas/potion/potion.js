@@ -3,10 +3,11 @@
  const pages=root.BoxPotionPages,chapters=Object.keys(pages),story=location.hash.slice(1);
  if(!Object.hasOwn(pages,story))return;
  const page=pages[story],rows=page.rows;
- const places={'3':'巴拉布城西','4':'巴拉布城东',matou:'码头'};
+ const places={'3':'巴拉布城西','4':'巴拉布城东',matou:'码头',oasis:'绿洲'};
  const art={
   louis:'../../world-atlas/assets/characters/louis88.png',mino:'../../UI/spirit-learning/mino-v1.svg',
-  spinach:'../summer/spinach.svg',flask:'flask.svg',silhouette:'silhouette.svg',pier:'pier.svg',print:'print.svg'
+  spinach:'../summer/spinach.svg',flask:'flask.svg',silhouette:'silhouette.svg',pier:'pier.svg',print:'print.svg',
+  egg:'egg.svg',green:'green.svg',measure:'measure.svg',warn:'warn.svg',opening:'opening.svg',rest:'rest.svg'
  };
  const integer=n=>Number.isSafeInteger(n)&&n>=0;
  const ticket=t=>typeof t==='string'&&/^[a-f0-9]{32}$/.test(t);
@@ -126,10 +127,22 @@
     info(row.replies&&marks?row.replies[Math.log2(marks)]:'已记下 '+total+' / '+row.facets.length+' 处');
    }else if(row.options){
     const answer=turn?.answer??row.answer;
-    for(const [key,label] of row.options)button(choices,label,()=>{
-     if(key!==answer){note(turn?.wrong||row.wrong,true);return;}
-     record(key,'answer');
-    });
+    function buttons(){
+     for(const [key,label] of row.options)button(choices,label,()=>{
+      if(key!==answer){note(turn?.wrong||row.wrong,true);return;}
+      record(key,'answer');
+     });
+    }
+    if(row.measure){
+     display.className='illustration shell';
+     button(choices,'用量尺比一比',()=>{
+      display.className='illustration measure';display.replaceChildren(pic('measure','精灵蛋比虚线矮了'));
+      choices.replaceChildren();buttons();note('虚线是用药前的轮廓，绿色是现在的精灵蛋。');
+     },'accept');
+    }else{
+     if(turn)display.className='illustration trial';
+     buttons();
+    }
    }else button(choices,row.label,()=>record(),'accept');
   }
   if(missing){

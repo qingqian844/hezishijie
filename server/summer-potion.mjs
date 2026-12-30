@@ -3,7 +3,11 @@
 // Each row is [action, public scene, answer?, target count?, order?].
 export const POTION_STORIES={
   shadow:[['louis','3','boost'],['follow','3','east'],['ask','4',null,2],
-    ['decide','4','pier'],['trace','matou',null,3,[2,0,1]],['watch','matou','potion']]
+    ['decide','4','pier'],['trace','matou',null,3,[2,0,1]],['watch','matou','potion']],
+  // 7k7k 501597. The meeting place and two responses are local.
+  // Use journal progress only, never a spirit, egg or combat action.
+  tiny:[['mino','4'],['inspect','4','tiny'],['carry','4','green'],
+    ['trial','oasis',['guard','strike']],['aid','oasis','potion']]
 };
 const chapters=Object.keys(POTION_STORIES);
 export function potionPage(one,account,story,step,marks,books){
@@ -31,6 +35,9 @@ export function advancePotion(book,current,{answer,facet},fail){
     const progress=marks|bit;
     if(progress!==(1<<count)-1)return {step,marks:progress};
   }
-  if(choice&&choice!==answer)fail('ANSWER','再仔细看看线索吧。');
+  if(Array.isArray(choice)){
+    if(choice[marks]!==answer)fail('ANSWER','注意对方的动作，选对时机再出招。');
+    if(marks+1<choice.length)return {step,marks:marks+1};
+  }else if(choice&&choice!==answer)fail('ANSWER','再仔细看看线索吧。');
   return {step:step+1,marks:0};
 }

@@ -383,6 +383,8 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
     profile.pandaStory=id==='5'?{step:7,hunt:{won:100}}:id==='mouth'?{step:4,passage:{climbed:10}}:{step:1,correct:3};
     // 每一处手记只在对应剧情步骤出现。让角色走到线索所在场景再测试。
     profile.summerStories.shadow={step:({'3':0,'4':2,matou:4})[id]??0};
+    profile.summerStories.tiny={step:id==='oasis'?3:0};
+    if(id==='oasis')profile.summerStories.shadow.step=6;
     const {api,get,load,exits}=world({day:1,handler:h.run,profile});
     if(id==='divingroom')load('inn');
     if(id==='hmos')load('tang');
@@ -456,7 +458,7 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
           }
           if(op.id==='potionClue'){
             assert.equal(el.hidden,false,name);
-            const chapter=({'3':'shadow','4':'shadow',matou:'shadow'})[id];
+            const chapter=({'3':'shadow','4':'shadow',matou:'shadow',oasis:'tiny'})[id];
             assert.ok(chapter,name);
             assert.equal(type,'panel',name);
             assert.match(value,/^canvas\/potion\/index\.html\?v=video-\d+#\w+$/);

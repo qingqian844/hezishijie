@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="190" viewBox="0 0 160 190" stroke="#195454" stroke-width="4" stroke-linejoin="round">
+ <title>精灵蛋 · 手记示意</title>
+ <defs>
+  <radialGradient id="shell" cx=".33" cy=".21" r=".8"><stop stop-color="#fffddb"/><stop offset=".54" stop-color="#dcf995"/><stop offset="1" stop-color="#4fbd77"/></radialGradient>
+  <path id="egg" d="M80 10C35 10 9 85 9 110C9 195 151 195 151 110C151 85 125 10 80 10Z"/>
+ </defs>
+ <ellipse cx="79" cy="172" rx="58" ry="11" fill="#397168" opacity=".19" stroke="none"/>
+ <use href="#egg" fill="url(#shell)"/>
+ <path d="M23 88L54 116L76 87L104 116L140 89Q152 118 122 145L58 151Q22 140 23 88Z" fill="#65c571" stroke="none"/>
+ <ellipse cx="51" cy="70" rx="13" ry="15" fill="#32aa83" stroke="none"/>
+ <circle cx="100" cy="55" r="17" fill="#31b382" stroke="none"/>
+ <circle cx="76" cy="124" r="12" fill="#fffbb3" stroke="none"/>
+ <path d="M43 49Q52 29 71 24" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+</svg>

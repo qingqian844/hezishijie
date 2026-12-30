@@ -55,9 +55,13 @@ async function game(t){
 }
 test('绿洲原入口、拾取清单与独立图谜分开，场景数据一致，加载只随绿洲',()=>{
  const data=JSON.parse(read('scene-data.json')).find(r=>r.id==='oasis').signs;
- const scene=JSON.parse(read('local-scenes.js').match(/const SCENES = (.*);/)[1]).oasis;
+ // 药水手记在场景表初始化后挂入。按实际注册次序核对所有入口。
+ const ctx={addEventListener(){}};ctx.window=ctx;
+ vm.runInNewContext(read('local-scenes.js'),ctx);
+ const scene=clone(ctx.BoxScenes.scenes.oasis);
  const simple=({id,type,label})=>({id,type,label});
  assert.deepEqual(scene.ops.filter(o=>o.op==='sign').map(simple),data.map(simple));
+ assert.deepEqual(data.filter(o=>o.id==='potionClue').map(simple),[{id:'potionClue',type:0,label:'精灵药水手记'}]);
  assert.ok(data.some(o=>o.id==='oasisHatQuiz'&&o.type===3&&o.label.includes('珊珊')));
  for(const id of ['momoOasis','oasisO','desertFight','mirrorOasisIn'])assert.ok(data.some(o=>o.id===id));
  const s=read('local-oasis-finds.css');

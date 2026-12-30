@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="322" height="216" viewBox="0 0 322 216" stroke="#215548" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <title>左侧量尺与原轮廓，右侧用药后的精灵蛋</title>
+ <rect x="15" y="14" width="34" height="190" rx="7" fill="#ffc76c"/>
+ <path d="M27 26H49M35 45H49M27 64H49M35 83H49M27 102H49M35 121H49M27 140H49M35 159H49M27 178H49M35 197H49"/>
+ <path d="M54 26H170M55 197H305" fill="none" stroke="#428d95" stroke-dasharray="4 7"/>
+ <g transform="translate(65 18)">
+  <path d="M80 10C35 10 9 85 9 110C9 195 151 195 151 110C151 85 125 10 80 10Z" fill="#fffdf361" stroke="#528b8f" stroke-dasharray="7 8" stroke-width="4"/>
+ </g>
+ <path d="M55 120H272" fill="none" stroke="#428d95" stroke-dasharray="4 7"/>
+ <g transform="translate(218 112) scale(.48)" stroke-width="7">
+  <path d="M80 10C35 10 9 85 9 110C9 195 151 195 151 110C151 85 125 10 80 10Z" fill="#cef787"/>
+  <circle cx="58" cy="76" r="16" fill="#32aa83" stroke="none"/><circle cx="100" cy="55" r="17" fill="#31b382" stroke="none"/>
+  <path d="M36 103L57 118L84 93L105 123L127 109Q125 149 81 151Q43 144 36 103" fill="#5fb970" stroke="none"/>
+ </g>
+ <path d="M235 40Q280 45 272 93L260 79M272 93L289 81" fill="none" stroke="#ec8f37" stroke-width="8"/>
+</svg>

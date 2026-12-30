@@ -10,11 +10,11 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-744','local-bootstrap.js?v=video-744','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-744','script/lib/sweetalert.js',
-    'local-scene-loading.js?v=video-743','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-744','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
+    'game.html','local-game.js?v=video-745','local-bootstrap.js?v=video-745','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-745','script/lib/sweetalert.js',
+    'local-scene-loading.js?v=video-743','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-745','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
     'local-avatar-geometry.js?v=video-718','local-avatar-actions.js?v=video-731','local-online.js?v=video-740','local-companions.js?v=video-743','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-688','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
-    'local-home.js?v=video-671','local-missions.js?v=video-744','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-598','local-kunta-card.css?v=video-224',
+    'local-home.js?v=video-671','local-missions.js?v=video-745','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-598','local-kunta-card.css?v=video-224',
     'local-social.js?v=video-727','local-private-chat.js?v=video-42','local-garage-entry.js?v=video-742',
     'local-teams.js?v=video-717','local-home-welcome.js?v=video-59','local-theater-avatar.js?v=video-11','local-theater.js?v=video-639',
     'local-handbook-entry.js?v=video-676','local-party.js?v=video-686','local-timed-events.js?v=video-566','local-knowledge.js?v=video-540','local-postal.js?v=video-642','local-cinema.js',
@@ -121,10 +121,10 @@
       'canvas/mall/assets/wear/transport/f6.gif','life/episode2/craft-cap-10311.png',
       'life/episode2/craft-icon-10311.png','game.html','local-social.js?v=video-727',
       'local-social.css?v=video-716','local-garage-entry.js?v=video-742','local-garage-growth.js?v=video-742',
-      'local-garage-growth.css?v=video-739','local-bootstrap.js?v=video-744','local-garage-pk.js?v=video-573',
+      'local-garage-growth.css?v=video-739','local-bootstrap.js?v=video-745','local-garage-pk.js?v=video-573',
       'local-garage-pk.css?v=video-573','local-online.js?v=video-740','UI/garage/growth/garage-stage-v1.png','local-garage-friends.js?v=video-685',
-      'local-garage-workshop.js?v=video-742','local-garage-workshop.css?v=video-742','local-game.js?v=video-744',
-      'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-744','local-navigation.js',
+      'local-garage-workshop.js?v=video-742','local-garage-workshop.css?v=video-742','local-game.js?v=video-745',
+      'canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-745','local-navigation.js',
       'local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-game.css?v=video-744',
       'local-inventory.css?v=video-227','local-backpack.css?v=video-727','css/style.css',
       'css/scene.css?v=video-607','css/wear.css','css/msg-sender.css','avatar-directions.json',

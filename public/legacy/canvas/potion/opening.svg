@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="162" viewBox="0 0 152 162" stroke="#287073" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <title>本机试战 · 看准空隙</title>
+ <g fill="none">
+  <path d="M63 21A55 55 0 0 0 19 65M19 90A56 56 0 0 0 63 136M93 21A54 54 0 0 1 135 66M94 136A54 54 0 0 0 135 93"/>
+  <circle cx="78" cy="79" r="35" stroke="#278881"/>
+  <path d="M78 21V38M78 122V140M20 79H38M118 79H136"/>
+ </g>
+ <path d="M78 49L86 70L106 79L86 87L78 107L69 88L49 79L69 70Z" fill="#ffd751" stroke="#b57029" stroke-width="3"/>
+</svg>

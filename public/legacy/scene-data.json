@@ -2334,6 +2334,11 @@
         "id": "mirrorOasisIn",
         "type": 1,
         "label": "进入反转绿洲"
+      },
+      {
+        "id": "potionClue",
+        "type": 0,
+        "label": "精灵药水手记"
       }
     ],
     "doors": [

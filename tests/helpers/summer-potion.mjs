@@ -34,5 +34,10 @@ export function potionGame(t){
     p.visit('matou');for(const n of [2,0,1])step('shadow','trace',n);
     return step('shadow','watch','potion');
   }
-  return {...x,id,p,read,page,act,step,count,order,reopened,shadow,pause:on=>paused=on};
+  function tiny(){
+    p.visit('4');step('tiny','mino');step('tiny','inspect','tiny');step('tiny','carry','green');
+    p.visit('oasis');step('tiny','trial','guard');step('tiny','trial','strike');
+    return step('tiny','aid','potion');
+  }
+  return {...x,id,p,read,page,act,step,count,order,reopened,shadow,tiny,pause:on=>paused=on};
 }

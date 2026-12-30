@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="166" viewBox="0 0 170 166" stroke="#2e6550" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+ <title>剧情小绿仙 · 本机叶片记号</title>
+ <defs><linearGradient id="sprout" x2="1" y2="1"><stop stop-color="#f6ffb0"/><stop offset=".4" stop-color="#9fe14f"/><stop offset="1" stop-color="#31ae75"/></linearGradient></defs>
+ <ellipse cx="85" cy="148" rx="65" ry="9" stroke="none" fill="#12463b" opacity=".2"/>
+ <circle cx="85" cy="80" r="66" fill="#f3ffe9"/>
+ <circle cx="85" cy="80" r="56" fill="#c2f9dc" stroke="#7ed594" stroke-dasharray="3 6" stroke-width="3"/>
+ <g transform="rotate(67 83 76)"><path d="M80 111C49 101 31 81 34 59Q79 49 89 92Q92 47 136 45Q143 90 99 99L87 114Z" fill="url(#sprout)"/>
+ <path d="M54 70Q83 81 87 124M87 108Q95 73 121 59" fill="none"/>
+ <path d="M74 43L80 52L90 55L80 59L74 70L69 59L58 55L69 52Z" fill="#ffcf4f" stroke="#b97729" stroke-width="2"/>
+ </g><path d="M25 57L43 54L33 74L51 71M6 37L18 36L11 50L24 48" fill="none" stroke="#327b92" stroke-width="5"/>
+ <rect x="31" y="115" rx="12" width="108" height="33" fill="#7d5752"/>
+ <text x="85" y="138" text-anchor="middle" fill="#fffcbc" stroke="none" font-family="sans-serif" font-weight="bold" font-size="18">停战休息</text>
+</svg>
