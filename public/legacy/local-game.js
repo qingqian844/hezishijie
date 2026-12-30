@@ -1153,6 +1153,28 @@
         return locatePurchasedHat(v);
       return;
     }
+    if(rule==='ghostCastle'){
+      const from=framePath();
+      if(!journeyActor(target)||![castleUrl,castleBookUrl,clockPage].includes(from))return;
+      if(from===clockPage&&scene!=='blackHole'||from===castleBookUrl&&(!trailStops.includes(scene)||scene==='blackHole'))return;
+      if(v==='bag'){closeFrame();stop();return openYinweiFrame('canvas/yinwei/kunta.html?view=bag','隐卫装备',scene);}
+      if(v!=='1'&&v!=='midao'&&!trailStops.includes(v))return;
+      closeFrame();stop();
+      const denied=mapPermission(v);
+      if(v==='jurassicForest'&&denied){
+        return topTrip('matou',()=>modal('寻找利齿书怪','乘哒哒号到恐龙岛，从海滩进入侏罗森林。'));
+      }
+      if(denied)return guideTravel(v,denied);
+      return topTrip(v,()=>{
+        if(v==='1')return openGhostCastle();
+        if(v==='midao')return document.getElementById('ironGuard')?.click();
+        const spot=document.getElementById(v==='blackHole'?'expedition9':'castleBook');
+        if(spot&&!spot.hidden){
+          spot.focus?.({preventScroll:true});
+          if(v==='blackHole')spot.click();
+        }
+      });
+    }
     if(rule==='campus'){
       if(!journeyActor(target))return;
       const from=framePath();
@@ -2811,6 +2833,10 @@
   }
   function refreshGiftLabel(){const el=$('#tbGift');if(el)el.setAttribute('aria-label',scene==='garage'?'小车礼包来蛋蛋':scene==='farm'?'农场好礼送不停':'在线礼包');}
   $('#tbRescue').onclick=openRescue;
+  const castleIcon=document.createElement('button'),castleCaption=document.createElement('span');
+  castleIcon.type='button';castleIcon.className='topBtn';castleIcon.id='tbCastle';
+  castleCaption.textContent='古堡';castleIcon.append(castleCaption);$('#topBar').append(castleIcon);
+  topButton('tbCastle','勇闯幽灵古堡',()=>openGhostCastle());
   const giftControl=$('#tbGift');giftControl.setAttribute('role','button');giftControl.tabIndex=0;refreshGiftLabel();
   giftControl.onclick=()=>{closeAll();stop();if(scene==='garage')window.BoxTimedEvents?.openGarageGifts();else if(scene==='farm')window.BoxTimedEvents?.openFarmGifts();else window.BoxTimedEvents?.openOnline();};giftControl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();giftControl.click();}});
   var iceDailyButton=document.createElement('button');iceDailyButton.id='iceDailyButton';iceDailyButton.className='scene-hotspot';iceDailyButton.type='button';iceDailyButton.hidden=scene!=='6';iceDailyButton.setAttribute('aria-label','领取每日冰弹');iceDailyButton.innerHTML='<img src="life/timed-ice-icon.png" alt=""><span>领取冰弹</span>';iceDailyButton.onclick=()=>{closeAll();stop();window.BoxTimedEvents?.openIce();};$('#mapContainer').append(iceDailyButton);
@@ -4078,6 +4104,12 @@
     stop();
     return openYinweiFrame(envoyUrl+(entry==='whistle'&&scene==='mouth'?'#whistle':(entry==='witch'||entry==='cherub'||entry==='snow')&&scene==='1'?'#'+entry:''),'密使超能力',scene);
   }
+  const castleUrl='canvas/yinwei/expedition.html?view=castle',castleBookUrl='canvas/yinwei/expedition.html?view=castle-book';
+  const clockPage='canvas/yinwei/expedition.html?area=9';
+  function openGhostCastle(book=false){
+    if(book&&(!trailStops.includes(scene)||scene==='blackHole'))return;
+    stop();return openYinweiFrame(book?castleBookUrl:castleUrl,book?'利齿书怪':'勇闯幽灵古堡',scene);
+  }
   const campusUrl='canvas/yinwei/expedition.html?view=campus';
   function openCampus(){stop();return openYinweiFrame(campusUrl,'啾啾的麻辣课堂','4');}
   const dreamTrialUrl='canvas/dream-trial/index.html?v=video-629';
@@ -4215,6 +4247,8 @@
     if(id==='frogBriar'&&scene==='tribe')return openFrog('thorn');
     if(id==='frogTwine'&&scene==='blackHole')return openFrog('rope');
     if(id==='envoyShop'&&scene==='4')return openEnvoySale();
+    if(id==='castleGate'&&scene==='1')return openGhostCastle();
+    if(id==='castleBook')return openGhostCastle(true);
     if(id==='eastCampus'&&scene==='4')return openCampus();
     if(id==='dreamTrialStand'&&scene==='4')return openDreamTrial();
     if(id==='sunRitualStand'&&(scene==='1'||scene==='4'))return openSunRitual();

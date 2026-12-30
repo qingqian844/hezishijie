@@ -25,6 +25,12 @@
   for(const [room,rect] of Object.entries(potionPlaces)){
     SCENES[room].ops.push({op:'sign',id:'potionClue',type:0,label:'精灵药水手记',summer:'potion',rect});
   }
+  // Five public encounters. Planet 1068 is inside area 9.
+  const castlePlaces={'1':[408,297,99,91],boxSchool:[151,338,98,98],illusionSwamp:[168,363,98,98],
+    gravelDesert:[589,368,98,98],deepSea:[678,353,98,98],jurassicForest:[249,347,98,98]};
+  for(const [room,rect] of Object.entries(castlePlaces)){
+    SCENES[room].ops.push({op:'sign',type:0,rect,id:room==='1'?'castleGate':'castleBook',label:room==='1'?'幽灵古堡':'利齿书怪'});
+  }
   const counters={'3':'lu88West',matou:'lu88Pier',beach:'lu88Beach'};
   function updateMerchant(time){
     const el=get(counters[current]);
@@ -484,6 +490,7 @@
         el.className=(op.type===1||op.type===2?'door':'flag')+(op.type>1?' game-cursor':'');
         const hint=()=>op.floorDial&&el.dataset.towerState?el.getAttribute('aria-label'):op.path?.kind?.startsWith('mos')?'':(counter||op.id==='frogPond')?el.getAttribute('aria-label'):tooltipLabel;
         if(op.towerRect||op.floorDial)towerPiece(el,op);
+        if(op.id==='castleGate'||op.id==='castleBook')Object.assign(el.style,bounds(op.rect));
         if(op.id==='healthEgg'||op.id==='winterSnowman'||op.id==='wisdomEgg'||op.id==='luckyEgg')Object.assign(el.style,bounds(op.rect));
         if(['stationEgg','villageEgg','wetlandEgg'].includes(op.id)){
           Object.assign(el.style,bounds(op.rect));el.classList.add('winter-egg');

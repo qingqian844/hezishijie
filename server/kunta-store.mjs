@@ -34,6 +34,7 @@ import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
 import {createCraterRescue} from './crater-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
+import {CASTLE_FIELDS,castleView} from './kunta-ghost-castle.mjs';
 import {CAMPUS_FIELDS,campusView} from './kunta-campus.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
 import {pencilShop,pencilFields,checkPencilIntent,pencilLookup,buyPencil} from './kunta-pencil-shop.mjs';
@@ -53,7 +54,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining,drawPupilPrize}={}){
+export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining,drawPupilPrize}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -366,7 +367,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const snowman=createSnowman({db});
  const forks=createExpeditionForks({one,all,event,now,write,persist,getLiveActor});
- const expeditions=createExpeditions({snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
+ const expeditions=createExpeditions({drawCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
  function expireCombat(account,state){
@@ -452,6 +453,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
     const scene=actor(account).scene;
     dto.nian={tickets:state.nian.tickets,target:nianTarget(scene),nearby:nianScenes.includes(scene),bonus:nianBonus(loadout)};
    }
+   dto.castle=castleView(state,actor(account),rows,clock);
    if(state.campus||state.expedition?.earnsTickets||['4','boxSchool'].includes(actor(account).scene))dto.campus=campusView(state);
    if(state.raids)dto.raids=clone(state.raids);
    if(state.expedition)dto.expedition=clone(state.expedition);
@@ -605,6 +607,8 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
    allowed.startTower=[...allowed.startTower,'mentorAidId'];
   }
   if(body?.action==='spar'&&Object.hasOwn(body,'seat'))allowed.spar=[...allowed.spar,'seat'];
+  if(body?.action==='startCastleBook'&&body.scene==='blackHole')
+   allowed.startCastleBook=[...allowed.startCastleBook,'areaId','clockId'];
   if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
@@ -710,6 +714,8 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
     return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.fork?.action==='openForkChest'||prior.pickup||prior.mentorReward||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
+   const castle=Object.hasOwn(CASTLE_FIELDS,body.action);
+   if(castle&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','正在更新，请稍后再来幽灵古堡。');
    if(inFork&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再回路口。');
    if(campus&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再来城东。');
    let state=read(account),result={message:'',growth:null};
@@ -743,7 +749,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account),profile);
-    if(campus||raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(castle||campus||raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -821,6 +827,10 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
      }
      const fieldSession=present&&(live.account===undefined||live.account===account)&&
        (live.sessionId===undefined||live.sessionId===context.sessionId)?context.sessionId:null;
+     const onCastle=state.expedition?.castle&&['expeditionTurn','leaveExpedition'].includes(body.action);
+     if((castle||onCastle)&&(!fieldSession||profile.visitOwner||profile.visitTeamId!=null||
+        castle&&(body.server!==profile.server||body.scene!==profile.scene)))
+      fail(409,'CASTLE_ROOM','请回到这次古堡行动的公共场景，等连接恢复后重读。');
      result=expeditions.act(profile,state,body,()=>deriveKuntaCombat(state,items(account),profile),present,fieldSession);
     }else if(body.action==='repair'){
      idle(account);

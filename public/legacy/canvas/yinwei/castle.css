@@ -1,0 +1,96 @@
+/* 幽灵古堡 · 固定舞台由外层统一缩放，地图和道具在本机画制 */
+.gcRoom{position:absolute;inset:11px 17px 21px;display:grid;grid-template-columns:597px 1fr;grid-template-rows:64px 421px 1fr;
+ gap:7px 12px;padding:3px 12px 10px;border:4px solid #331a43;border-radius:26px;
+ font:700 17px/1.46 "PingFang SC","Microsoft YaHei",sans-serif;color:#fff6cc;
+ background:radial-gradient(ellipse at 51% -25%,#88558c,#462456 60%,#271738);
+ box-shadow:inset 0 0 0 2px #ffcb78,inset 0 0 0 5px #99565f,0 6px #472238,0 12px 22px #23133385}
+.gcRoom h1,.gcRoom h2,.gcRoom p{margin:0}
+.gcRoom img{display:block;object-fit:contain;pointer-events:none}
+.gcRoom button{font:inherit;text-align:center;white-space:nowrap;transition:filter .1s,transform .1s}
+.gcRoom button:not(:disabled):is(:hover,:focus-visible){filter:brightness(1.13)}
+.gcRoom button:not(:disabled):active{transform:translateY(2px)}
+#tower-app .gcRoom button:focus-visible{outline:3px solid #58eadb;outline-offset:1px}
+.gcRoom~.ex-shell .ex-close{top:28px;right:37px;width:42px;height:42px}
+.gcHead{grid-column:1/3;display:flex;align-items:center;padding:0 62px 0 3px;gap:14px}
+.gcHead>img{width:54px;height:55px;transform:rotate(-8deg);filter:drop-shadow(0 3px #351d3d)}
+.gcHead h1{font:1000 30px/1.32 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:2px;color:#ffe591;
+ text-shadow:0 2px #923c32,1px 4px 0 #311438}
+.gcDate{color:#fbeacc;font-size:15px}
+.gcKeys{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 18px 0 5px;background:#331b46;border-radius:28px;
+ border:2px solid #e4a675;box-shadow:inset 0 3px 1px #20133966;min-width:218px;height:44px}
+.gcKeys b{font:1000 26px/1.1 sans-serif;color:#ffdf69;min-width:38px;text-align:center}
+.gcKeys img{width:40px;height:40px}
+.gcHead .gcHelp{margin-left:auto;color:#efe8ff;background:#4f3062;border:2px solid #c696cf;border-radius:20px;padding:4px 15px;font-size:16px}
+.gcMap{position:relative;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);gap:6px;
+ background:#201630;border:3px solid #251635;border-radius:21px;padding:5px 5px 8px;box-shadow:0 2px #80547c}
+.gcTile{position:relative;display:grid;place-items:center;border:2px solid #ab88cb;border-radius:12px 14px 13px 16px;
+ background:linear-gradient(#8965a7,#5d497d);box-shadow:inset 0 3px 1px #fff2,0 3px 0 #392f59;color:#f4ddff}
+.gcTile small{position:absolute;top:3px;left:6px;font:900 15px/1.1 sans-serif;text-shadow:0 1px 1px #332142}
+.gcRune{font-size:26px;color:#dfc5fa;text-shadow:0 2px #50356f}
+.gc-prize{border-color:#ffda84;background:linear-gradient(#e49750,#b65633);color:white;box-shadow:inset 0 3px 1px #ffe7ae66,0 3px 0 #753340}
+.gc-king{background:radial-gradient(#c85b7b,#862855);border-color:#ff93ac;box-shadow:inset 0 3px 1px #ffc7e744,0 3px 0 #5f243f}
+.gc-king img{width:50px;height:49px;transform:translate(3px,3px);filter:drop-shadow(0 3px #63223a99)}
+.gcChest{width:42px;height:29px;position:relative;top:6px;border:2px solid #672c22;border-radius:4px;
+ background:linear-gradient(90deg,#f7bd50 10%,#a74427 10% 87%,#f7bd50 87%);box-shadow:0 3px #60252e66,inset 0 2px #fff79f}
+.gcChest:before{content:"";position:absolute;inset:-12px -2px 12px;background:linear-gradient(#ffea91,#ffcf4f 53%,#fa9227 58%);border:2px solid #70262f;border-radius:11px 11px 3px 3px}
+.gcChest:after{content:"";position:absolute;width:10px;height:10px;border-radius:5px;left:11px;top:4px;
+ background:#632828;border:3px solid #ffdf83;box-shadow:0 0 0 1px #9d4626}
+.gcTile[aria-current]{background:radial-gradient(#fff1b6 24%,#fbc95a);color:#663122;border-color:#fffce2;
+ box-shadow:inset 0 0 0 2px #fe9c49,0 0 13px #fee875;z-index:1}
+.gcTile[aria-current] small{color:#54272b;text-shadow:none}
+.gcTile[aria-current] .gcRune{color:#b95623;text-shadow:none}
+.gcPawn{position:absolute;bottom:6px;right:6px;width:17px;height:17px;transform:rotate(-45deg);border-radius:50% 50% 50% 3px;
+ background:#27e3ee;box-shadow:0 0 0 2px #fff,0 0 0 4px #124567;border:3px solid #047e89}
+.gcDusk{position:relative;grid-column:2/6;grid-row:2/5;border:2px solid #8d71a3;border-radius:15px;
+ overflow:hidden;background:#3e3362 url('assets/castle-dusk.svg') center center/cover no-repeat}
+.gcLocation{position:absolute;z-index:2;bottom:6px;left:50%;transform:translateX(-50%);border:2px solid #97689c;
+ border-radius:22px;padding:2px 20px;font-weight:900;color:#fff4ac;background:#241435ef;white-space:nowrap}
+.gcHaunt{position:absolute;top:12%;left:30%;width:40%;height:68%;filter:drop-shadow(0 0 12px #defcff)}
+.gcSheet{display:flex;flex-direction:column;align-items:stretch;justify-content:center;text-align:center;gap:12px;
+ padding:14px 19px 16px;border-radius:18px 21px 22px 17px;border:3px solid #a56237;color:#703424;
+ background:radial-gradient(ellipse at 48% 30%,#fffbdd,#ffebbb 65%,#f9c97e);
+ box-shadow:inset 0 0 0 2px #ffffdb,inset 0 0 0 4px #f8c176,0 3px #683149}
+.gcSheet h2{font-size:23px;line-height:1.35;color:#632f43}
+.gcSheet .gcBig{height:109px}
+.gcSheet .gcStatus{font-size:15px;line-height:1.4;min-height:21px;color:#764122;font-weight:700}
+.gcSheet .gcCount{font-size:24px;background:#f7d895;color:#763332;border-radius:8px;padding:4px}
+.gcSheet .gcNote{font-size:15px;text-align:justify;border-radius:12px;background:#eac6847a;padding:7px 10px}
+.gcGuide{font-size:16px;text-align:justify;gap:8px}
+.gcGuide h2{text-align:center}
+.gcRoll{display:grid;grid-template-columns:77px 1fr;grid-template-rows:34px 28px;align-items:center;
+ text-align:left;border-bottom:2px dashed #ce9655;padding:0 3px 12px 12px}
+.gcRoll small{font:700 16px/1.2 "Microsoft YaHei",sans-serif}
+.gcDie{position:relative;grid-row:1/3;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+ height:57px;width:57px;border-radius:13px;gap:3px;transform:rotate(-9deg);background:linear-gradient(#fffefa,#ffeeaa);
+ border:2px solid #874122;box-shadow:inset 0 -3px 0 #ffdd88,0 3px 0 1px #ca7238,0 5px 0 1px #89363c;padding:6px}
+.gcDie i{border-radius:50%;background:#ba344f;box-shadow:inset 0 2px 2px #541947}
+.gcLine{display:flex;gap:12px;align-items:center;justify-content:center}
+.gcLine>*{flex:1}
+.gcRoom .gcBtn,.gcRoom .gcGo{font-size:18px;font-weight:900;line-height:24px;color:#fffbd6;background:linear-gradient(#4196ae,#176980);border:2px solid #19425d;
+ text-shadow:0 1px #174367;border-radius:14px;box-shadow:0 3px #153b4d,inset 0 2px 0 #a6edeb;min-height:42px;padding:5px 12px}
+.gcRoom .gcGo{background:linear-gradient(#ffaf46,#ed6f2f 56%,#dd5324 57%,#df632d);border-color:#aa3d20;
+ min-height:50px;font-size:21px;box-shadow:0 3px #83332b,inset 0 2px #ffdf74;text-shadow:0 2px #87251a}
+.gcRoom .gcGo:disabled{background:#97634b;opacity:1;border-color:#884228;box-shadow:0 3px #703525,inset 0 2px #db9964}
+.gcRoom .gcLine .gcGo{flex:1.4;min-height:42px;font-size:18px}
+.gcWays{grid-column:1/3;display:grid;grid-template-columns:208px repeat(6,1fr);gap:9px;align-items:center;padding:0 4px}
+.gcWays>div{display:grid;grid-template-columns:68px 1fr;grid-template-rows:repeat(2,25px);align-items:center}
+.gcWays b{color:#ffe789;font-size:20px}
+.gcWays small{font-size:14px;font-weight:600}
+.gcWays img{width:62px;height:60px;grid-row:1/3}
+.gcWays .gcWay{height:57px;border-radius:13px;background:linear-gradient(#77579b,#4a3765);color:#fff5bc;
+ border:2px solid #dbacce;box-shadow:0 3px #251734,inset 0 2px #cf9acb;text-shadow:0 1px 1px #2f173d}
+.gcWays small{display:block;color:#f9e8ff}
+.gcReady{left:25px;right:25px;gap:20px}
+.gcReady p{font-size:15px;background:#ffedbd;color:#69332d;border:2px solid #854428;border-radius:11px;padding:5px 12px}
+.gcReady~.ex-shell .ex-close{top:10px;right:12px;width:36px;height:36px}
+.ex-result nav.gcAfter{justify-content:center;gap:9px}
+.gcAfter .ex-mini{min-width:102px;padding-inline:11px}
+.ex-interior .gcClock{position:absolute;top:223px;left:438px;width:124px;height:121px;background:transparent;border:none;
+ display:flex;align-items:center;justify-content:flex-end;flex-direction:column}
+.gcClock b{display:block;width:100%;border:2px solid #ffcd70;border-radius:14px;background:#453167;color:#ffefba;line-height:24px}
+.gcClock img{width:92px;height:88px;filter:drop-shadow(0 4px 4px #2d153779)}
+.gcClock:is(:hover,:focus-visible) img{filter:drop-shadow(0 0 6px #ffe58c)}
+@media(prefers-reduced-motion:no-preference){
+ .gcHaunt{animation:gcFloat 2.7s ease-in-out infinite}
+ @keyframes gcFloat{50%{transform:translateY(-5px) rotate(3deg)}}
+}

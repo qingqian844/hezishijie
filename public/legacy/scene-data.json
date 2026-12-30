@@ -117,6 +117,11 @@
         "id": "stationEgg",
         "type": 0,
         "label": "福蛋"
+      },
+      {
+        "id": "castleGate",
+        "type": 0,
+        "label": "幽灵古堡"
       }
     ],
     "doors": [

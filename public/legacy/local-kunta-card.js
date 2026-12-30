@@ -15,7 +15,7 @@
     'mask:camp-stamina':'mask-camp-stamina','mask:camp-strength':'mask-camp-strength','mask:camp-agility':'mask-camp-agility',
     'mask:pulse':'mask-pulse','mask:cicada':'mask-cicada',
     'mask:zhangfei':'zhangfeii','mask:guanhai':'mask-guanhai','mask:chengzhiyuan':'mask-chengzhiyuan','mask:zhangyan':'mask-zhangyan',
-    'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:nian':'mask-nian'});
+    'mask:zhangxiu':'mask-zhangxiu','mask:xushu':'mask-xushu','mask:ghost-king':'mask-ghost-king','mask:nian':'mask-nian'});
   const festival=Object.fromEntries(['cracker','ingot','wealth','door','kitchen','luck'].map(k=>['festival:'+k,'festival-'+k]));
   const tower=Object.fromEntries(['pillow','mace','pear','willow','blade','erhu','bells','drum','lyre'].map(k=>['tower:'+k,'tower-'+k]));
   const art=Object.freeze({...masks,...tower,...festival,'local:wood':'wood','local:bamboo':'bamboo','local:training-seal':'training-seal','local:stamina-charm':'stamina-charm','local:agility-charm':'agility-charm','local:witch-broom':'reward-wood-preview','local:rabbit-tooth':'rabbit-tooth','local:base-badge':'reward-badge-preview'});

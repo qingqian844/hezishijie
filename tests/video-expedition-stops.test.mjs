@@ -460,6 +460,13 @@ test('逐场装载，逐个点击及键盘触发运行时热区；无重复调�
             assert.equal(id,'matou');assert.equal(type,'panel');
             assert.match(value,/^canvas\/crater\/index\.html\?v=video-\d+#spinach$/);
           }
+          if(op.id==='castleBook'||op.id==='castleGate'){
+            const entrance=op.id==='castleGate';
+            if(entrance)assert.equal(id,'1');
+            else assert.ok(['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest'].includes(id),name);
+            assert.equal(type,'panel',name);
+            assert.equal(value,'canvas/yinwei/expedition.html?view='+(entrance?'castle':'castle-book'),name);
+          }
           if(op.id==='potionClue'){
             assert.equal(el.hidden,false,name);
             const chapter=({'3':'shadow','4':'shadow',matou:'shadow',oasis:'tiny',square:'remedy'})[id];

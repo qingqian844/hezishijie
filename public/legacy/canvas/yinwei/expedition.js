@@ -4,6 +4,7 @@
  'use strict';
  const host=root.parent!==root?root.parent:root,app=document.getElementById('tower-app');
  const query=new URLSearchParams(root.location.search),fromBook=query.get('view')==='album',fromNian=query.get('view')==='nian',fromRabbit=query.get('view')==='rabbit';
+ const fromCastle=query.get('view')==='castle',fromCastleBook=query.get('view')==='castle-book';
  const fromCampus=query.get('view')==='campus';
  let campusMove=false,lesson=null;
  const fromSnowman=query.get('view')==='snowman';
@@ -115,6 +116,8 @@
   b.addEventListener('click',()=>{if(live()&&!busy&&!b.disabled&&app.contains(b))fn();});return b;
  }
  function art(record){
+  if(record.key==='castle:king'&&record.art==='ghost-king')return '/legacy/UI/expeditions/ghost-king.svg';
+  if(record.key?.startsWith('castle:book:')&&record.art==='book')return '/legacy/UI/tower/book.svg';
   if(record.key==='event:rabbit'&&record.art==='bunny')return '/legacy/UI/tower/bunny.svg';
   if(!/^[a-z]+$/.test(record.art))throw Error('没有找到这位守卫的画像');
   return '/legacy/UI/expeditions/'+record.art+'.svg';
@@ -301,13 +304,14 @@
    !value.dungeonHours.every(validSession)||value.dungeonHours[1].start-value.dungeonHours[0].end!==7200000))
    throw Error('活动时间需要重新核对。');
   if(!validRaids(value,catalog))throw Error('副本探险记录需要重新核对。');
+  if(castle&&!castle.valid(result))throw Error('古堡的钥匙、落点或战局需要重新核对。');
   if(!root.BoxCampus.valid(value))throw Error('麻辣课堂的券数或棋子位置需要重新核对。');
   if(!validSnowman(value))throw Error('雪人呆呆的挑战记录需要重新核对。');
   if(!validDuoduo(value))throw Error('多多挑战记录需要重新核对。');
   if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.campusRoll?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.castle||b.campusRoll?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -348,6 +352,7 @@
    adopt(result,catalog);
    if(stale())throw Error('还有更新的探险记录，请重新读取。');
    forks?.read();
+   castle?.read(result);
   }catch(err){if(live()&&n===serial){problem=err.message||'暂时不能读取探险记录。';fetchFailed=true;}}
   finally{if(live()&&n===serial){busy=false;render();}}
  }
@@ -369,6 +374,8 @@
  }
  async function submit(body){
   if(!live()||busy||motion||retry&&retry!==body)return;
+  const inCastle=castle?.writing(body);
+  if(inCastle)castle.remember(body);
   const scouting=forks?.writing(body);
   if(scouting)forks.remember(body);
   const n=++serial,before=k?.expedition;busy=true;problem='';render();
@@ -415,8 +422,10 @@
     if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
      throw Error('小庄挑战入场记录未能核对，请重试。');
    }
+   if(inCastle)castle.verify(result,body);
    if(scouting)forks.verify(result,body);
    adopt(result,data);retry=null;board.dismiss();
+   if(inCastle)castle.receive(result,body);
    if(scouting)forks.receive(result);
    if(body.action==='rollCampus'){
     campusMove=k.campus?.last?.requestId===body.requestId;
@@ -445,6 +454,10 @@
    if(!stale())animate(body,before,result);
   }catch(err){
    if(!live()||n!==serial)return;
+   if(inCastle){
+    // Recover by reading the actual move or encounter. Never cast another die on a timeout.
+    castle.failed(err);busy=false;auto=false;return refresh(err.status&&err.status<500?err.message:'');
+   }
    if(scouting){
     // A fork has a permanent per-side receipt. Read that receipt instead
     // of resubmitting an uncertain write, even when the box was empty.
@@ -461,7 +474,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
+  const needsRevision=!!castle?.isAction(action)||['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -606,6 +619,11 @@
   const next=row.stages.findIndex(t=>!earned(t));
   return next<0?row.stages.length-1:next;
  }
+ const castle=root.BoxCastle?.create({
+  app,host,board,el,button,foe,profile,live,blocked,change,render,refresh,mutate,time,close,
+  get:()=>({owner,scene,server,view,k,visit,team,busy,problem,fetchFailed,row:route(),fromCastle,fromCastleBook}),
+  setView:next=>{view=next;}
+ });
  const forks=root.BoxExpeditionForks?.create({
   host,app,el,button,profile,live,blocked,change,render,refresh,mutate,
   get:()=>({owner,scene,server,view,k,selected,busy,problem,fetchFailed,row:route(),next:route()?firstUncleared(route()):0}),
@@ -730,6 +748,7 @@
   foeButton.title=reason;foeButton.append(image(t),el('strong','',t.name+'　Lv'+t.level));
   if(id===1056)foeButton.dataset.actor='8';
   scene.append(foeButton);
+  if(id===1068&&row.id===9)castle?.clockDoor(scene);
   for(const [number,receiver] of classroom[id]||[]){
    const guard=data.areas.find(a=>a.field&&a.scene===row.scene&&a.id===receiver);
    if(!guard)continue;
@@ -1220,6 +1239,7 @@
    if(scene==='boxSchool'&&route())panel.append(button(line+' · 去城东',()=>campusGo('east'),'cpTicket',blocked()));
    else panel.append(el('p','',line));
   }
+  if(b.castle&&castle)return castle.outcome(b,panel,controls);
   if(r.campus){
    const {mask,maskResult}=r.campus;
    panel.append(el('p','',mask?'获得'+mask.name+'，可以到隐卫背包佩戴。':
@@ -1411,7 +1431,7 @@
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',b.castle?(b.castle.kind==='king'?'退出后，本格挑战结束。下次要重新走到面具格。':'本场不计掉落，可以再次挑战。'):b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -1445,6 +1465,7 @@
   const play=view==='battle'&&k?.expedition;
   if(!play){dropArena();app.replaceChildren();}
   if(play)combat();
+  else if(castle&&castle.showing())castle.draw();
   else if(fromCampus&&view==='bottle')experiment();
   else if(k&&fromCampus)campus();
   else if(k&&fromRabbit)prepareRabbit();
@@ -1469,7 +1490,7 @@
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){
    wake=setTimeout(()=>{if(live()&&!busy)render();},k.dojo.envoyUntil-time()+1);
   }
-  if(!play&&!fromNian&&!fromRabbit&&route()&&!route().field&&k?.dungeonHours&&view!=='album'&&view!=='fork')watchDungeonHours();
+  if(!play&&!fromNian&&!fromRabbit&&!castle?.showing()&&route()&&!route().field&&k?.dungeonHours&&view!=='album'&&view!=='fork')watchDungeonHours();
   const shell=el('div','ex-shell');
   if(!play&&!board.showingBag&&!(view==='album'&&chosenFind))shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
   if(view!=='fork'&&(problem||fetchFailed||retry)){

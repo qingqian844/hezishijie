@@ -202,7 +202,7 @@ export function defaultProfile(account, name) {
   return {account,name,revision:0,skin:'lightblue',server:1,scene:'coffee2',x:512,y:400,direction:5,coins:3000,bankCoins:0,
     inventory:{caps:[],transports:[],items:[],furniture:[],photos:[],gems:[],spirits:[]},outfit:{hat:'default'},spirit:null,sound:true};
 }
-export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted,drawDreamFlight,drawSpiritAura,drawGrowthStar} = {}) {
+export function createStore({filename, now = Date.now, accountNumber = () => String(randomInt(1000000,10000000)),getPresence=()=>({online:false,authenticated:false}),getLiveActor=()=>null,stationAudience=()=>[],legacyQuayGifts=false,isDeploymentDraining=()=>false,onGaragePkCommitted,drawDreamFlight,drawSpiritAura,drawGrowthStar,drawCastle} = {}) {
   if (!filename) throw new TypeError('createStore requires filename');
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), {recursive:true});
   const db = new DatabaseSync(filename, {timeout:5000});
@@ -678,7 +678,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:boxCrystals.purchaseBoxCrystalItem,grantPrinceEgg,princeEggStatus,isDeploymentDraining});
-  const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({dreamCapsuleIncome,talent,dragonField:createDragonField({db,one,run}),
+  const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonField:createDragonField({db,one,run}),
     reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),

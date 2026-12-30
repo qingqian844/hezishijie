@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 112" role="img">
+<title>幽灵王面具 · 本机绘制</title>
+<defs>
+ <linearGradient id="gold" x1="0" x2=".25" y1="0" y2="1"><stop stop-color="#fff9bc"/><stop offset=".42" stop-color="#ffd866"/><stop offset=".68" stop-color="#e68a25"/><stop offset=".88" stop-color="#ffdb61"/><stop offset="1" stop-color="#b65422"/></linearGradient>
+ <linearGradient id="ice" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#e0ffff"/><stop offset="1" stop-color="#80cadd"/></linearGradient>
+ <radialGradient id="eye" cx=".42" cy=".25" r=".72"><stop stop-color="#563d80"/><stop offset="1" stop-color="#201838"/></radialGradient>
+ <g id="half" stroke-linecap="round" stroke-linejoin="round">
+  <path fill="url(#eye)" stroke="#302048" stroke-width="2.2" d="M26 50q14 5 26 6-3 19-16 16-13-3-10-22Z"/>
+  <path fill="#ffd74f" d="M35 56q5 2 10 2-2 9-7 8-5-1-3-10Z"/>
+  <path fill="#fff" d="M38 57h4l-3 4Z"/>
+  <path fill="none" stroke="#914d49" stroke-width="2.5" d="m21 75 2-4m3 7 2-4"/>
+ </g>
+</defs>
+<g stroke="#312048" stroke-linejoin="round">
+ <path d="M18 53Q22 22 60 22t42 31Q116 93 81 96l-12 13-9-5-9 5-12-13Q4 93 18 53Z" fill="url(#ice)" stroke-width="4"/>
+ <path d="M19 51 4 41l8 21-6 14 14-4m81-21 15-10-8 21 6 14-14-4" fill="url(#gold)" stroke-width="3"/>
+ <path d="M18 57q-3 35 33 33l9 10 9-10q36 2 33-33-1 30-35 27l-7 4-7-4q-34 3-35-27" fill="#91cddc" stroke="none"/>
+ <use href="#half"/><use href="#half" transform="translate(120) scale(-1 1)"/>
+ <path fill="#50295c" stroke-width="2" d="M38 77q22 6 44 0-20 21-44 0Z"/>
+ <path fill="#fff" stroke-width="1.5" d="m43 78 4 9 5-7m25-2-4 9-5-7"/>
+ <path d="M24 37 15 8l24 11 21-16 21 16 24-11-9 29q-36-9-72 0Z" fill="url(#gold)" stroke-width="3.5"/>
+ <path d="m25 37-1 8q36-8 72 0l-1-8q-35-8-70 0Z" fill="url(#gold)" stroke-width="3"/>
+ <path d="m60 12 11 16-11 16-11-16Z" fill="#d03673" stroke-width="3"/>
+ <path d="m60 17-6 11h6Z" fill="#fff7cb" stroke="none"/>
+</g>
+</svg>

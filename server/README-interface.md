@@ -2520,3 +2520,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/professions` 的 `debut` 升为第 2 版，增加 `assembled`、`stops` 与职业帽状态。原有带球记录可继续。
 - `POST /api/professions/action` 使用 `action=debut`、`op=assemble`，核对 `hatId=10315`、四片 `parts` 和 `confirmed`。沿用原帽架回执，`awarded` 区分新领和已有。停球课仍按 `begin`、`finish`、`cancel` 操作。
+
+### 勇闯幽灵古堡（第 751 批）
+
+- `GET /api/kunta` 的本人 `kunta.castle` 记录钥匙、累计步数、当前格、待战机会和最近回执。`POST /api/kunta/action` 的 `startCastleBook` 校验实际场景与 `sourceId`。发条星球要先通过 `enterCastleClock` 确认内页。
+- `rollCastle` 核验站台、进度、钥匙和确认。`startCastleKing` 按当前面具格开战。断线离场或超时可以回车站重进本格，主动撤退或战败则消耗机会。成绩在 `kunta.expedition.receipt.castle`，装备编号为 `mask:ghost-king`。

@@ -42,7 +42,12 @@ const nian=group('年兽来袭',[
  ['nian','年兽',{strength:1,stamina:6},'力量 +1、体力 +6']
 ]);
 export const nianMaskPool=Object.freeze(nian.map(m=>m.itemId));
-export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school,...campMasks]);
+// 5068 117141: the ghost king mask is separate from cap 10184.
+// Preserve the original mystery around its stats. This local item is cosmetic.
+const castle=group('勇闯幽灵古堡',[
+ ['ghost-king','幽灵王',{},'本机纪念面具，仅改变外观']
+]);
+export const masks=Object.freeze([...yellow,...hunt,...nian,envoyMask,...school,...campMasks,...castle]);
 export const yellowMaskPool=Object.freeze(yellow.map(m=>m.itemId));
 // 5068 guide 121675: common then uncommon, by opponent. The August
 // 2011 event keeps its own pool. The later note doesn't settle whether

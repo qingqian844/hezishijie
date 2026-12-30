@@ -1,4 +1,6 @@
 import {randomInt} from 'node:crypto';
+import {CASTLE_FIELDS,checkCastle,enterClock,rollCastle,beginCastle,bindCastle,finishCastle} from './kunta-ghost-castle.mjs';
+import {wearsHelmet} from './cap-medal.mjs';
 import {CAMPUS_FIELDS,checkCampus,campusEntry,giveTickets,rollCampus,beginCampus,finishCampus} from './kunta-campus.mjs';
 import {dungeonSession} from './battle-hours.mjs';
 import {snowmanTarget} from './kunta-snowman.mjs';
@@ -17,7 +19,7 @@ import {isRental} from './quay.mjs';
 
 const fail=(code,text,status=409)=>{throw new ApiError(status,'EXPEDITION_'+code,text);};
 export const EXPEDITION_FIELDS=Object.freeze({
- ...CAMPUS_FIELDS,
+ ...CAMPUS_FIELDS,...CASTLE_FIELDS,
  startRaid:['action','requestId','areaId','depth','gate','scene','server','orders','energy','confirmed','expectedRevision'],
  takeOxygen:['action','requestId','expeditionId','scene','server','window'],
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
@@ -47,6 +49,7 @@ export function expeditionHatNeeded(profile,time){
  return '';
 }
 export function validateExpedition(body,token){
+ if(Object.hasOwn(CASTLE_FIELDS,body.action))return checkCastle(body);
  if(Object.hasOwn(CAMPUS_FIELDS,body.action))return checkCampus(body);
  if(body.action==='startRaid'||body.action==='openRaidChest')return validateRaid(body);
  if(body.action==='startTurban'){
@@ -85,7 +88,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({drawCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false,fieldSession=null){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -112,7 +115,9 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
    record.nianPoints=yearBonus(account,time);
    awardMask(nianMaskPool,items(account),state.nian,record,id=>grant(account,state,id,record.id));
   }
-  if(campus){
+  if(b.castle){
+   finishCastle(state,b,record,present,()=>items(account),id=>grant(account,state,id,record.id),drawCastle);
+  }else if(campus){
    finishCampus(state,b,record,present,()=>items(account),id=>grant(account,state,id,record.id));
   }else if(snow){
    if(won)record.winter=snowman.finish(account,b,time,present);
@@ -159,7 +164,7 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
   // XP is once per location. Each fresh field victory can drop stones,
   // regardless of past victories, quest progress or the active sports week.
   if(won&&b.earnsTickets)giveTickets(state,b,record,present);
-  dragonField?.finish(account,b,record,time,fieldSession);
+  if(!b.castle)dragonField?.finish(account,b,record,time,fieldSession);
   if(won&&t.stones){
    const source=expeditionTarget(t.id,0),before=state.craterStones??0;
    if(!present||source?.scene!==b.scene||source.key!==t.key||source.stones!==t.stones||t.depth!==0)
@@ -193,7 +198,7 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
   if(present&&won&&b.bounty)completeBounty(state,b,record,time);
   if(present&&won&&!t.raid&&!nian&&!rabbit&&!duoduo&&!snow&&(b.bounty||b.assist))bountyHelp?.finish(account,b,record,time);
   if(!t.raid&&present&&won&&t.depth>0)rollNian(state,record,randomInt);
-  if(!campus&&!rabbit&&!duoduo&&!snow)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
+  if(!b.castle&&!campus&&!rabbit&&!duoduo&&!snow)settleCard(state,b,record,record.dungeonXp?t.xp*2:0);
   b.receipt=record;
   if(!event(account,'expedition',b.id,record,time))throw new Error('Expedition effect collision');
   state.revision++;write(account,state);
@@ -210,6 +215,20 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
  function act(p,state,body,derive,present,fieldSession=null){
   const account=p.account,time=now();
   const snow=body.action==='startSnowman',campus=body.action==='startCampus';
+  const castle=body.action==='startCastleBook'||body.action==='startCastleKing';
+  if(body.action==='enterCastleClock'){
+   const castleClock=enterClock(p,state,body,time,fieldSession,uuid);
+   state.revision++;write(account,state);
+   return {castleClock,growth:null,message:'已进入发条星球。'};
+  }
+  if(body.action==='rollCastle'){
+   const receipt=rollCastle(state,body,time,addXp,drawCastle);
+   if(!event(account,'castleRoll',String(receipt.roll),receipt,time))throw Error('Castle throw collision');
+   state.revision++;write(account,state);
+   const growth={kind:'castle',id:'castle:'+receipt.roll,xpAdded:receipt.xpAdded,
+    ...levelNotifications(account,state,receipt.xpAdded)};
+   return {castleRoll:receipt,growth,message:'前进 '+receipt.die+' 格。'};
+  }
   if(body.action==='rollCampus'){
    const receipt=rollCampus(state,body,time,addXp);
    if(!event(account,'campusRoll',String(receipt.roll),receipt,time))throw Error('Campus throw collision');
@@ -231,7 +250,7 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
   }
   const raid=body.action==='startRaid'?raidFor(body.areaId):null;
   const december=body.action==='startTurban';
-  if(body.action==='startExpedition'||nian||raid||rabbit||duoduo||snow||campus||december){
+  if(body.action==='startExpedition'||nian||raid||rabbit||duoduo||snow||campus||castle||december){
    if(december){
     if(!present||body.scene!==p.scene||body.server!==p.server)fail('SCENE','请在对应的黄巾守将面前重新打开挑战。');
     if(body.areaId===2302&&body.envoy!==!!activeTrial(account,time))fail('TURBAN_CHANGED','密使状态已变化，请重新查看张角的奖励。');
@@ -244,12 +263,12 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=campus?beginCampus(state,body):entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
-   const gate=campus||nian||rabbit||duoduo||snow||december?0:body.gate;
+   const target=castle?beginCastle(p,state,body,time,fieldSession):campus?beginCampus(state,body):entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
+   const gate=castle||campus||nian||rabbit||duoduo||snow||december?0:body.gate;
    const rules=expeditionRules(gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
     fail('SCENE','请先回到这处探险入口所在的公共场景。');
-   const hat=expeditionHatNeeded(p,time);
+   const hat=castle&&p.scene==='blackHole'&&wearsHelmet(p)?'':expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请戴好'+hat+'再来探险。');
    if(!raid&&body.depth>1&&!Object.hasOwn(state.explored??{},expeditionTarget(body.areaId,body.depth-1).key))
     fail('LOCKED','先通过前一关，再向深处出发。');
@@ -264,7 +283,7 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
     if(!passes.remaining)fail('TICKET','还没有挑战机会。去扭蛋机转一次吧！');
     state.duoduoUsed=passes.used+1;
     rules.energy=0;
-   }else if(campus||rabbit||snow)rules.energy=0;
+   }else if(castle||campus||rabbit||snow)rules.energy=0;
    else if(entry)rules.energy=entry.energy;
    else spendEnergy(state,time,rules.energy);
    if(body.gate===1)combat.attackDamage+=2;
@@ -296,8 +315,8 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
     if(trial)state.expedition.envoyUntil=trial.expiresAt;
    }
    if(present&&target.bossMask)state.expedition.bossTrial=true;
-   if(present&&!campus&&!entry&&!nian&&!rabbit&&!duoduo&&!snow)bountyHelp?.bind(account,state.expedition,time);
-   if(present&&!campus&&!entry&&!rabbit&&!duoduo&&!snow&&bountyTarget(state,target,time)){
+   if(present&&!castle&&!campus&&!entry&&!nian&&!rabbit&&!duoduo&&!snow)bountyHelp?.bind(account,state.expedition,time);
+   if(present&&!castle&&!campus&&!entry&&!rabbit&&!duoduo&&!snow&&bountyTarget(state,target,time)){
     const {day,id}=currentBounty(state,time);
     state.expedition.bounty={day,id};
    }
@@ -305,9 +324,11 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
     const session=dungeonSession(time);
     if(session)state.expedition.dungeonSession=session;
    }
-   if(!campus&&!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
+   const castleBattle=castle?bindCastle(state,body):null;
+   if(!castle&&!campus&&!rabbit&&!duoduo&&!snow)freezeCard(state,state.expedition);
    state.revision++;write(account,state);
    const result={growth:null,message:'开始挑战'+target.name};
+   if(castle)result.castleBattle=castleBattle;
    if(campus)result.campusBattle={requestId:body.requestId,id:state.expedition.id,
     roll:body.rolls,art:target.art,server:p.server};
    return result;
@@ -317,8 +338,8 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
   if(b.status!=='active'||time>=b.expiresAt||!scoped(b,p))fail('OVER','探险已结束，请重新打开。');
   if(body.action==='leaveExpedition')
    return {growth:finish(account,state,'abandoned',time),message:'已退出探险。'};
-  if(b.oxygen){
-   const hat=expeditionHatNeeded(p,time);
+  if(b.oxygen||b.castle){
+   const hat=b.castle&&p.scene==='blackHole'&&wearsHelmet(p)?'':expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请重新戴好'+hat+'。');
   }
   if(body.action==='takeOxygen'){
@@ -335,7 +356,7 @@ export function createExpeditions({snowman,dragonField,talent,bountyHelp,activeT
   const {line,outcome}=advanceTowerCombat(b,body.move,time);
   b.lastMove=body.move;
   if(outcome)return {growth:finish(account,state,outcome,time,present,fieldSession),message:line};
-  dragonField?.verify(account,b,time,fieldSession);
+  if(!b.castle)dragonField?.verify(account,b,time,fieldSession);
   state.revision++;write(account,state);return {growth:null,message:line};
  }
  return {expire,act};

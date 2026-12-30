@@ -768,6 +768,19 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
  border-radius:18px;box-shadow:0 2px 3px #340e2050;white-space:nowrap;content:'菠菜'
 }
 
+/* 古堡重温。 */
+#topBar #tbCastle{display:none;left:704px;top:50px;width:70px;height:29px;padding:0 0 0 22px;border:2px solid #ffdf87;border-radius:16px;
+ background:#603678 url("canvas/yinwei/assets/kunta-equipment-v1/mask-ghost-king.svg") 2px center/25px auto no-repeat;box-shadow:0 2px #511e2c88,inset 0 2px 4px #fff5}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="9"],[data-scene-id="midao"],[data-scene-id="square"],[data-scene-id="blackHole"]) #topBar #tbCastle{left:548px;top:45px;height:26px;width:56px;padding-left:19px;background-size:19px auto}
+#topBar #tbCastle span{color:#fff5a5;font:900 14px/18px "Microsoft YaHei",sans-serif}
+#mapContainer:is([data-scene-id="1"],[data-scene-id="2"],[data-scene-id="3"],[data-scene-id="4"],[data-scene-id="5"],[data-scene-id="6"],[data-scene-id="7"],[data-scene-id="9"],[data-scene-id="matou"],[data-scene-id="ditch"],[data-scene-id="volcano"],[data-scene-id="midao"],[data-scene-id="beach"],[data-scene-id="square"],[data-scene-id="blackHole"],[data-scene-id="deepSea"],[data-scene-id="illusionSwamp"],[data-scene-id="gravelDesert"],[data-scene-id="boxSchool"],[data-scene-id="jurassicForest"]) #topBar #tbCastle{display:block}
+#mapContainer>#castleGate,#mapContainer>#castleBook{position:absolute;z-index:184;cursor:pointer;filter:drop-shadow(0 3px 2px #3b195355)}
+#castleGate::before,#castleBook::before{content:"";position:absolute;inset:0 5px 20px;background:url("UI/tower/book.svg") center bottom / contain no-repeat}
+#castleGate::before{inset:-3px 4px 17px;background-image:url("UI/expeditions/ghost-king.svg")}
+#castleBook::after,#castleGate::after{content:"利齿书怪";position:absolute;bottom:1px;left:2px;right:2px;text-align:center;
+ color:#fff4bd;background:linear-gradient(#884997,#44316c);border:2px solid #ffd573;box-shadow:0 2px #431b3c;border-radius:17px;font:900 16px/23px "Microsoft YaHei",sans-serif}
+#castleGate::after{content:"幽灵古堡"}
+#topBar #tbCastle:is(:hover,:focus-visible),#mapContainer>:is(#castleBook,#castleGate):is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 4px #ffe76d)}
 /* 2012-11 island appeal, immediately below the top gift. */
 #topBar #tbRescue{
  left:789px;top:44px;width:68px;height:32px;padding:0 2px 0 23px;
