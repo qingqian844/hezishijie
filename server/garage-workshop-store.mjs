@@ -6,7 +6,7 @@ import {SNOW_ENTRY,checkSnowOrder,buySnow} from './garage-snow.mjs';
 import {parkingOffer,buyParkingCard} from './garage-parking.mjs';
 import {machineOffer,buyMachine} from './garage-machines.mjs';
 import {SHOWCASE,checkShowcase,buyShowcase} from './garage-showroom.mjs';
-import {checkTransportFields,createGarageTransports,transportOrder,transportReplay} from './garage-transports.mjs';
+import {checkTransportFields,createGarageTransports,transportOffer,transportOrder,transportReplay} from './garage-transports.mjs';
 import {createPartnerEnergy} from './garage-partner.mjs';
 import {SPORTS_WEEK} from './sports-season.mjs';
 import {ApiError} from './auth.mjs';
@@ -116,10 +116,11 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
   const extras={checkTransport:['owner','server'],
    makeTransport:['owner','server','carId','instanceId','vehicleId','charmId','energy','wrenches','ticket','confirmed'],
    buySnow:['offerId','marketReceiptId','price','currency','confirmed','expectedEnergy','server'],
-   buyParkingCard:['offerId','marketReceiptId','price','currency','confirmed','parkingVersion','expectedEnergy','server'],rushPair:['jobId','currency','price','walletRevision','server'],startPair:['recipeId','owner','server','hostCarId','instanceId'],claimPartnerEnergy:['shareId','server'],openMarket:[],buyMachine:['offerId','marketReceiptId','previousId','server','expectedEnergy'],collectMachine:['deviceId','readyAt','server'],buyShowcase:['offerId','marketReceiptId','currency','price','walletRevision','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
+   buyParkingCard:['offerId','marketReceiptId','price','currency','confirmed','parkingVersion','expectedEnergy','server'],rushPair:['jobId','currency','price','walletRevision','server'],startPair:['recipeId','owner','server','hostCarId','instanceId'],claimPartnerEnergy:['shareId','server'],openMarket:[],buyMachine:['offerId','marketReceiptId','previousId','server','expectedEnergy'],collectMachine:['deviceId','readyAt','server'],buyShowcase:['offerId','marketReceiptId','currency','price','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||!Object.hasOwn(extras,body.action))fail(400,'GARAGE_WORKSHOP_ACTION','请选择有效的研发或市场操作');
   const allowed=['action','requestId',...extras[body.action]];
   if(body.action!=='checkTransport')allowed.push('expectedVersion');
+  if(body.action==='buyShowcase')allowed.push(transportOffer(body.offerId)?.currency==='energy'?'expectedEnergy':'walletRevision');
   if(transportOrder(body)){
    if(body.action==='buyShowcase')allowed.push('owner','confirmed');
    checkTransportFields(body);
@@ -223,7 +224,7 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
     purchase=buyMachine({profile,body,data,time,receiptId:uuid(),rulesVersion:VERSION});
    }else if(body.action==='buyShowcase'){
     if(transport&&capacity(account,data).full)fail(409,'GARAGE_WORKSHOP_CAPACITY','请先为在研新车留出车库容量。');
-    purchase=buyShowcase({account,body,data,time,rulesVersion:VERSION,readWallet,pay,garage,uuid});
+    purchase=buyShowcase({account,body,data,time,quote,rulesVersion:VERSION,readWallet,pay,garage,uuid});
    }else{
     const {offer,total:totalPrice}=quote,amount=offer.amount*body.quantity;
     if(!Number.isSafeInteger(profile.coins)||profile.coins<totalPrice)fail(409,'INSUFFICIENT_FUNDS','盒币不足');const resourceBefore=data[offer.resource],coinsBefore=profile.coins;resource(data,offer.resource,amount);profile.coins-=totalPrice;

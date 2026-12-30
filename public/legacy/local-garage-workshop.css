@@ -171,6 +171,33 @@
 .gtCharm:disabled .gtCharmIcon{filter:grayscale(.62);opacity:.75}
 .gtState{grid-column:2;grid-row:1;font-size:12px;white-space:nowrap}
 .gtCharmName{grid-column:1/-1;grid-row:2;font-size:14px}
+/* Five garage racers share the shop. Only one is a transport ingredient. */
+#garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab){left:142px}
+#garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab) .garage-market-tab{width:80px;padding-inline:0;font-size:17px}
+#garageWorkshopLayer .garage-market-tabs:has(.garage-trick-tab) :is(.garage-trick-tab,.garage-vehicle-tab){width:102px}
+#garageWorkshopLayer .garage-market-tab.garage-trick-tab{color:#743b17;background:linear-gradient(#fff9c3,#ffbc63)}
+#garageWorkshopLayer [data-market-tab=transport] .gtSingle{height:100%;width:100%;object-fit:contain}
+.gtRoster{display:grid;grid-template-rows:32px repeat(5,minmax(0,1fr));gap:8px;background:#15476c;
+ border-radius:20px;padding:8px 10px 12px;border:3px solid #70cce9;box-shadow:inset 0 2px 7px #092943aa,0 4px #092b47}
+.gtRosterTitle{text-align:center;color:#fffada;font-size:18px;line-height:32px}
+#garageWorkshopLayer .gtPick{display:grid;grid-template-columns:72px 1fr 83px;align-items:center;gap:3px;
+ padding:0 6px;background:linear-gradient(#f5feff,#a3def6);border:2px solid #519abf;box-shadow:0 3px #092c49,inset 0 2px white;
+ border-radius:14px;font:700 17px/1.4 'PingFang SC','Microsoft YaHei',sans-serif;color:#144a73}
+#garageWorkshopLayer .gtPick[aria-pressed=true]{background:linear-gradient(#fffece,#ffca5e);color:#833d05;border-color:#f68e2b}
+#garageWorkshopLayer .gtPick:hover:enabled{filter:brightness(1.08)}
+.gtPickCost{font-size:14px}
+#garageWorkshopLayer [data-market-tab=transport] .gtThumb{width:72px;height:56px;object-fit:contain}
+.gtSummary,.gtSolo{display:grid;align-items:center;gap:14px}
+.gtSummary{grid-template-columns:215px 1fr;border-radius:16px;border:2px solid #abd4dd;
+ background:radial-gradient(ellipse at 24% 22%,#fdffff 10%,#c1ebfa 90%)}
+.gtPricing{display:grid;gap:8px;justify-items:center}
+.gtAllowance{font-size:17px}
+#garageWorkshopLayer [data-market-tab=transport] .gtPreview{width:210px;height:143px;object-fit:contain}
+.gtTrickInfo{font-size:16px;line-height:1.5;background:#c6e8f6;border-radius:13px;padding:8px 12px}
+.gtSolo{grid-template-columns:127px 1fr;padding-block:13px}
+#garageWorkshopLayer [data-market-tab=transport] .gtSolo .gtCharmIcon{height:59px;width:55px}
+.gtSolo .gtCharmName,.gtSolo .gtState{font-size:15px}
+
 
 /* Equipment catalogue. The illustrated floor still has the two starter slots. */
 #garageWorkshopLayer .garage-workshop-machines{left:67px;top:40px;width:890px;height:536px;background:linear-gradient(150deg,#22668c,#102d52);border:9px ridge #81dafa;border-radius:31px;box-shadow:0 5px 0 #163b66,0 12px 34px #0c1c3866;color:white;font-weight:bold}

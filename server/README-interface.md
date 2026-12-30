@@ -2475,3 +2475,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/garage/workshop` 的 `catalog.showcase` 增加 `41000055`。`workshop.transport` 列出驾照、背包余量、忙碌状态和配方。
 - `POST /api/garage/workshop/action` 沿用 `buyShowcase` 购车。`makeTransport` 复核指定赛车实例、闲置车饰、驾照、物料和本人车库。`checkTransport` 可在当前站台取回购车或制造的原回单。
+
+### 搞怪系列赛车与驶坨坨（第 742 批）
+
+- `catalog.showcase` 增加 `41000056` 至 `41000060`。`buyShowcase` 核对本人市场、报价、币种和余额，按所选车辆单独入库。
+- `makeTransport` 仅认 `41000056` 的本人实例、`charmId` 为 `42000031`、`vehicleId` 为 `40031` 的组合。`checkTransport` 同时兼容玲珑蛇和搞怪系列两条路线。

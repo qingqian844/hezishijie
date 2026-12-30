@@ -7,14 +7,22 @@ import {hasDrivingLicense,hasMiddleLicense,MIDDLE_CARS,vehicleRow} from './trans
 // 7k7k 570183 documents the model, the two workshop resources, an item
 // from challenging a friend and the separate backpack step. The price,
 // costs, level and use of a free reusable charm are local choices.
-const plans=[{
- carId:'41000055',carName:'玲珑蛇',series:'生肖系列',resource:'snakeCar',
- vehicleId:'40030',energy:500,wrenches:30,level:2,charms:FRIEND_CHARMS
-}];
-export const TRANSPORT_OFFERS=Object.freeze(plans.map(p=>Object.freeze({
- id:p.carId,name:p.carName,series:p.series,image:'/legacy/UI/garage/transport/'+p.carId+'-v1.svg',
- resource:p.resource,amount:1,currency:'crystals',price:1,level:p.level,purchasable:true,
- sourcePriceType:1,originalPrice:null,priceProvenance:'local-vehicle-v1'
+// 7k7k 570587 lists the five racers and the exact crown needed to
+// make the road vehicle. itemList.xml 529–533 records the currency
+// types but only placeholder amounts. All prices and counts are local.
+const tricks=['很像驶','真像驶','就是驶','一坨驶','驶坨坨'].map((name,i)=>({
+ id:String(41000056+i),name,series:'搞怪系列',resource:'trickCar'+(56+i),sourcePriceType:i===0?2:1
+}));
+const racers=[{id:'41000055',name:'玲珑蛇',series:'生肖系列',resource:'snakeCar',sourcePriceType:1},...tricks];
+const level=2;
+const plans=[
+ {carId:'41000055',vehicleId:'40030',energy:500,wrenches:30,level,charms:FRIEND_CHARMS},
+ {carId:'41000056',vehicleId:'40031',energy:500,wrenches:30,level,charms:FRIEND_CHARMS.filter(c=>c.id==='42000031')}
+];
+export const TRANSPORT_OFFERS=Object.freeze(racers.map(model=>Object.freeze({
+ ...model,image:'/legacy/UI/garage/transport/'+model.id+'-v1.svg',
+ ...(model.sourcePriceType===2?{currency:'energy',price:1000}:{currency:'crystals',price:1}),
+ amount:1,level,purchasable:true,originalPrice:null,priceProvenance:'local-vehicle-v1'
 })));
 export const transportOffer=id=>TRANSPORT_OFFERS.find(o=>o.id===id);
 export const needsTransportCar=(profile,id)=>plans.some(p=>p.carId===id&&!vehicleRow(profile,p.vehicleId));
@@ -51,30 +59,38 @@ export function createGarageTransports({db,garage,uuid}){
   'PRIMARY KEY(account,vehicle_id),UNIQUE(account,request_id)) STRICT;');
  const previous=db.prepare('SELECT detail FROM garage_transport_makes WHERE account=? AND vehicle_id=?');
  const insert=db.prepare('INSERT INTO garage_transport_makes VALUES(?,?,?,?,?)');
- const purchase=db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? AND offer_id=? AND quantity=1');
- const retired=db.prepare('SELECT 1 FROM garage_retirements WHERE account=? AND model=? AND limited=1');
+ db.exec('CREATE INDEX IF NOT EXISTS garage_purchased_models ON garage_market_purchases(account,offer_id)');
+ const ids=TRANSPORT_OFFERS.map(o=>o.id);
+ const purchase=db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? AND quantity=1 AND offer_id IN ('+
+  ids.map(()=>'?').join(',')+')');
+ const retirements=db.prepare('SELECT model FROM garage_retirements WHERE account=? AND limited=1');
  function read(profile,data,version){
   const {account,server}=profile,basic=hasDrivingLicense(profile),middle=hasMiddleLicense(profile);
   const count=profile.inventory.transports.length;
   const collection=garage.friendCharmCase(account).owned;
+  const sold=purchase.all(account,...ids).map(row=>JSON.parse(row.detail));
+  const retiredIds=new Set(retirements.all(account).map(row=>row.model));
+  const models=TRANSPORT_OFFERS.map(({id:carId,resource,level})=>{
+   const sale=sold.find(r=>r.offerId===carId&&r.account===account&&r.resource===resource);
+   const car=sale&&data[resource]===1&&
+    data.cars.find(c=>c.id===carId&&c.instanceId===sale.instanceId&&c.receivedAt===sale.createdAt);
+   return {carId,level,instanceId:car?.instanceId??null,retired:retiredIds.has(carId)};
+  });
   const recipes=plans.map(({carId,vehicleId,level,energy,wrenches,charms:pool})=>{
    const {name}=MIDDLE_CARS.find(c=>c.id===vehicleId),owned=!!vehicleRow(profile,vehicleId);
-   const order=purchase.get(account,carId),sale=order&&JSON.parse(order.detail);
-   const car=sale&&sale.account===account&&sale.offerId===carId&&data[sale.resource]===1&&
-    data.cars.find(c=>c.id===carId&&c.instanceId===sale.instanceId&&c.receivedAt===sale.createdAt);
+   const {instanceId,retired}=models.find(m=>m.carId===carId);
    const charms=pool.map(({id,name})=>{
     const owned=collection.includes(id),idle=owned&&!data.cars.some(c=>c.charmId===id);
     return {id,name,owned,idle};
    });
    const row=previous.get(account,vehicleId);
-   const recipe={carId,vehicleId,name,level,energy,wrenches,instanceId:car?.instanceId??null,owned,
-    retired:!!retired.get(account,carId),charms,last:row?JSON.parse(row.detail):null};
+   const recipe={carId,vehicleId,name,level,energy,wrenches,instanceId,owned,retired,charms,last:row?JSON.parse(row.detail):null};
    // Garage operations can change the inputs outside workshop.version.
    const ticket=createHash('sha256').update(JSON.stringify([account,server,version,basic,middle,
     count,data.energy,data.wrenches,garageBuildingLevel(data),recipe])).digest('hex').slice(0,32);
    return {...recipe,ticket};
   });
-  return {account,server,basic,middle,pkBusy:garage.isGaragePkBusy(account),bagFull:count>=10000,recipes};
+  return {account,server,basic,middle,pkBusy:garage.isGaragePkBusy(account),bagFull:count>=10000,models,recipes};
  }
  function make(profile,data,body,time,resource){
   const {account,server}=profile;

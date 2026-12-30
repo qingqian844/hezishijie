@@ -53,7 +53,7 @@
     const original=base.src,path=base.getAttribute?.('src')||original;
     const apple=/^(?:\/legacy\/)?UI\/garage\/native-reference\/apple-car-v1\.png$/.test(path);
     const model=/^\/legacy\/UI\/garage\/classic\/(410000\d{2}|local-cake)-v1\.svg$/.test(path);
-    const vehicle=path==='/legacy/UI/garage/transport/41000055-v1.svg';
+    const vehicle=/^\/legacy\/UI\/garage\/transport\/410000(?:5[5-9]|60)-v1\.svg$/.test(path);
     if(!apple&&!model&&!vehicle)return;
     const colors=pigments[id];
     // Short fallback during decoding or when a canvas isn't available.

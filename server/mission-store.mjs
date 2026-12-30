@@ -214,7 +214,8 @@ export function createMissionStore({db,one,run,transaction,now,requireProfile,pe
         const detail=JSON.parse(purchase.detail),opening=JSON.parse(open.detail),base=parkingOffer(purchase.offer_id)??machineOffer(purchase.offer_id)??[...WORKSHOP_OFFERS,...SHOWCASE,SNOW_ENTRY].find(offer=>offer.id===purchase.offer_id),start=one('SELECT result FROM garage_workshop_actions WHERE account=? AND request_id=?',profile.account,opening.requestId),startResult=start&&JSON.parse(start.result),data=JSON.parse(owned.data),savedProfile=JSON.parse(one('SELECT profile FROM users WHERE account=?',profile.account).profile);
         const quote=verifyMarketQuote(base,opening,detail,!!machineOffer(purchase.offer_id)),offer=quote?.offer;
         const paid=base===SNOW_ENTRY?validSnowPayment(data,detail,WORKSHOP_RULES.maxResource,offer?.price):
-          offer?.card?validParkingPayment(data,detail,offer):offer?.currency==='energy'?validMachinePayment(data,detail,offer):offer?.currency==='crystals'?validShowcasePayment(one,profile.account,detail,offer,data):
+          offer?.card?validParkingPayment(data,detail,offer):SHOWCASE.includes(base)?validShowcasePayment(one,profile.account,detail,offer,data,profile.server):
+          offer?.currency==='energy'?validMachinePayment(data,detail,offer):
           detail.currency==='coins'&&Number.isSafeInteger(detail.coinsBefore)&&detail.coinsBefore>=detail.totalPrice&&
           detail.coinsAfter===detail.coinsBefore-detail.totalPrice&&profile.coins===detail.coinsAfter&&
           [detail.coinsBefore,detail.coinsAfter].includes(savedProfile.coins);

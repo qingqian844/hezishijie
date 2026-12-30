@@ -289,7 +289,7 @@
  function winterCar(row){
   return row&&catalog?.snowSeries?.find(m=>m.id===row.id&&m.tier===(row.tuneTier??0));
  }
- const transportRacer=row=>row?.id==='41000055';
+ const transportRacer=row=>/^410000(?:5[5-9]|60)$/.test(row?.id);
  function canCustomize(row){
   return !!row&&(transportRacer(row)||!!winterCar(row)||['appleCar','41000001'].includes(row.id)||!!catalog?.classicCars?.some(offer=>offer.id===row.id)||!!catalog?.iceCream?.offers?.some(offer=>offer.id===row.id));
  }
@@ -1266,7 +1266,7 @@
   if(g.readOnly||!g.parking||!Array.isArray(q?.tickets)||q.tickets.length!==g.cars.length||
      !q.tickets.every(x=>typeof x==='string'&&/^[0-9a-f]{32}$/.test(x))||
      new Set(q.tickets).size!==q.tickets.length||!Array.isArray(q.spent)||
-     !q.spent.every(s=>/^41000(?:099|10[0-3]|005|055)$/.test(s)))return false;
+     !q.spent.every(s=>/^41000(?:099|10[0-3]|005|05[5-9]|060)$/.test(s)))return false;
   const fresh=q.discardable;
   if(fresh!==undefined&&(!fresh?.jobId||typeof fresh.jobId!=='string'||!fresh.instanceId||
     g.cars.length<2||!g.cars.some(c=>c.instanceId===fresh.instanceId&&c.researchJobId===fresh.jobId)||
@@ -1322,7 +1322,7 @@
   });
  }
  function neededForTransport(row){
-  const id=row?.id==='41000055'?'40030':null;
+  const id=row?.id==='41000055'?'40030':row?.id==='41000056'?'40031':null;
   return !!id&&!profile.inventory?.transports?.some(item=>Array.isArray(item)&&String(item[0])===id);
  }
  function askRetirement(row,sourceJobId){
@@ -1335,7 +1335,7 @@
    others.find(c=>c.instanceId===book.spaces[0].instanceId);
   const apple=c=>['41000001','appleCar'].includes(c.id);
   const warning=winterCar(row)?'重购将从雪小鸭开始，研发进度不保留。':apple(row)&&!others.some(apple)?'最后一辆苹果车。普通研发还需要苹果车。':
-   !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005'||row.id==='41000055')?
+   !row.researchJobId&&(catalog?.iceCream?.offers?.some(o=>o.id===row.id)||row.id==='41000005'||transportRacer(row))?
    '退役后不会返还限购或兑换资格。':'车饰收藏会保留。';
   const requestId=root.crypto?.randomUUID?.()||'retire-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   const body={action:'retireCar',...(sourceJobId&&{sourceJobId}),requestId,confirmed:true,instanceId:row.instanceId,nextId:next?.instanceId,
@@ -1426,7 +1426,7 @@
    {
     const locked=neededForTransport(row);
     const retire=button('garage-retire',locked?'待造车':'退役',()=>askRetirement(row),locked);
-    if(locked)retire.title='造好灵蛇之珠车再退役，保留唯一的赛车。';
+    if(locked)retire.title='造好'+(row.id==='41000056'?'驶坨坨':'灵蛇之珠车')+'再退役，保留唯一的赛车。';
     panel.append(retire);
    }
   const fields=make('dl','garage-car-detail-fields');
@@ -1471,7 +1471,7 @@
   const challenge=readOnly()?button('garage-car-detail-pk','赛车PK',()=>{const current=detailCar();if(current)root.BoxGaragePK?.openChallenge?.(targetOwner(),current.instanceId);},!root.BoxGaragePK?.openChallenge||state.challengeAllowed===false):button('garage-car-detail-challenge','挑战赛',()=>{const current=detailCar();if(!current)return;selected=current.instanceId;openRaceGuide();},!idle);challenge.title=readOnly()?'选择我的赛车，邀请好友参加PK':'单人挑战、比赛教学和拉力赛报名';
   panel.append(fields,previews,note,train,challenge);experienceBar(row);
   const canVisit=apple&&validQuote()&&!!root.BoxSocial?.goHome&&!!root.BoxGarageWorkshop?.openResearch;
-  const craft=transportRacer(row)&&!!root.BoxGarageWorkshop?.openVehicle;
+  const craft=['41000055','41000056'].includes(row.id)&&!!root.BoxGarageWorkshop?.openVehicle;
   const research=craft?button('garage-car-detail-research','制造',()=>inGarage(()=>root.BoxGarageWorkshop.openVehicle(row.id)),!idle):
    snow?button('garage-car-detail-research','研发',()=>inGarage(()=>openTune(row.instanceId)),!idle):
    button('garage-car-detail-research','研发',canVisit?()=>mount('joint','能工巧匠'):goResearch,!canVisit&&(readOnly()||!root.BoxGarageWorkshop?.openResearch));

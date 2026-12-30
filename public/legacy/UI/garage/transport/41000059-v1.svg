@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 144" width="192" height="144" stroke="#412e41" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <title>一坨驶 · 本机赛车示意</title>
+ <desc>参照交接包车库的玩具赛车配色绘制。未取得 41000059 的历史图像。</desc>
+ <defs>
+  <radialGradient id="shell" cx=".45" cy=".22" r=".85">
+   <stop stop-color="#efdeff"/><stop offset=".42" stop-color="#bd8cec"/>
+   <stop offset=".8" stop-color="#974fce"/><stop offset="1" stop-color="#583883"/>
+  </radialGradient>
+  <linearGradient id="screen" x2=".2" y2="1">
+   <stop stop-color="#e6ffed"/><stop offset=".5" stop-color="#71e5ef"/><stop offset="1" stop-color="#3182bd"/>
+  </linearGradient>
+  <linearGradient id="trim" x2="0" y2="1">
+   <stop stop-color="#fff5ad"/><stop offset=".44" stop-color="#ffcb39"/><stop offset="1" stop-color="#ed7633"/>
+  </linearGradient>
+  <g id="wheel">
+   <ellipse rx="22" ry="23" fill="#433b51" stroke-width="4"/>
+   <circle r="15" fill="#736878"/><circle r="11" fill="url(#trim)"/>
+   <circle r="5" fill="#f7fcf6"/><path d="M-14-11Q-7-21 6-17" stroke="#c2b6c9" fill="none"/>
+  </g>
+ </defs>
+ <ellipse cx="100" cy="129" rx="79" ry="8" fill="#1b4252" opacity=".2" stroke="none"/>
+ <ellipse cx="151" cy="100" rx="17" ry="20" fill="#41384e"/>
+ <path d="M27 80Q18 51 52 50Q58 27 87 37Q116 36 139 62Q164 57 170 76Q194 94 169 113L32 117Q13 99 27 80Z" fill="url(#shell)" stroke-width="4"/>
+ <path d="M25 67Q6 60 15 46C21 35 35 45 29 54M151 65Q166 43 150 35" fill="none" stroke-width="6"/><circle cx="150" cy="33" r="10" fill="#ffb5e3"/><path d="M66 36Q87 9 120 32Q103 26 85 42Z" fill="url(#trim)"/>
+ <path d="M50 62Q70 38 94 46Q121 46 134 68L112 74Q72 74 50 62Z" fill="url(#screen)"/>
+ <path d="M83 50L73 61M95 51L85 64" stroke="#fff" stroke-width="5"/>
+ <path d="M35 77Q73 84 130 75L149 69L158 73Q100 93 34 84Z" fill="url(#trim)"/>
+ <path d="M53 105Q121 108 178 97L179 108L166 117H44Z" fill="url(#trim)"/>
+ <path d="M102 84C90 79 76 90 86 99Q103 106 101 92Q96 86 93 94" stroke="#f6e5ff" stroke-width="4" fill="none"/>
+ <ellipse cx="148" cy="87" rx="8" ry="10" fill="#fffac3"/>
+ <ellipse cx="171" cy="84" rx="6" ry="8" fill="#ffefab"/>
+ <path d="M155 100Q161 107 168 98" stroke-width="4" fill="none"/>
+ <path d="M145 86L149 89M168 84L172 86" stroke-width="3"/>
+ <use href="#wheel" transform="translate(54 107) scale(1.14)"/>
+ <use href="#wheel" transform="translate(126 111) scale(.88)"/>
+ <path d="M26 101Q46 62 80 95M102 103Q118 73 143 96" stroke="#343549" stroke-width="6" fill="none"/>
+ <path d="M26 101Q46 62 80 95M102 103Q118 73 143 96" stroke="#efdeff" fill="none"/>
+</svg>

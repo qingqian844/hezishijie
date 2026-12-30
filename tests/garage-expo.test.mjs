@@ -40,7 +40,8 @@ test('车展 · 北京时间 5 月 9 日零点起，5 月 23 日恢复，2013 �
  assert.deepEqual(sale.expo,{start,end,year:2027,version:1,percent:80});
  assert.deepEqual(sale,book().catalog);
  assert.deepEqual([...sale.offers,sale.snowEntry,...sale.parkingCards,...sale.showcase].map(o=>[o.listPrice,o.price]),
-  [[1,1],[20,16],[20,16],[1000,800],[2000,1600],[3000,2400],[1,1],[1,1],[1,1]]);
+  [[1,1],[20,16],[20,16],[1000,800],[2000,1600],[3000,2400],[1,1],[1,1],[1,1],
+   [1000,800],[1,1],[1,1],[1,1],[1,1]]);
  for(const key of ['machines','recipes','pair','rules'])assert.deepEqual(base[key],sale[key]);
  tick(end-start-1);
  assert.deepEqual(catalog(),sale);

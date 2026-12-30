@@ -89,7 +89,7 @@
  function reconcile(){const next=scope();if(equal(bound,next)&&!leaving)return;if(next.actor!==floorActor){versionFloor=-1;acceptedTime=-1;acceptedSerial=0;floorActor=next.actor;}close();scopeGeneration++;bound=next;}
  function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
  const expoPrices={'local-wrench':1,'local-energy':20,'local-egg-crystal':20,'parking-green':2000,'parking-red':3000,
-  '41000041':1000,'42000032':1,'41000005':1,'41000055':1};
+  '41000041':1000,'42000032':1,'41000005':1,'41000055':1,'41000056':1000,'41000057':1,'41000058':1,'41000059':1,'41000060':1};
  const saleTotal=(price,n)=>Math.ceil(price*n*4/5);
  const orderTotal=(o,n)=>o.listPrice?saleTotal(o.listPrice,n):o.price*n;
  const may=(year,day)=>Date.UTC(year,4,day)-28800000;
@@ -324,7 +324,7 @@
  function mount(){root.BoxGame?.stop?.();focusBefore=document.activeElement;layer=node('div','garage-workshop-layer');layer.id='garageWorkshopLayer';panel=node('section','garage-workshop-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);(document.querySelector('#mapContainer')||document.body).append(layer);layer.onpointerdown=layer.onmousedown=layer.onclick=event=>event.stopPropagation();layer.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();if(confirmation?.jobId){confirmation=null;render();}else close();}else if(event.key==='Tab'){const controls=[...(panel.querySelector('.garage-pair-quote')||panel).querySelectorAll('button,input')].filter(el=>!el.disabled&&!el.hidden);if(!controls.length){event.preventDefault();panel.focus();}else if(event.shiftKey&&(document.activeElement===controls[0]||document.activeElement===panel)){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&(document.activeElement===controls.at(-1)||document.activeElement===panel)){event.preventDefault();controls[0].focus();}}};panel.focus();}
  async function open(next,tab='tools'){reconcile();const current=scope();if(leaving||!current.actor||current.scene!=='garage'||current.owner!==current.actor)return false;root.BoxGarageGrowth?.close?.();root.BoxGaragePK?.close?.();close();bound=current;opened=true;mode=next;marketTab=tab;quantity='1';selectedOffer='';viewGeneration++;mount();render();const token=scopeGeneration,view=viewGeneration;const result=await refresh();if((next==='market'||next==='machines')&&result&&valid(token,view)&&data)await act('openMarket');return true;}
  const openResearch=()=>open('research'),openMarket=()=>open('market'),openParkingCards=()=>open('market','parking');
- function catalogOfferValid(value,row){if(row.offerId==='41000041')return savedSnow(value,row);if(row.card)return savedParking(value,row);if(row.currency==='energy')return savedMachine(value,row);if(row.currency==='crystals')return savedShowcase(value,row);const offer=savedOffer(value.offers.find(offer=>offer.id===row.offerId),row);return offer&&Number.isSafeInteger(row.quantity)&&row.quantity>=1&&row.quantity<=100&&row.currency==='coins'&&row.unitPrice===offer.price&&(row.expo||row.totalPrice===offer.price*row.quantity)&&row.unitAmount===offer.amount&&row.amount===offer.amount*row.quantity&&row.resource===offer.resource&&row.reward===null;}
+ function catalogOfferValid(value,row){if(row.offerId==='41000041')return savedSnow(value,row);if(row.offerId==='41000056')return savedShowcase(value,row);if(row.card)return savedParking(value,row);if(row.currency==='energy')return savedMachine(value,row);if(row.currency==='crystals')return savedShowcase(value,row);const offer=savedOffer(value.offers.find(offer=>offer.id===row.offerId),row);return offer&&Number.isSafeInteger(row.quantity)&&row.quantity>=1&&row.quantity<=100&&row.currency==='coins'&&row.unitPrice===offer.price&&(row.expo||row.totalPrice===offer.price*row.quantity)&&row.unitAmount===offer.amount&&row.amount===offer.amount*row.quantity&&row.resource===offer.resource&&row.reward===null;}
  function back(){close();root.BoxGarageGrowth?.openCars?.();}
  function header(title){panel.setAttribute('aria-label',title);panel.append(node('h2','garage-workshop-title',title),button('garage-workshop-close','关闭',close));}
  function status(){const text=node('p','garage-workshop-status',notice||(writeBusy?'请稍候…':!data?'正在读取车库资料……':''));text.setAttribute('role',failed?'alert':'status');text.setAttribute('aria-live','polite');panel.append(text);if(failed||expired)panel.append(button('garage-workshop-retry',expired?'重新核价':'重新读取',async()=>{const result=await refresh();if(result&&(mode==='market'||mode==='machines')&&!marketOpened)await act('openMarket');}));}
@@ -467,13 +467,29 @@
  function savedShowcase(value,row){
   const offer=savedOffer(value.showcase?.find(o=>o.id===row.offerId),row);
   if(transportSpec(row.offerId)&&(!Number.isSafeInteger(row.server)||row.server<1||row.server>120))return false;
-  return showcaseValid(offer)&&(offer.id==='42000032'||typeof row.instanceId==='string'&&!!row.instanceId)&&row.quantity===1&&row.unitPrice===offer.price&&row.totalPrice===offer.price&&
+  if(!showcaseValid(offer)||row.currency!==offer.currency)return false;
+  if(offer.id==='41000056')return typeof row.instanceId==='string'&&!!row.instanceId&&row.quantity===1&&
+   row.unitPrice===offer.price&&row.totalPrice===offer.price&&row.amount===1&&row.unitAmount===1&&
+   row.resource===offer.resource&&row.resourceBefore===0&&row.resourceAfter===1&&row.reward===null&&
+   Number.isSafeInteger(row.energyBefore)&&row.energyBefore>=offer.price&&row.energyAfter===row.energyBefore-offer.price;
+  return (offer.id==='42000032'||typeof row.instanceId==='string'&&!!row.instanceId)&&row.quantity===1&&row.unitPrice===offer.price&&row.totalPrice===offer.price&&
    row.amount===1&&row.unitAmount===1&&row.resource===offer.resource&&row.resourceBefore===0&&row.resourceAfter===1&&
    Number.isSafeInteger(row.balanceBefore)&&row.balanceBefore>=offer.price&&row.balanceAfter===row.balanceBefore-offer.price&&
    Number.isSafeInteger(row.walletRevision)&&row.walletRevision>0&&row.reward===null;
  }
  function checkShowcaseReceipt(body,result){
   const row=result?.purchase,last=result?.workshop?.marketPurchases?.[0];
+  if(body.offerId==='41000056'){
+   if(!row||!last||!savedShowcase(result.catalog,row)||row.account!==bound.actor||row.server!==body.server||
+      row.currency!=='energy'||body.currency!==row.currency||row.offerId!==body.offerId||
+      row.requestId!==body.requestId||row.marketReceiptId!==body.marketReceiptId||row.totalPrice!==body.price||
+      row.energyBefore!==body.expectedEnergy||result.garage?.energy!==row.energyAfter||
+      result.workshop.version!==body.expectedVersion+1||
+      !result.garage?.cars?.some(c=>c.id===row.offerId&&c.instanceId===row.instanceId)||
+      !['receiptId','requestId','marketReceiptId','offerId','server','energyBefore','energyAfter','instanceId'].every(k=>last[k]===row[k]))
+    throw Error('未能核对赛车和能量扣款，请重新读取');
+   return;
+  }
   if(!row||!last||!savedShowcase(result.catalog,row)||row.account!==bound.actor||row.currency!=='crystals'||
      row.offerId!==body.offerId||row.requestId!==body.requestId||row.totalPrice!==body.price||
      row.marketReceiptId!==body.marketReceiptId||row.walletRevision!==body.walletRevision+1||
@@ -519,20 +535,27 @@
  // Keep the car catalogue available in older rooms. Load the transport desk
  // only for recipes explicitly provided by this player's own workshop.
  const transports={
-  '41000055':{id:'40030',resource:'snakeCar',name:'玲珑蛇',vehicle:'灵蛇之珠车',level:2,price:1}
+  '41000055':{id:'40030',resource:'snakeCar',name:'玲珑蛇',vehicle:'灵蛇之珠车',level:2,price:1},
+  '41000056':{id:'40031',resource:'trickCar56',name:'很像驶',vehicle:'驶坨坨',level:2,price:1000,energy:true},
+  '41000057':{id:null,resource:'trickCar57',name:'真像驶',level:2,price:1},
+  '41000058':{id:null,resource:'trickCar58',name:'就是驶',level:2,price:1},
+  '41000059':{id:null,resource:'trickCar59',name:'一坨驶',level:2,price:1},
+  '41000060':{id:null,resource:'trickCar60',name:'驶坨坨',level:2,price:1}
  };
  const transportSpec=id=>Object.hasOwn(transports,id)?transports[id]:null;
  function transportOffer(o){
   const s=transportSpec(o?.id);
-  return !!s&&o.name===s.name&&o.resource===s.resource&&o.level===s.level&&o.price===s.price&&
-   o.image==='/legacy/UI/garage/transport/'+o.id+'-v1.svg'&&o.currency==='crystals'&&
-   o.amount===1&&o.purchasable===true&&o.sourcePriceType===1&&o.priceProvenance==='local-vehicle-v1';
+  return !!s&&o.name===s.name&&o.resource===s.resource&&o.level===s.level&&
+   (o.price===s.price||s.energy&&o.price===saleTotal(s.price,1))&&
+   o.image==='/legacy/UI/garage/transport/'+o.id+'-v1.svg'&&o.currency===(s.energy?'energy':'crystals')&&
+   o.amount===1&&o.purchasable===true&&o.sourcePriceType===(s.energy?2:1)&&o.priceProvenance==='local-vehicle-v1';
  }
  function vehicleShelf(){
   const book=data?.transport;
   if(!book||book.account!==bound?.actor||book.server!==bound?.server||!Array.isArray(book.recipes))return [];
   return (catalog?.showcase||[]).filter(o=>transportOffer(o)&&
-   book.recipes.some(r=>r?.carId===o.id&&r.vehicleId===transportSpec(o.id).id));
+   (transportSpec(o.id).id?book.recipes.some(r=>r?.carId===o.id&&r.vehicleId===transportSpec(o.id).id):
+    Array.isArray(book.models)&&book.models.some(r=>r?.carId===o.id)));
  }
  let transportDesk=null,transportLoad=0;
  async function openTransport(carId,shop=false){
@@ -541,7 +564,7 @@
   const live=()=>serial===transportLoad&&valid(gen,view);
   notice='正在打开交通工具…';failed=false;render();
   try{
-   const module=await import('./local-garage-transport.js?v=video-741');
+   const module=await import('./local-garage-transport.js?v=video-742');
    if(!live()||writeBusy||confirmation||exchanging||!marketOpened)return;
    const desk=module.create({root,node,image,button,requestId,transportSpec,vehicleShelf,act,
     live:()=>live()&&marketTab==='transport',
@@ -568,6 +591,10 @@
   const vehicles=vehicleShelf();
   if(vehicles.length){
    const tab=button('garage-market-tab garage-vehicle-tab','交通工具',()=>openTransport(vehicles[0].id),!!confirmation||exchanging||!marketOpened);
+   tab.setAttribute('aria-pressed','false');nav.append(tab);
+  }
+  if(vehicles.some(o=>o.id==='41000056')){
+   const tab=button('garage-market-tab garage-trick-tab','搞怪系列',()=>openTransport('41000056',true),!!confirmation||exchanging||!marketOpened);
    tab.setAttribute('aria-pressed','false');nav.append(tab);
   }
   panel.append(nav);
@@ -660,7 +687,7 @@
    grid.dataset.snow='yes';
    card(snow.name,snow.image,'冰雪系列',winter?'已拥有':snow.price+' 能量',()=>select(snow.id),snowSelected);
   }
-  for(const item of vehicleShelf()){
+  for(const item of vehicleShelf().filter(o=>o.id==='41000055')){
    grid.dataset.transport='yes';
    const kit=data.transport.recipes.find(r=>r.carId===item.id);
    card(item.name,item.image,'本机 LV'+item.level+' 起',kit.retired?'已退役':kit.instanceId?'已在车库':item.price+' 盒晶',()=>openTransport(item.id,true));
@@ -931,7 +958,7 @@
  }
  function market(){
   if(marketTab==='transport'&&transportDesk&&!expired){
-   panel.dataset.marketTab='transport';header('交通工具');
+   panel.dataset.marketTab='transport';header(transportDesk.title);
    if(marketOpened)frameTimer=setInterval(marketClock,500);
    transportDesk.draw(panel);return;
   }
