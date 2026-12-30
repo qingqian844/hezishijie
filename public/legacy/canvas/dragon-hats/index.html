@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>龙族之帽 · 本机试戴</title>
+  <link rel="stylesheet" href="trial.css?v=video-768">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="trial.mjs?v=video-768"></script>
+</head>
+<body>
+  <main aria-label="龙族之帽">
+    <header>
+      <span>本机试戴</span>
+      <h1>龙族之帽</h1>
+      <button id="exit">返回场景</button>
+    </header>
+    <nav aria-label="五种龙帽"></nav>
+    <div id="exhibit">
+      <section class="plinth" aria-label="转身预览">
+        <div class="sun"></div>
+        <div class="cloud"></div><div class="cloud far"></div>
+        <div class="stage"></div>
+        <img id="model" alt="">
+        <button id="left" aria-label="向左转">‹</button>
+        <button id="right" aria-label="向右转">›</button>
+        <span id="direction"></span>
+      </section>
+      <section class="slip">
+        <div id="summary"></div>
+        <div id="controls"></div>
+      </section>
+    </div>
+    <footer>
+      <p id="feedback" role="status">正在查看本人的借戴记录…</p>
+      <button id="refresh">重读记录</button>
+    </footer>
+    <p class="fine">原表记载戴帽变身。本机自绘，借戴免费，不进帽栏。与龙争虎斗的幼龙帽（10074）分开。</p>
+  </main>
+</body>
+</html>

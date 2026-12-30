@@ -2606,3 +2606,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream-war` 通过 `room.beast` 返回本届挑战，`status` 区分进行、落败和胜利。按原房间资格和站台校验操作。
 - `POST /api/dream-war/action` 支持 `beastStart` 与 `beastMove`。后者校验回合和出招，胜利后不能再开同一场或重复结算。
+
+### 龙族之帽的五种变身（第 768 批）
+
+- `GET /api/dragon-hats` 返回本人借戴状态、原帽、当前形态和确认凭据。`POST /api/dragon-hats/action` 接受 `borrow`、`wear`、`remove`、`return`，原单通过 `check` 核对。
+- 物品号 `10225` 至 `10229` 只用于本机借戴，不替代 `10074` 的猜拳资格。

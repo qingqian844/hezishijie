@@ -4671,6 +4671,7 @@
     const before=[profile.name,profile.skin,profile.outfit?.hat||profile.hat,profile.spirit].join('|');
     if(!Object.hasOwn(value,'oath'))delete profile.oath;
     if(!Object.hasOwn(value,'athlete'))delete profile.athlete;
+    if(!Object.hasOwn(value,'dragonTrial'))delete profile.dragonTrial;
     Object.assign(profile,value);activityLabel(profile);updateMapLabel();$('#move .name').textContent=profile.name;$('#bpInfo .iAcc').textContent=profile.account;$('#coin').textContent=profile.coins;const level=Number.isSafeInteger(profile.citizen?.level)?profile.citizen.level:1;$('#citizenLevel').textContent='Lv '+level;citizenButton.title='公民等级 '+level+' · 荣誉 '+(profile.citizen?.honor||0);
     const title=profile.oath?.equipped===true?profile.oath.title:profile.athlete?.equipped===true?'奥运健将':'',name=$('#move .name');
     showMedal(name,value.medal);showMemorySun();
@@ -4708,7 +4709,8 @@
     sp.setAttribute('aria-label',personal?'查看我的个性精灵':'查看我的跟随精灵资料');
   }
   window.BoxBackpack?.init();
-  paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
+  paint();updateMarker();window.BoxInventory?.init({getProfile:()=>profile,equipHat,quickWear:true,renderHat,openFrame,
+      openDragonTrial(){stop();openYinweiFrame('canvas/dragon-hats/index.html?v=video-768','龙族之帽 · 本机试戴');}});window.BoxCompanions?.init({profile,getProfile:()=>profile,equipHat,onError:reportError,stopMovement:()=>stop(),openOwner:account=>window.BoxSocial?.openCard(account)});adoptProfile(profile);
   window.BoxHandbook?.init({profile,stopMovement:()=>stop(),onAction:handbookAction,onFeedback:()=>openFeedback('help',$('#handbookLayer'))});
   const start=window.BoxScenes?.scenes?.[profile.scene]?profile.scene:'coffee2';
   if(window.BoxScenes)window.BoxScenes.load(start);

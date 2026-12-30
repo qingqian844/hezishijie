@@ -649,6 +649,13 @@
       const white=describeHat('scarfw',direction);
       return white?{...white,id:String(id),scarfDye,scarfRGB:scarfRGB[Number(id)-10199].slice()}:null;
     }
+    // 交接表的五种龙只在本人和同场角色层变身。五个自绘视角配合镜像覆盖八向。
+    if(/^1022[5-9]$/.test(String(id))){
+      const dir=Number.isInteger(direction)&&direction>=0&&direction<8?direction:0;
+      return {id:String(id),src:'canvas/dragon-hats/'+id+'-'+Math.min(dir,8-dir)+'.svg?v=video-768',
+        attachmentRole:'costume',width:98,height:98,top:-27,left:-24,mirror:dir>4,scale:1,
+        paddingBottom:0,showFoot:false,showBody:false};
+    }
     if(String(id)==='10034')return owlMask(direction);
     if(String(id)==='10269')return hunterHat(direction);
     if(paperHat(id)||Object.hasOwn(eventHats,id))return eventHat(String(id),direction);
@@ -765,6 +772,10 @@
     if (!layer) return null;
     // Cards inside embedded games share the inventory renderer. Resolve
     // the local asset in the host before either an image or an atlas loads.
+    if(sprite.id==='move'&&sprite.ownerDocument===document){
+      const d=profile()?.dragonTrial;
+      if(d&&typeof d.id==='string'&&/^1022[5-9]$/.test(d.id)&&d.base===String(id||'default'))id=d.id;
+    }
     const art = describeHat(id, direction);
     const cfg = art && sprite.ownerDocument && sprite.ownerDocument !== document ?
       {...art, src:new URL(art.src, document.baseURI).href} : art;
@@ -831,7 +842,8 @@
       if (layer.dataset.localHat) { layer.replaceChildren(); layer.removeAttribute('style'); delete layer.dataset.localHat; }
       return null;
     }
-    const changingHat = cfg.attachmentRole === 'head' && layer.dataset.localHat !== cfg.id &&
+    const changingHat = layer.dataset.localHat!==cfg.id&&(/^1022[5-9]$/.test(cfg.id)||/^1022[5-9]$/.test(layer.dataset.localHat))||
+      cfg.attachmentRole === 'head' && layer.dataset.localHat !== cfg.id &&
       (ATTACHMENT_ROLES[layer.dataset.localHat] === 'head'||layer.dataset.localHat==='10213'||layer.dataset.localHat==='10028'||scarfFilter(layer.dataset.localHat)||layer.dataset.localHat==='10035'||paperHat(layer.dataset.localHat)||Object.hasOwn(eventHats,layer.dataset.localHat));
     layer.dataset.localHat = cfg.id;
     Object.assign(layer.style, {width:cfg.width + 'px', height:cfg.height ? cfg.height + 'px' : 'auto',
@@ -1467,6 +1479,13 @@
     if (!bag) return api;
     initialized = true;
     bag.classList.add('local-inventory');
+    if(options.openDragonTrial){
+      const trial=document.createElement('button');
+      trial.type='button';trial.id='dragonTrial';trial.textContent='龙族之帽试戴';
+      trial.setAttribute('aria-haspopup','dialog');
+      trial.onclick=e=>{e.stopPropagation();options.openDragonTrial?.();};
+      bag.appendChild(trial);
+    }
     // The little hammer already drawn on the left cover opens the workshop.
     if(window.BoxCraft?.open){
       const hammer=document.createElement('button');

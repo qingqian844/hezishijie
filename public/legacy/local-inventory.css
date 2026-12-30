@@ -68,6 +68,13 @@
   border-radius:12px;border:1px solid #c49128;cursor:pointer
 }
 #backpackPic .inventory-warehouse:hover{background:#fff7d2}
+#backpackPic #dragonTrial{
+  position:absolute;z-index:633;left:149px;top:203px;width:141px;height:33px;padding:0;
+  background:linear-gradient(#9af7e0,#2ac1b1);color:#074746;border:2px solid #117d79;
+  box-shadow:inset 0 2px #e1fff1,0 2px #bfa263;border-radius:17px;
+  font:700 17px/27px round,"PingFang SC",sans-serif;cursor:pointer;touch-action:manipulation
+}
+#backpackPic #dragonTrial:hover,#backpackPic #dragonTrial:focus-visible{background:#c6ffec;outline:2px solid #158585}
 #backpackPic .inventory-stock-notice{
   position:absolute;inset:0;display:grid;place-content:center;border:0;border-radius:12px;
   background:#37210040;color:white;font:20px/32px round,sans-serif;text-shadow:0 2px 3px #753600;

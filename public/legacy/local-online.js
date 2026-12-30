@@ -216,7 +216,9 @@
       if(typeof data.medal==='string'&&/^(?:5000[01234568]|50015|red-flag|cap-space|mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))|weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|challenge-friend-(?:[1-9]|1[0-6])|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4]))|career-(?:football|chef|gamer|angel|racer)|chef-(?:diet|wash|cut|grain)|mini-(?:catchbaozi|digtreasure|mailhelper|zuma|antguard|supperzzle)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(data.medal))name.dataset.medal=data.medal;
       else delete name.dataset.medal;
     }
-    root.BoxInventory?.applyHat(el,hat,(3-dir+8)%8,data.outfit?.paint||'factory');
+    // 试戴只改外形，资料卡、驾照及行走仍按本人的原装扮处理。
+    const dragon=typeof data.dragonForm==='string'&&/^1022[5-9]$/.test(data.dragonForm);
+    root.BoxInventory?.applyHat(el,dragon?data.dragonForm:hat,(3-dir+8)%8,data.outfit?.paint||'factory');
     const spring=root.BoxInventory?.usesSpring?.(hat)??true;
     el.classList.toggle('spring',spring);if(!spring){clearLater(p.stepTimer);p.stepTimer=null;el.classList.remove('walkani');}
     const spiritId=(['seedBaby','dropBaby','numbMonkey','thunderMice'].includes(data.spirit)||root.BoxCompanions?.isFighter?.(data.spirit))||root.BoxCompanions?.isPersonalSpirit?.(data.spirit)?data.spirit:null;
@@ -246,7 +248,7 @@
       const body=el.querySelector('.box');if(body)body.style.visibility='visible';
       p={el,data:{...data},pose:serverPose(data,serverTime??data.serverTime),stepStarted:0,stepTimer:0,chatTimer:0,actionTimer:0,emojiTimer:0};peers.set(String(data.account),p);container.appendChild(el);paint(p);
       el.style.left=data.x+'px';el.style.top=data.y+'px';depth(el,data.y);void el.offsetWidth;
-    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,title:data.title,medal:data.medal,redName:data.redName,spiritStage:data.spiritStage,spiritLook:data.spiritLook};paint(p);}
+    }else {if(hasPose(data)){const next=serverPose(data,serverTime??data.serverTime,p.pose);if(p.pose&&!next)root.BoxAvatarActions?.stop(p.el);p.pose=next;}p.data={...p.data,...data,dragonForm:data.dragonForm,title:data.title,medal:data.medal,redName:data.redName,spiritStage:data.spiritStage,spiritLook:data.spiritLook};paint(p);}
     return p;
   }
   function movePeer(packet){

@@ -2,6 +2,7 @@ import {WebSocketServer, WebSocket} from 'ws';
 import {randomUUID} from 'node:crypto';
 import {inDen} from './world-battle-catalog.mjs';
 import {wornMedal} from './medals-store.mjs';
+import {visibleDragon} from './dragon-hats.mjs';
 import {SPIRIT_BY_ID,followedInstance} from './spirit-catalog.mjs';
 import {personalFollower} from './crystal-ball.mjs';
 import {effectiveHat,movementSpeed,publicOutfit,wornPhantom} from './transport-rules.mjs';
@@ -139,7 +140,8 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     // snapshot without a title also clears a previously equipped one.
     const title=(profile?.oath?.equipped===true||profile?.athlete?.equipped===true)?store.wornTitle?.(profile):null;
     const medal=wornMedal(profile);
-    return {account,...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),...(evolved&&followed.appearance===2?{spiritLook:2}:{}),movementSpeed:playerSpeed(profile,account)};
+    const dragonForm=visibleDragon(profile);
+    return {account,...(dragonForm?{dragonForm}:{}),...(title?{title}:{}),...(medal?{medal}:{}),name:String(profile?.name||account).replace(/[\u0000-\u001f]/g,'').slice(0,24),skin:safeSkin(profile?.skin),hat,outfit:publicOutfit(profile,hat),spirit,...(evolved?{spiritStage:1}:{}),...(evolved&&followed.appearance===2?{spiritLook:2}:{}),movementSpeed:playerSpeed(profile,account)};
   }
   function pose(c){return c.pose?{...c.pose}:null;}
   // The timer belongs to this connection, never to a public avatar.
