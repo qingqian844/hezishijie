@@ -42,8 +42,8 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
     const axle=el('div',null,'axle');
     axle.append(wheel);frame.append(axle);list.append(frame,guide);
     guide.append(el('strong','第一式 · 找到秘籍','ribbon'),el('h2','让红珠对准上方的箭头'),
-      el('p','点左右按钮旋转。对准以后，展开昆塔秘籍，选「硬功」。'),level,
-      el('small','原攻略要求 IQ 与 EQ 合计达到 2,000。本机未接入这两项分值，可在这里体验操作。','history'));
+      el('p','点左右按钮旋转。对准以后，展开昆塔秘籍，选硬功或轻功。'),level,
+      el('small','铁砂掌攻略提到 IQ 与 EQ 合计 2,000。本机保留操作体验，轻功没有这项限制。','history'));
     let offset=angle;
     function spin(step){
       if(step){
@@ -75,8 +75,18 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
       el('p','瞄准石块中间偏下，点一下出掌。打偏可以再试。每块击碎后，自己决定何时换下一块。'),
       el('p','也可用方向键移动准星，用空格或回车出掌。','tip'));
     list.append(leaf,pages);
-    button(nav,'硬功',train,'accept').focus();button(nav,'重转一次',start,'quiet');close();
-    note('本机以击碎三块练习石为目标。木人桩的日课照常保留。');
+    button(nav,'硬功',train,'accept').focus();
+    const light=button(nav,'轻功 · 珠峰绝顶',async()=>{
+      if(angle!==0||light.disabled)return;
+      light.disabled=true;
+      try{
+        const {openSummit}=await import('./summit.mjs?v=video-788');
+        if(light.isConnected&&angle===0)openSummit({owner,server,ticket,turns:turns.slice(),back:manual,go});
+      }catch{if(light.isConnected)note('轻功页还没有准备好，请再试一次。',true);}
+      finally{light.disabled=false;}
+    },'light-skill');
+    button(nav,'重转一次',start,'quiet');close();
+    note('硬功练铁砂掌，轻功踩石台登珠峰。木人桩日课照常保留。');
   }
   function train(){
     if(angle!==0||hits.length>=3)return;
@@ -151,7 +161,10 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
     if(!record){
       button(nav,'确认记下',()=>send({action:'record',owner,server,ticket,turns,hits,confirmed:true}),'accept').focus();
       button(nav,'先不记',manual,'quiet');
-    }else button(nav,'再练铁砂掌',start,'accept').focus();
+    }else{
+      button(nav,'再练铁砂掌',start,'accept').focus();
+      button(nav,'回转盘选轻功',start,'light-skill');
+    }
     close();
     note(record?(source.replayed?'已核对原练习单，没有重复记入。':'铁砂掌的首次记录已保存。'):'不会增加或扣除木人桩的日课点数。');
   }

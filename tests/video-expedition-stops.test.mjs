@@ -868,7 +868,7 @@ test('昆塔山洞 · 转盘用触控或键盘进铁砂掌，木人桩与隐卫�
  const actions=[()=>wheel.click(),()=>wheel.emit('keydown',{key:'Enter'}),()=>wheel.emit('keydown',{key:' '})];
  for(const go of actions){
   const n=h.calls.length;go();assert.equal(h.calls.length,n+1);
-  assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/iron-palm\.html\?v=video-763$/);
+  assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/iron-palm\.html\?v=video-788$/);
  }
  for(const id of ['tangList','jinnang','kungFuPost','huntPoster','yinweiTrainingCampAd'])assert.ok(get(id).isConnected);
  get('kungFuPost').click();assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/index\.html/);

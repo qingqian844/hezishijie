@@ -2707,3 +2707,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/diving-inn` 返回本人当前报价、待退住宿和上一单。`POST /api/diving-inn/action` 的 `offer` 在柜台读完须知后生成十分钟报价。`cancel` 只撤销未付款报价。
 - `pay` 在客房核对本人、站台、帽子、套餐、天数和余额。`checkout` 核实住宿单并一次结算。同一 `requestId` 重发只回原单和当前资料。
+
+### 昆塔轻功登顶与每日堂贡献（第 788 批）
+
+- 沿用 `POST /api/iron-palm/action`。`summitView` 查看当前轮，`summitStart` 核对转盘，`summitStep` 逐段提交 `runId`、`zone`、`phase`、`frames` 和 `moves`，按同一套落点规则复核。
+- `summitQuit` 需明确确认。`summitCheck` 只按本人 `requestId` 读原单与当前进度，不再增加贡献。每日贡献按账号汇总。落回同一只黄兔时，高跳与自救可同时计数。验单分别比对两项与总跳数，连续回弹也能继续、查单和重开。

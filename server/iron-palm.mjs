@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createSummit} from './summit-store.mjs';
 import {complete,validTicket,bookId} from '../public/legacy/canvas/kung-fu/palm-drill.mjs';
 
 const error=(code,text,status=409)=>{throw new ApiError(status,'PALM_'+code,text);};
@@ -42,7 +43,9 @@ export function createIronPalm({db,now,transaction,requireProfile,getLiveActor,i
     return {profile,palm:{book:bookId,account,server,scene,record,ticket}};
   }
   const getIronPalm=(account,ctx)=>sheet(here(account,ctx),ctx);
+  const summit=createSummit({db,now,transaction,getIronPalm,isDeploymentDraining});
   function ironPalmAction(account,body,ctx){
+    if(typeof body?.action==='string'&&body.action.startsWith('summit'))return summit(account,body,ctx);
     validate(body,account);
     return transaction(()=>{
       const profile=here(account,ctx),{server}=profile,prior=found.get(account);

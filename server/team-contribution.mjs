@@ -30,6 +30,10 @@ function warReceipt(one,account,m,warId){
   return result?{...result}:null;
 }
 
+// Only the authoritative server-side settlement reads this joint account,
+// including the membership epoch used by the existing war and tonic rules.
+export {membership as contributionMember,dayOf as contributionDay};
+
 export function createWarContribution({db,one,run}){
   db.exec(`CREATE TABLE IF NOT EXISTS team_combat_contributions(
     war_id TEXT NOT NULL REFERENCES team_combat_war_settlements(war_id),
