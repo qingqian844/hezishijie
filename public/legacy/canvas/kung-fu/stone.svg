@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 166" preserveAspectRatio="none">
+  <title>硬功练习石 · 本机绘制</title>
+  <defs>
+    <linearGradient id="slate" x2=".1" y2="1">
+      <stop stop-color="#9ca7ae"/><stop offset=".67" stop-color="#687483"/><stop offset="1" stop-color="#464d61"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M5 72 38 26 95 6 179 7 221 27 250 63 256 107 234 145 166 160 59 156 8 134Z" fill="url(#slate)" stroke="#34293b" stroke-width="8"/>
+    <path d="M8 71 39 28 96 9 177 10 219 29 176 51 60 54Z" fill="#d8dbcb"/>
+    <path d="m39 28 21 26L8 71Z" fill="#a9adb0"/>
+    <path d="m60 54 36-45 41 12 39 30Z" fill="#bec7ca"/>
+    <path d="m176 51 43-22 29 37 4 40-21 36-48-24 12-41Z" fill="#4d5369"/>
+    <path d="M8 71 60 54 41 98 11 132Z" fill="#919fad"/>
+    <path d="m10 131 32-33 33 32 108-12 48 24-63 14-109-3Z" fill="#3e4156"/>
+    <path d="m43 98 41 20 78-12 34-29-16 41-105 12Z" fill="#657283"/>
+    <path d="m28 63 34-10 108-2M12 93l-1 18M177 51l18 23" fill="none" stroke="#fffbe2" stroke-width="5" stroke-linecap="round" opacity=".73"/>
+    <path d="m59 53 23 9-8 14 29 17-15-19 9-15Z M168 12l-19 15 21 11-17-11 22-15Z M218 125l-20-30 2 17-15 9 17-4Z" fill="#3f4253"/>
+  </g>
+</svg>

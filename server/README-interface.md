@@ -2581,3 +2581,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/father-gift` 返回 `story` 与 `serverTime`，`step` 记录已确认的页数，`via` 提示登船路径。`POST /api/father-gift/action` 按步骤、选项、当前票据和请求号确认。
 - `father_gift_steps` 对同一角色分别按单号和页码去重。`12832` 仅记为手记线索，交还时不取走背包物品，不授予道具或称号。
+
+### 昆塔转盘与铁砂掌（第 763 批）
+
+- `GET /api/iron-palm` 读取练习与首次记录。`POST /api/iron-palm/action` 提交 `record`，用本轮票据复核 `turns`、`hits` 和站台。
+- `check: true` 配合原 `requestId` 只查本人练习单，不补发奖励，不能替其他角色登记。

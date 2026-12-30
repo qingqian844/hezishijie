@@ -850,6 +850,19 @@ test('游戏大棚 · 虎猫赛跑入口与机器分开，离开大棚不再开�
  load('1');const n=h.calls.length;spot.click();assert.equal(h.calls.length,n);
 });
 
+test('昆塔山洞 · 转盘用触控或键盘进铁砂掌，木人桩与隐卫营独立，离场不能再开',()=>{
+ const h=traceHotspots(),{load,get}=world({handler:h.run});load('9');
+ const wheel=get('palmWheel');assert.equal(wheel.tabIndex,0);assert.equal(wheel.textContent,'昆塔转盘');
+ const actions=[()=>wheel.click(),()=>wheel.emit('keydown',{key:'Enter'}),()=>wheel.emit('keydown',{key:' '})];
+ for(const go of actions){
+  const n=h.calls.length;go();assert.equal(h.calls.length,n+1);
+  assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/iron-palm\.html\?v=video-763$/);
+ }
+ for(const id of ['tangList','jinnang','kungFuPost','huntPoster','yinweiTrainingCampAd'])assert.ok(get(id).isConnected);
+ get('kungFuPost').click();assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/index\.html/);
+ load('tang');const n=h.calls.length;for(const go of actions)go();assert.equal(h.calls.length,n);
+});
+
 test('昆塔山洞木人桩旁能练功，不挤占堂花名册与锦囊',()=>{
  const h=traceHotspots(),{load,get}=world({handler:h.run});load('9');const post=get('kungFuPost');
  assert.equal(post.tabIndex,0);post.click();assert.match(h.calls.at(-1)[1],/^canvas\/kung-fu\/index\.html/);

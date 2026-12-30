@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280">
+  <title>昆塔转盘 · 本机八格练习盘</title>
+  <defs>
+    <linearGradient id="brass" x2=".24" y2="1">
+      <stop stop-color="#fff3ae"/><stop offset=".3" stop-color="#f2b44a"/><stop offset=".75" stop-color="#c26428"/><stop offset="1" stop-color="#ffe390"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".7" y2="1">
+      <stop stop-color="#35625e"/><stop offset="1" stop-color="#142135"/>
+    </linearGradient>
+    <radialGradient id="chalk"><stop stop-color="#fffde8"/><stop offset="1" stop-color="#ffdc97"/></radialGradient>
+  </defs>
+  <path d="M88 5h104l83 83v104l-83 83H88L5 192V88Z" fill="url(#brass)" stroke="#512120" stroke-width="8"/>
+  <path d="M91 15h98l76 76v98l-76 76H91l-76-76V91Z" fill="none" stroke="#ac5a25" stroke-width="3"/>
+    <g transform="rotate(0 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h28M126 37h28" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ff4724" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(45 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h10m8 0h10M126 37h28" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(90 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h28M126 37h10m8 0h10" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(135 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h10m8 0h10M126 37h10m8 0h10" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(180 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h28M126 37h28" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(225 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h10m8 0h10M126 37h28" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(270 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h28M126 37h10m8 0h10" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+    <g transform="rotate(315 140 140)">
+      <path d="M122 25h36l5 13h-46Z" fill="#6d2b20" stroke="#40171d" stroke-width="2"/>
+      <path d="M126 31h10m8 0h10M126 37h10m8 0h10" fill="none" stroke="#ffda86" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="140" cy="15" r="5" fill="#ffe599" stroke="#642918" stroke-width="2"/>
+    </g>
+  <circle cx="140" cy="140" r="96" stroke="#793d26" stroke-width="6" fill="#a57446"/>
+  <circle cx="140" cy="140" r="90" stroke="#ffdf91" stroke-width="5" fill="url(#ink)"/>
+  <path d="M140 52a88 88 0 0 0 0 176a44 44 0 0 1 0-88a44 44 0 0 0 0-88Z" fill="url(#chalk)"/>
+  <circle cx="140" cy="96" r="15" fill="#f34b22" stroke="#76231e" stroke-width="5"/>
+  <circle cx="135" cy="91" r="5" fill="#fffcd4"/>
+  <circle cx="140" cy="184" r="13" fill="#fce8a3"/>
+  <path d="M105 65C73 77 48 125 66 161M180 215c32-17 49-57 40-86" fill="none" stroke="#fff8be" stroke-width="5" stroke-linecap="round" opacity=".52"/>
+</svg>

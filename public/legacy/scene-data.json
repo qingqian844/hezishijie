@@ -2801,6 +2801,11 @@
         "label": "木人桩练功"
       },
       {
+        "id": "palmWheel",
+        "type": 0,
+        "label": "昆塔转盘"
+      },
+      {
         "id": "huntPoster",
         "type": 0,
         "label": "招募勇士"
