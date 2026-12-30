@@ -2445,3 +2445,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/spirits` 的 `spirits.mirror.partyVersion` 为 1 时支持轮换。`POST /api/spirits/action` 的 `startFight` 可带 `team`，`fightTurn` 选择 `switch` 和 `nextId`。不接受客户端指定经验。
 - `fight.reward.base` 为本场基数，`shares` 列出各自实伤、等级折算、经验和升级。原有 `earnedXp` 统计全队实得值，掉蛋、材料和赛季沿原规则结算。
+
+### 隐卫补给站的2B铅笔（第 736 批）
+
+- `GET /api/kunta` 对已登记的隐卫返回 `pencilShop`。`POST /api/kunta/action` 的 `buyPencil` 要求本人在线、原站原场、空闲、版本及报价有效。核对 `relic:61020013`、`secretOrders`、价格和余额后，返回 `pencilPurchase`。
+- `checkPencil` 只收动作、`owner` 和原 `requestId`，允许换站查本人订单。`pencilPurchase.after` 是成交时余款，当前密令读最新背包。未找到原单时不补买。

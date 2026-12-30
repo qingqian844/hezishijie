@@ -19,7 +19,7 @@
     if(!same()||!data||!Number.isFinite(data.serverTime))throw Error('昆塔资料无法核对，请重新读取');
     const next=data.kunta;if(next!==null&&(!root.BoxKuntaCard.validate(next)||String(next.account)!==actor))throw Error('昆塔资料不属于当前账号');
     if((next?.revision??-1)<hintedRevision||state&&(!next||next.revision<state.revision))return false;
-    state=next;bands?.receive(data);enrollment=data.enrollment||null;clockAt=data.serverTime;clockTick=performance.now();return true;
+    state=next;bands?.receive(data);pencil?.receive(data);enrollment=data.enrollment||null;clockAt=data.serverTime;clockTick=performance.now();return true;
   }
   async function refresh(){
     if(!same()||busy||retryBody)return false;const token=generation;busy=true;render();
@@ -33,9 +33,11 @@
     finally{if(token===generation&&same()){busy=false;render();showLessonPanel();}}
   }
   async function action(body){
-    const orderAction=body.action==='buyBands'||body.action==='checkBands';
+    const pencilOrder=body.action==='buyPencil'||body.action==='checkPencil';
+    const orderAction=pencilOrder||body.action==='buyBands'||body.action==='checkBands';
+    const purchase=pencilOrder?pencil:bands;
     if(!same()||busy)return false;const token=generation,order=++serial;busy=true;notice='';render();
-    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(orderAction&&!bands?.verify(data,body))throw Error('橡皮筋回执无法核对');if(body.action==='craftWeapon'){
+    try{const data=await request('/api/kunta/action',{method:'POST',body});if(token!==generation||!same())return false;if(orderAction&&!purchase?.verify(data,body))throw Error('购买回执无法核对');if(body.action==='craftWeapon'){
       const r=data.crafted,recipe=catalog.relics.weaponRecipes.find(x=>x.itemId===body.itemId);
       if(!recipe||!r||r.itemId!==body.itemId||r.scene!==scene||r.server!==server||
          r.reforged!==(body.instanceId!==null)||r.reforged&&r.instanceId!==body.instanceId||
@@ -63,11 +65,11 @@
       redeem='';
     }
     const updated=adopt(data);
-    if(orderAction){acceptedSerial=order;failed=false;notice='';bands.done(data,updated);return true;}
+    if(orderAction){acceptedSerial=order;failed=false;notice='';purchase.done(data,updated);return true;}
     if(updated&&data.supply?.tonic&&String(data.profile?.account)===actor)host.BoxAPI?.adopt?.(data.profile);
     acceptedSerial=order;retryBody=null;failed=false;notice=data.message||'已保存';return true;}
-    catch(error){if(token!==generation||!same())return false;if(orderAction){notice='';failed=false;bands.fail(error,body);return false;}notice=error.message||'操作未完成';retryBody=!error.status||error.status>=500?body:null;failed=true;return false;}
-    finally{if(orderAction)bands?.release();if(token===generation&&same()){busy=false;if(!retryBody&&pendingUpdate())refresh();else render();}}
+    catch(error){if(token!==generation||!same())return false;if(orderAction){notice='';failed=false;purchase.fail(error,body);return false;}notice=error.message||'操作未完成';retryBody=!error.status||error.status>=500?body:null;failed=true;return false;}
+    finally{if(orderAction)purchase?.release?.();if(token===generation&&same()){busy=false;if(!retryBody&&pendingUpdate())refresh();else render();}}
   }
   function mutate(name,extra={}){if(retryBody||pendingUpdate()||!same())return false;try{return action({action:name,...extra,...(['enroll','equip','unequip','startPractice'].includes(name)?{expectedRevision:state?.revision||0}:{}),requestId:uuid()});}catch(error){notice=error.message;failed=true;render();return false;}}
   function navigate(scene,view='kunta'){if(busy||retryBody)return;host.postMessage({type:'box-world:yinwei-mission-nav',scene,view,combatMode:'kunta'},root.location.origin);}
@@ -131,13 +133,26 @@
   // The old item directory names the ten materials, but not the prices or
   // recipes. Only the server-projected balance is spendable. Album entries stay lit.
   let shelf=0,formula=null,confirmRelic='';
-  const bands=root.BoxKuntaBands?.({
+  const shopWindow={
     host,app,profile,node,button,same,locked,render,refresh,navigate,uuid,
     submit(body){confirmRelic='';return action(body);},
     get context(){return {owner:actor,scene,server};},
     get state(){return state;},get catalog(){return catalog;},
     get formula(){return formula;},get weapon(){return shelf===-1;},
     get busy(){return busy;}
+  };
+  const bands=root.BoxKuntaBands?.(shopWindow);
+  const pencil=root.BoxKuntaPencil?.(shopWindow,id=>{
+    if(locked())return;
+    selectedSlot=null;selected=id;memberOnly=false;category='gear';
+    leaf=Math.max(0,Math.floor(bagContents().findIndex(i=>i.instanceId===id)/20));
+    dialog='bag';notice=confirmRelic=redeem='';render();
+    [...app.querySelectorAll('.ak-bag-item')].find(b=>b.dataset.instanceId===id)?.scrollIntoView?.({block:'nearest'});
+  },id=>{
+    if(locked())return;
+    const book=catalog.relics,recipe=book.recipes.find(r=>r.itemId===id);
+    shelf=book.groups.indexOf(recipe.group);formula=id;
+    dialog='forge';notice=confirmRelic=redeem='';render();
   });
   const relicStock=id=>Number.isSafeInteger(state.relicStock?.[id])?state.relicStock[id]:0;
   function materialImage(id){
@@ -217,6 +232,8 @@
         }),'ak-button primary',locked()));
     }else controls.append(button(weapons?(held?'重铸武器':'合成武器'):'合成法宝',()=>{confirmRelic=formula;notice='';render();},'ak-button primary',locked()));
     if(weapons&&confirmRelic!==formula)controls.append(button('查看武器勋章',weaponWall,'ak-button',locked()));
+    if(!made&&confirmRelic!==formula&&pencil?.enabled&&formula===pencil.id)
+      controls.append(button(pencil.pending?'核对购笔':'密令直购',()=>openSupply(6),'ak-button ak-pencil-link',locked()));
     right.append(controls);bench.append(left,right);panel.append(tabs,bench);bands?.footer(panel);
     panel.append(node('p','ak-relic-tip',weapons?'本地重温 · 旧配方的合成也算。任务、掉落或兑换的装备可按相同用料重铸一次。':'本地复原配方 · 每种合成一次，消耗材料，不消耗图鉴藏品。数量为持有 / 需要。'));
   }
@@ -287,7 +304,7 @@
   function openSupply(tab=0){
     if(locked())return;
     if(!catalog?.supplies||!state.supplies){notice='未能读到补给目录，请重新打开隐卫背包。';failed=true;render();return;}
-    supplyPage=tab===5&&state.pillow?5:tab===4&&state.envoyCard?4:0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
+    supplyPage=tab===5&&state.pillow?5:tab===4&&state.envoyCard?4:pencil?.enabled&&(tab===6||pencil.pending)?6:0;supplyId=state.supplies.active?.itemId||'';dialog='supplies';notice=redeem='';render();
   }
   const symbols={xp:'经',drop:'宝',first:'先',crit:'暴',evade:'闪'};
   function tonicArt(id){
@@ -368,17 +385,20 @@
     const held=o=>o.uses?(own.stock[o.itemId]||0):state.dojo.tonics.find(t=>t.itemId===o.itemId)?.quantity||0;
     const all=data.cards.concat(data.drinks);
     if(state.pillow?.left)all.push(state.pillow);
+    if(supplyPage===6&&!pencil?.enabled)supplyPage=0;
     const rows=supplyPage===0?all.filter(o=>held(o)>0):supplyPage===1?data.cards.slice(0,12):supplyPage===2?data.cards.slice(12):data.drinks;
     if(!rows.some(o=>o.itemId===supplyId))supplyId=rows[0]?.itemId||'';
     const tabs=['我持有的','经验与掉落','对战加成','精力补给'];
     const gift=state.envoyCard,free=data.cards.find(o=>o.itemId===gift?.itemId);
     if(free)tabs.push('密使领卡');
     if(state.pillow)tabs[5]='七月赠礼';
+    if(pencil?.enabled){tabs[6]='2B铅笔';nav.className+=' ak-with-pencil';}
     tabs.forEach((title,i)=>{
       const b=button(title,()=>{supplyId=notice=redeem='';supplyPage=i;render();},'ak-shelf',locked());
       b.setAttribute('aria-pressed',String(supplyPage===i));nav.append(b);
     });
     nav.append(node('strong','','密令 '+state.secretOrders));
+    if(supplyPage===6)return pencil.shelf(panel,nav,body);
     panel.append(nav,body,node('p','ak-supply-active',supplyPage===5?
       '当前精力 '+state.dojo.energy+' / '+state.dojo.maxEnergy+'　·　回到道场后从行囊中使用，精力已满时不消耗。':active?'已启用：'+active.label+' · 剩余 '+active.left+' 次，换卡保留次数。':'尚未启用战斗卡 · 领取或兑换后需手动启用。'),
       node('p','ak-relic-tip',supplyPage===5?'本地重温 · 三个地点共领一次，活动结束后保留领取入口。':
@@ -427,6 +447,7 @@
     const liveCard=state.supplies?.active;
     const shop=button('补给站',openSupply,'ak-supply-link'+(liveCard?' active':''),locked());
     shop.title=liveCard?liveCard.label+' · 剩余 '+liveCard.left+' 次':'密令兑换精力道具和战斗卡';book.append(shop);
+    if(pencil?.pending){shop.className+=' ak-order-waiting';shop.title='进入补给站，核对铅笔原单';}
     const meter=combat.querySelector('.kunta-xp');
     meter.title=state.nextLevelXp===null?'已达最高等级':'经验：'+state.xp+' / '+state.nextLevelXp;
     for(const [kind,label,value,art] of [['energy','精力',state.dojo?.energy,'dojo-energy.svg'],['orders','密令',state.secretOrders,'reward-green-preview-v2.png']]){
@@ -491,6 +512,7 @@
     if(state&&dialog==='bag')bag();if(state&&dialog==='practice')practice();if(dialog==='rules')rules();const status=node('p','ak-status'+(dialog?' over':'')+(failed?' error':''),notice);status.setAttribute('role','status');app.append(status);
     if(retryBody){const retry=button('重试刚才的操作',()=>action(retryBody),'ak-button primary');retry.style.cssText='position:absolute;bottom:10px;left:425px;z-index:20';app.append(retry);}else if(failed){const reload=button('重新读取',refresh,'ak-button');reload.style.cssText='position:absolute;bottom:5px;left:460px;z-index:20';app.append(reload);}
     if(state&&dialog==='forge')bands?.overlay();
+    if(state&&dialog==='supplies'&&supplyPage===6)pencil?.overlay();
   }
   async function boot(){
     try{if(!profile()?.account)await root.BoxAPI.requireSession();const p=profile();actor=String(p.account);server=p.server;scene=p.scene;render();const token=generation;const results=await Promise.allSettled([request('/api/players/'+encodeURIComponent(actor)+'/public'),request('/api/kunta/catalog')]);if(token!==generation||!same())return;const user=results[0].status==='fulfilled'?results[0].value.user:null;if(user?.account===actor)person=user;if(results[1].status==='fulfilled')catalog=results[1].value;await refresh();}
@@ -498,7 +520,7 @@
   }
   for(const name of ['box:logout','pagehide'])listen(host,name,stop);if(host!==root)listen(root,'pagehide',stop);
   listen(host,'box:profile',()=>{if(actor&&!same())stop();});listen(host,'box:scenechanged',event=>{const next=event.detail?.id||event.detail?.scene;if(actor&&(!same()||next&&next!==scene))stop();});
-  listen(host,'box:kunta-updated',event=>{const hint=event.detail;if(!same()||String(hint?.account)!==actor||!Number.isSafeInteger(hint.revision)||hint.revision<0||hint.revision<=Math.max(hintedRevision,state?.revision??-1))return;hintedRevision=hint.revision;if(!busy&&!retryBody)refresh();});listen(root,'keydown',e=>{if(e.key==='Escape'&&!busy&&!retryBody){e.preventDefault();if(bands?.dismiss())return;if(dialog){dialog='';render();}else close();}});
+  listen(host,'box:kunta-updated',event=>{const hint=event.detail;if(!same()||String(hint?.account)!==actor||!Number.isSafeInteger(hint.revision)||hint.revision<0||hint.revision<=Math.max(hintedRevision,state?.revision??-1))return;hintedRevision=hint.revision;if(!busy&&!retryBody)refresh();});listen(root,'keydown',e=>{if(e.key==='Escape'&&!busy&&!retryBody){e.preventDefault();if(bands?.dismiss()||pencil?.dismiss())return;if(dialog){dialog='';render();}else close();}});
   root.BoxAuthKunta={refresh,close:stop,get state(){return state;}};boot();
 })(window);
 

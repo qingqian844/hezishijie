@@ -202,3 +202,26 @@
 .ak-band-actions .ak-button{min-width:125px;min-height:46px;font-weight:bold;font-size:18px;touch-action:manipulation}
 .ak-band-row button:focus-visible,.ak-band-lookup:focus-visible,.ak-band-actions button:focus-visible{outline:3px solid #543bbb;outline-offset:1px}
 .ak-band-row .primary,.ak-band-actions .primary,.ak-band-lookup.primary{background:linear-gradient(#1389ad,#106a8e);color:white;border-color:#145170}
+/* The station keeps its original six tabs. The shop is loaded with the bag. */
+.ak-exchange .ak-supply-tabs.ak-with-pencil .ak-shelf{padding-inline:7px;min-height:40px;white-space:nowrap;touch-action:manipulation}
+.ak-with-pencil strong{white-space:nowrap;font-size:16px;font-variant-numeric:tabular-nums}
+.ak-inventory .ak-supply-link.ak-order-waiting:after{content:"";position:absolute;right:0;top:-4px;
+  width:12px;height:12px;border-radius:50%;background:#ec5632;border:2px solid #fff9d4}
+.ak-pencil-card,.ak-pencil-side{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;
+  gap:8px;align-items:center;overflow:auto;overscroll-behavior:contain;color:#663814;font:16px/22px 'Microsoft YaHei',sans-serif}
+.ak-pencil-card{border-radius:14px;background:repeating-linear-gradient(transparent 0 24px,#b0d7d754 24px 25px),#fffdf3;
+  border:2px solid #dfbb69;padding:8px 18px}
+.ak-pencil-card header,.ak-pencil-card>div{display:flex;align-items:center;justify-content:center;gap:22px;width:100%}
+.ak-pencil-card img{width:100px;height:100px;background:radial-gradient(closest-side,#fff4a2,#fff2c4 87%,transparent);filter:drop-shadow(1px 3px 0 #7c5c2633)}
+.ak-pencil-card h3{margin:4px 0;color:#7f380b;font:bold 28px/34px 'Microsoft YaHei',sans-serif}
+.ak-pencil-card header b,.ak-pencil-card>strong{color:#206b54}
+.ak-pencil-card p,.ak-pencil-side p{margin:0;text-align:center;font-size:15px}
+.ak-pencil-card small{font-size:14px;color:#765228}
+.ak-pencil-side{padding:8px;background:linear-gradient(150deg,#f0fff9,#c3eeed);border:2px solid #51b2ae;border-radius:14px;color:#105659}
+.ak-pencil-side h3{margin:0;font-size:19px}
+.ak-pencil-side>strong{font-size:20px;line-height:30px;color:#9e4512}
+.ak-pencil-side .ak-pencil-note{font-size:14px;color:#842f16}
+.ak-pencil-card button,.ak-pencil-side button,.ak-make .ak-pencil-link{min-height:42px;touch-action:manipulation;
+  padding-inline:15px;font:bold 16px/21px 'Microsoft YaHei',sans-serif}
+.ak-pencil-side .primary,.ak-make .ak-pencil-link{border-color:#19546d;color:white;background:linear-gradient(#168ea3,#16657a)}
+.ak-pencil-card button:focus-visible,.ak-pencil-side button:focus-visible,.ak-pencil-link:focus-visible{outline:3px solid #243f8d;outline-offset:2px}
