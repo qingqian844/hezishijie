@@ -28,6 +28,15 @@ button.cool{background:linear-gradient(#bcf5eb,#70d7cb);box-shadow:inset 0 2px w
 #groups button{display:grid;grid-template-columns:53px 1fr;grid-template-rows:27px 21px;
  text-align:left;align-items:center;height:60px;border-radius:19px 6px 6px 19px;
  background:linear-gradient(#fbf6c6,#f0cb87);padding:4px 9px;position:relative}
+#sheets{display:flex;gap:8px}
+#sheets button{font-size:17px;min-height:42px;touch-action:manipulation}
+#groups.friend-menu{justify-content:start;gap:14px}
+.friend-menu aside{flex:1;background:#13424e;padding:14px 16px;border-radius:17px;border:2px solid #78c5ad;
+ color:#fff7d1;font:600 16px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+.friend-menu aside b{color:#ffe06f;font-size:19px}
+.friend-menu aside p{margin-top:12px}
+#groups.six-groups button{height:52px;padding:1px 9px;grid-template-rows:24px 21px;touch-action:manipulation}
+#groups.six-groups img{height:42px}
 #groups img{width:48px;height:46px;grid-row:span 2;object-fit:contain}
 #groups small{font-size:14px}
 #groups [aria-pressed=true]{background:linear-gradient(#ffad4d,#e55223);color:white;
@@ -54,6 +63,10 @@ button.cool{background:linear-gradient(#bcf5eb,#70d7cb);box-shadow:inset 0 2px w
 #needs button.ready{background:linear-gradient(#fffdd8,#ffe17a);border-color:#bc561f}
 #needs button.earned{background:linear-gradient(#ebffd2,#c6ef8a);border-color:#5c952f;opacity:1;box-shadow:0 3px #6a9032}
 #needs b{font-size:18px}
+.friend-prize #needs{gap:10px}
+.friend-prize #needs button{width:137px;touch-action:manipulation}
+.friend-prize #needs button.ready{cursor:pointer}
+.friend-prize .reward small{line-height:1.3}
 #needs span{font-size:15px;color:#7d3d1e}
 #needs .earned span{color:#385914}
 #needs .ready span{color:#ac3318}

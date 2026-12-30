@@ -109,6 +109,16 @@ h2,p{margin:0}h2{font-size:20px;color:#832e09}
 
 main{position:relative}
 #nav button.trial-tab{position:absolute;right:46px;top:17px;min-width:148px;font-size:16px;padding:8px 13px}
+#nav button.friend-tab{position:absolute;left:41px;top:16px;min-width:130px;min-height:40px;font-size:17px}
+#list.friend-quests{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr 90px;gap:11px}
+.friend-quests .trial-card{grid-template-columns:94px 1fr 91px;gap:12px;padding:5px 16px}
+.friend-quests .trial-card img{height:82px}
+.friend-quests .trial-card h2{font-size:21px}
+.friend-quests .trial-card p{font-size:16px}
+.friend-quests button{min-height:43px;touch-action:manipulation}
+.friend-quests .trial-progress{gap:12px}
+.friend-quests .trial-progress div{margin-right:auto}
+main:has(.friend-quests) #hint{max-width:890px;font-size:14px}
 #list.trials{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
 .trial-card{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;padding:7px;gap:4px;
  background:linear-gradient(#fffbea,#ffe3b0);border:2px solid #6d3613;border-radius:16px;box-shadow:inset 0 0 0 3px #fff9d7}

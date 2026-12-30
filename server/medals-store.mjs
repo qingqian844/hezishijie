@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {memoryCards,spendMemoryCard} from './memory-store.mjs';
 import {here as dutyStation,trafficStop} from '../public/legacy/canvas/duty/stops.mjs';
 import {ApiError} from './auth.mjs';
-import {kuntaMedals,trialProgress,weaponProgress,maskProgress} from './kunta-medals.mjs';
+import {kuntaMedals,trialProgress,weaponProgress,maskProgress,friendChallengeCount} from './kunta-medals.mjs';
 import {PROFESSION_COURSES} from './profession-catalog.mjs';
 import {readChefBook,chefMedals} from './chef-book.mjs';
 import {createMinigameProgress,minigameMedals} from './minigame-medals.mjs';
@@ -180,7 +180,9 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const trials=trialProgress(db,account),weapons=weaponProgress(db,account),faces=maskProgress(db,account);
     const {completed}=readChefBook(db,account);
     const games=minigameProgress(account);
-    const rows=catalog.map(({id,name,rule,source,course,skill,game})=>{
+    const friendCount=friendChallengeCount(db,account);
+    const rows=catalog.map(({id,name,rule,source,course,skill,game,required:goal})=>{
+      if(source==='challenge')return {id,name,rule,source,required:goal,count:friendCount,owned:owns(p,id),eligible:friendCount>=goal};
       if(source==='minigame')return {id,name,rule,source,game,owned:owns(p,id),eligible:games.has(game),best:games.get(game)??null};
       if(source==='chefBook')return {id,name,rule,source,skill,owned:owns(p,id),eligible:completed.includes(skill)};
       const required=course&&PROFESSION_COURSES.find(c=>c.id===course);
@@ -197,7 +199,7 @@ export function createMedalsStore({db,one,run,transaction,persist,getLiveActor,r
     const scope=seal(account,server,scene,p.visitOwner||'',p.visitTeamId??null);
     const look=publicHonorWall(p);
     // Keep legacy tickets unchanged until a new category has progress.
-    const signed=rows.filter(m=>(m.source!=='chefBook'||completed.length)&&(m.source!=='minigame'||games.size));
+    const signed=rows.filter(m=>(m.source!=='challenge'||friendCount)&&(m.source!=='chefBook'||completed.length)&&(m.source!=='minigame'||games.size));
     const ticket=seal('medal-wall',scope,state.serial,worn,camp.side,hasFlag(p),p.outfit?.hat,signed.map(m=>[m.owned,m.eligible]),...(look?[look]:[]));
     return {account,server,scene,ticket,rows,worn,camp:{...camp},look,...(hasFlag(p)?{trafficPay:pay.summary(p,time)}:{})};
   }

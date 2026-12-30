@@ -263,7 +263,10 @@ export function createSparring({db,one,run,all,actor,read,project,day,now,uuid,p
   // result and the separate recruitment reward are not field drops.
   const ordersEnd=challenge&&doubleOrdersUntil(time);
   if(ordersEnd)plan.ordersEnd=ordersEnd;
-  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,...(school&&{school}),server:profile.server,...plan},time))
+  // 在原战报里只记本次结算时的好友事实，领章时不按后来的好友名单倒推。
+  const friend=challenge&&one('SELECT 1 FROM friendships WHERE account_low=min(?,?) AND account_high=max(?,?)',
+   account,target,account,target);
+  if(!event(account,'sparring',today+':'+body.mode+':'+target,{...growth,target,opponent:rival.account,mode:body.mode,id,titleWon,...(friend&&{friendChallenge:true}),...(school&&{school}),server:profile.server,...plan},time))
    fail('PLAYED','今天已经来过这家道场了。');
   return {message:outcome==='won'?'战斗胜利':'战斗失败',growth,
    sparring:{id,day:today,mode:body.mode,target,titleWon,...(school&&{school}),me,enemy,outcome,rounds,...(summer&&{summer}),...plan,arena:history.length%2?'underwater':'temple'}};

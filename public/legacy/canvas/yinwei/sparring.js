@@ -355,6 +355,11 @@
   if(view==='family'||(view==='roster'&&actor===visit.venue.account)||view==='visit'){close();return;}
   view='visit';selected=null;tip='';render();
  }
+ function friendProgress(){
+  if(!here()||retry||busy())return;
+  host.postMessage({type:'box-world:journey-go',rule:'challenge-wall',destination:'challenge',
+   target:{account:actor,server,scene:'meditationRoom'}},root.location.origin);
+ }
  function roster(){
   const {members,pages}=visit.roster;
   const wrap=node('section','sv-list');wrap.setAttribute('aria-label','选择道场');
@@ -363,6 +368,7 @@
    const b=button(title,()=>read(visit.venue.account,'roster',{tab:id,page:1}),'sv-tab');
    b.setAttribute('aria-pressed',String(tab===id));strip.append(b);
   }
+  strip.append(button('挑战好友勋章',friendProgress,'sv-tab sv-achievement'));
   const turn=step=>read(visit.venue.account,'roster',{page:page+step});
   const controls=node('div','sv-chooser');
   controls.append(button('联机 PK',()=>go('duels'),'sv-online'),
@@ -695,6 +701,10 @@
    total.ordersAdded+=r.pickup.ordersAdded;
   }
   const sheet=board.prizes(p,total,dismissResult,{sparring:true});
+  if(r.mode==='challenge'){
+   const link=button('查好友勋章',friendProgress,'sv-check-medals',!!retry);
+   link.title='查看结算时仍是好友的主动切磋进度';sheet.append(link);
+  }
   if(total.sports){
    const badge=button('勇气之翼 +'+total.sports.amount+'　›',()=>host.postMessage({
     type:'box-world:journey-go',rule:'wing-board',destination:'wings',target:{account:actor,server,scene:'meditationRoom'}

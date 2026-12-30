@@ -2365,3 +2365,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/professions/action` 增加 `craftChefHat`，按本人和帽号核验课程、现存头饰、材料、拼装顺序和明确确认。沿用原职业帽的唯一领取记录。
 - `checkChefHat` 只按本人和帽号核对历史领取或已有物品。不存在时不发帽，已领、满包和寄售状态均保留。
+
+### 隐卫好友切磋与沙葫芦组合（第 720 批）
+
+- `GET /api/medals` 的 `wall.rows` 增加 `challenge-friend-1` 至 `challenge-friend-4`，按本人有效主动好友切磋结算计算 `count`。领取沿用原勋章操作。
+- `GET /api/achievements` 保留原有 `groups`，另在 `challenge` 展示 `friends` 组。`POST /api/achievements/action` 用 `collect` 核对本人、站台、所在场景、四章和确认凭据，同一组合只兑现一次。

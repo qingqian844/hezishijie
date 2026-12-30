@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+ <title>坚甲利兵勋章 · 本机图样</title>
+ <defs>
+  <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fffbc4"/><stop offset=".5" stop-color="#ffbf38"/><stop offset="1" stop-color="#fffbc4"/></linearGradient>
+  <linearGradient id="face" x2=".3" y2="1"><stop stop-color="#ffaf67"/><stop offset=".7" stop-color="#ae2e1c"/></linearGradient>
+ </defs>
+ <g stroke="#672e12" stroke-width="3" stroke-linejoin="round">
+  <path fill="url(#face)" d="M26 54 10 92 28 86 38 98 50 69 62 98 72 86 90 92 74 54Z"/>
+  <path fill="url(#rim)" d="m50 3 40 12v24q0 30-40 49Q10 69 10 39V15Z"/>
+  <path fill="url(#face)" stroke="#ae2e1c" stroke-width="2" d="m50 11 32 10v18q0 25-32 40Q18 64 18 39V21Z"/>
+ </g>
+ <text x="50" y="56" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="41" font-weight="900" text-anchor="middle" stroke="#ae2e1c" stroke-width="1" fill="#fffce0">坚</text>
+ <g fill="#ffe88e"><path d="M33.5 59l4 5-4 5-4-5Z"/><path d="M44.5 59l4 5-4 5-4-5Z"/><path d="M55.5 59l4 5-4 5-4-5Z"/><path d="M66.5 59l4 5-4 5-4-5Z"/></g>
+</svg>

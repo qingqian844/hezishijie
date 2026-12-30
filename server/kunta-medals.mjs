@@ -44,11 +44,29 @@ export function maskProgress(db,account){
  }
  return earned;
 }
+// 590657 的第二页列出挑战章及组合，未写逐章条件。本机从新结算的
+// 普通好友切磋起算，只有主动一方记进度，胜负均可，同局只算一次。
+export const friendMedals=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'].map((name,i)=>({
+ id:'challenge-friend-'+(i+1),source:'challenge',name:name+'勋章',required:i+1,
+ rule:'本机 · 主动与好友完成 '+(i+1)+' 次道场切磋，胜负均可。'
+}));
+export function friendChallengeCount(db,account){
+ return db.prepare(`SELECT count(*) AS n FROM (
+   SELECT DISTINCT json_extract(payload,'$.id') FROM kunta_events
+   WHERE account=? AND source_kind='sparring' AND json_type(payload,'$.friendChallenge')='true'
+     AND json_extract(payload,'$.mode')='challenge' AND json_extract(payload,'$.prize')='awarded'
+     AND json_extract(payload,'$.outcome') IN ('won','lost')
+     AND json_type(payload,'$.id')='text' AND json_extract(payload,'$.id')<>''
+     AND json_extract(payload,'$.target')=json_extract(payload,'$.opponent')
+     AND json_extract(payload,'$.target')<>account
+   LIMIT ?)`).get(account,friendMedals.length).n;
+}
 export const kuntaMedals=[
  ...keepers.map(({name,floor})=>({id:towerId(floor),source:'trial',name:'使命之塔'+floor+'层勋章',rule:'打败'+name})),
  ...areas.map(([{area,id}])=>({id:areaId(id),source:'trial',name:area+'勋章',rule:'完成'+area+'六关试炼'})),
  ...weaponRecipes.map(r=>({id:r.medal,source:'weapon',name:r.name+'武器勋章',rule:'合成'+r.name})),
- ...collection.map(({items,...award})=>award)
+ ...collection.map(({items,...award})=>award),
+ ...friendMedals
 ];
 
 export function trialProgress(db,account){

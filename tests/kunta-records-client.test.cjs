@@ -16,6 +16,17 @@ function pick(e,label){
  const b=e.button(label);assert.ok(b&&!b.disabled,'Missing '+label+' in '+e.app.textContent);b.click();
 }
 
+test('查好友勋章从战绩另读本人进度，不推测好友关系或为守方记分',async()=>{
+ const e=mock();await answer(e);
+ const b=e.button('查好友勋章');assert.ok(b);
+ pick(e,'收到的');b.click();assert.equal(e.messages.length,0);
+ await answer(e,packet({direction:'received',rows:[{...row(),sent:false,rewards:{...rewards(),xp:0,orders:0,coins:0,luck:0,capsules:0,hearts:0}}]}));
+ pick(e,'查好友勋章');
+ assert.deepEqual(e.messages.at(-1).data,{type:'box-world:journey-go',rule:'challenge-wall',destination:'challenge',
+  target:{account:'1234567',server:1,scene:'meditationRoom'}});
+ assert.equal(e.requests.length,2);
+});
+
 test('挑战记录只读个人回执，按北京时间显示，状态切换撤销旧入口。重访返回原筛选',async()=>{
  const e=mock();
  assert.equal(e.requests[0].url,'/api/kunta/records?tab=history&page=1&direction=all');

@@ -28,6 +28,11 @@
 .sv-tab,.sv-refresh,.sv-online{border:3px solid #92541d;border-bottom:0;border-radius:14px 14px 0 0;width:103px;height:38px;color:white;background:linear-gradient(#1aa5e8,#8cdeff 28%,#1fa7ee);text-shadow:0 1px 2px #12548c;font:bold 20px/32px "Microsoft YaHei",sans-serif}
 .sv-tab[aria-pressed=true],.sv-refresh:hover,.sv-online:hover{color:#802e0c;background:linear-gradient(#fff188,#ff9f18);text-shadow:0 1px #ffd55c}
 .sv-refresh{height:47px;width:95px;color:#154aa3;text-shadow:0 1px white;border-color:#3a9bd2;background:linear-gradient(#d3edff,#8adcff)}
+.sv-tab.sv-achievement{width:139px;font-size:17px;margin-left:14px;background:linear-gradient(#459977,#19705b);touch-action:manipulation}
+.sv-check-medals{position:absolute;right:calc(100% + 8px);top:130px;width:126px;height:48px;border-radius:18px;
+ border:3px solid #fff6c4;background:linear-gradient(#fffac5,#ffc157);color:#6e3415;cursor:pointer;
+ box-shadow:0 3px #af5d18;font:bold 17px "Microsoft YaHei",sans-serif;touch-action:manipulation}
+.sv-check-medals:enabled:hover,.sv-tab.sv-achievement:hover{filter:brightness(1.12)}
 .sv-online{color:#fff;border-color:#964d11;font-size:17px}
 .sv-count{color:#fff7b1;text-shadow:0 2px #862d07;font:bold 16px/34px "Microsoft YaHei";padding:0 10px;border-radius:10px 10px 0 0;background:#773b18db}
 .sv-cards{position:absolute;left:29px;top:16px;display:grid;grid-template-columns:repeat(6,133px);gap:21px}

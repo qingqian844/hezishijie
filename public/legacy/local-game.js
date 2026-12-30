@@ -92,7 +92,7 @@
   function showMedal(name,value){
     if(!name?.dataset)return;
     const awards=profile.inventory?.medals;
-    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))|weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4]))|career-(?:football|chef|gamer|angel|racer)|chef-(?:diet|wash|cut|grain)|mini-(?:catchbaozi|digtreasure|mailhelper|zuma|antguard|supperzzle)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
+    if(typeof value==='string'&&/^(?:5000[01234568]|50015|red-flag|mask-(?:tower-[1-9]|guanhai|chengzhiyuan|zhangyan|zhangfei|zhangxiu|xushu|pulse|cicada|area-(?:[156789]|10))|weapon-(?:broom|610200(?:04|08|09|11|23|31|32))|challenge-friend-[1-4]|trial-(?:tower-[1-9]|area-(?:[1-9]|1[0-4]))|career-(?:football|chef|gamer|angel|racer)|chef-(?:diet|wash|cut|grain)|mini-(?:catchbaozi|digtreasure|mailhelper|zuma|antguard|supperzzle)|ring-(?:mystery|battle|all|attacks|defenses))$/.test(value)&&Array.isArray(awards)&&
       awards.some(row=>String(Array.isArray(row)?row[0]:row)===value))name.dataset.medal=value;
     else delete name.dataset.medal;
   }
@@ -906,9 +906,17 @@
     if(!p||p.visitTeamId||p.visitOwner&&p.visitOwner!==p.account)return;
     stop();return openYinweiFrame(summerStarsPage+(battle===true?'#battle':p.scene==='farm'?'#farm':''),'暑期活跃星',scene);
   }
-  const achievementPage='canvas/achievements/index.html?v=video-508';
+  const achievementPage='canvas/achievements/index.html?v=video-720';
+  function friendSparring(){
+    const denied=mapPermission('meditationRoom');
+    if(denied)return modal('挑战好友',denied);
+    closeFrame();stop();
+    return topTrip('meditationRoom',()=>openYinweiFrame('canvas/yinwei/sparring.html?tab=friends','挑战好友','meditationRoom'));
+  }
   function toAchievementGoal(v,target){
-    if(!journeyActor(target)||framePath()!==achievementPage)return;
+    if(!journeyActor(target)||![achievementPage,achievementPage+'#friends'].includes(framePath()))return;
+    if(v==='friend-spar')return friendSparring();
+    if(v==='challenge'){closeFrame();return openMedals('challenge');}
     if(v==='summer'){closeFrame();return openSummerStars();}
     if(v==='trial'){closeFrame();return openMedals('trial');}
     if(v==='equipment'){
@@ -968,7 +976,7 @@
   function framePath(){return $('#game2 iframe')?.getAttribute('src');}
   // 战绩通过 location.replace 在同一窗口拜访对手。iframe 的 src 仍是战绩入口。
   function dojoWingReport(from){
-    if(/^canvas\/yinwei\/sparring\.html(?:\?(?:school=1|target=[1-9]\d{6}))?$/.test(from))return true;
+    if(/^canvas\/yinwei\/sparring\.html(?:\?(?:school=1|tab=friends|target=[1-9]\d{6}))?$/.test(from))return true;
     if(from!=='canvas/yinwei/records.html')return false;
     try{
       const here=$('#game2 iframe')?.contentWindow?.location;
@@ -1179,6 +1187,12 @@
         return window.BoxSocial?.goHome({scene:'farm'});
       }
       return v==='tower'?topTrip('towerHall'):topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+    }
+    if(rule==='challenge-wall'){
+      const from=framePath();
+      if(v!=='challenge'||scene!=='meditationRoom'||!journeyActor(target)||
+         from!=='canvas/yinwei/records.html'&&!dojoWingReport(from))return;
+      closeFrame();return openMedals('challenge');
     }
     if(rule==='wing-board'){
       if(v!=='wings'||!journeyActor(target))return;
@@ -2501,7 +2515,15 @@
         closeFrame();return openMedals();
       }
       if(!src.startsWith('canvas/medals/index.html'))return;
-      const fromWall=/^canvas\/medals\/index\.html\?v=video-719(?:#(?:rally|ring|traffic|career|chefBook|trial|weapon|mask|minigame))?$/.test(src);
+      const fromWall=/^canvas\/medals\/index\.html\?v=video-720(?:#(?:rally|ring|traffic|career|chefBook|trial|weapon|mask|minigame|challenge))?$/.test(src);
+      if(v==='friend-spar'||v==='friend-collect'){
+        const actor=fromWall&&journeyActor(target,true);
+        if(!actor)return;
+        if(v==='friend-spar')return friendSparring();
+        closeFrame();stop();
+        const open=()=>openYinweiFrame(achievementPage+'#friends','成就达人 · 挑战好友',scene);
+        return actor.owner||actor.teamId?topTrip('midao',open):open();
+      }
       if(v==='mini'||miniRanks.some(k=>v==='mini-'+k)){
         if(!fromWall||!journeyActor(target,true))return;
         closeFrame();return openMiniRanks(v==='mini'?'':v.slice(5));
@@ -3840,7 +3862,7 @@
     stop();return openYinweiFrame('canvas/rally/index.html?v=video-186#'+id,'龙争虎斗',scene);
   }
   function openMedals(page){
-    stop();return openYinweiFrame('canvas/medals/index.html?v=video-719'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='chefBook'||page==='trial'||page==='weapon'||page==='mask'||page==='minigame'?'#'+page:''),'荣誉墙',scene);
+    stop();return openYinweiFrame('canvas/medals/index.html?v=video-720'+(page==='rally'||page==='ring'||page==='traffic'||page==='career'||page==='chefBook'||page==='trial'||page==='weapon'||page==='mask'||page==='minigame'||page==='challenge'?'#'+page:''),'荣誉墙',scene);
   }
   function openBeeKing(item){
     const where=item==='16029'?'#open':item==='12139'||item==='12108'||item==='hive'?'#exchange':'';

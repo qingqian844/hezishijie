@@ -7,15 +7,22 @@
   const saga=['guanhai','chengzhiyuan','zhangyan','zhangfei','zhangxiu','xushu'].map(id=>'mask-'+id);
   ids.push(...Array.from({length:9},(_,i)=>'mask-tower-'+(i+1)),...saga,
     'mask-pulse','mask-cicada',...[1,5,6,7,8,9,10].map(n=>'mask-area-'+n));
+  const friendNames=['牛刀小试','磨刀擦枪','越战越勇','坚甲利兵'];
+  const friendStart=ids.length,friendIds=friendNames.map((_,i)=>'challenge-friend-'+(i+1));
+  function validFriend(m,i,n){
+    return m.source==='challenge'&&m.name===friendNames[i]+'勋章'&&m.required===i+1&&
+      whole(n)&&n<=4&&m.count===n&&m.eligible===(n>=m.required);
+  }
   const trials=['守塔首领','勇者试炼 · 上','勇者试炼 · 下'];
   const group=m=>m.id.startsWith('mask-')?(m.id.startsWith('mask-tower-')?0:saga.includes(m.id)?1:2):
     m.id.startsWith('trial-tower-')?0:Number(m.id.slice(11))<=7?1:2;
   const titles={town:'公民勋章册',rally:'龙虎勋章',ring:'擂台勋章',traffic:'小交警',career:'职业勋章',trial:'隐卫试炼勋章',weapon:'武器勋章',mask:'面具勋章',minigame:'小游戏勋章'};
   let page=Object.keys(titles).find(id=>location.hash==='#'+id)||'town';
+  if(location.hash==='#challenge')page='challenge';
   const recipes={diet:'不偏食',wash:'洗碗',cut:'切菜',grain:'五谷杂粮'};
   ids.push(...Object.keys(recipes).map(key=>'chef-'+key));
   const isRecipe=m=>m.id.startsWith('chef-');
-  const previousLength=ids.length;
+
   const miniGames={
     catchbaozi:['接包子勋章','个','../../map/npc/baoyilong.png'],
     digTreasure:['雪地挖宝勋章','分','../digTreasure/item/donut.png'],
@@ -42,7 +49,7 @@
   let cookbook=location.hash==='#chefBook';
   if(cookbook)page='career';
   let stage=null;
-  const section=m=>m.id.startsWith('mini-')?'minigame':m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
+  const section=m=>friendIds.includes(m.id)?'challenge':m.id.startsWith('mini-')?'minigame':m.id.startsWith('mask-')?'mask':m.id.startsWith('weapon-')?'weapon':m.id.startsWith('trial-')?'trial':(m.id.startsWith('career-')||isRecipe(m))?'career':m.id==='50015'?'traffic':m.id.startsWith('ring-')?'ring':['50000','50001','50002'].includes(m.id)?'rally':'town';
   const papers={'':'原木','56001':'满天繁星','56002':'黑色格调','56003':'粉色格调','56004':'蓝色星空'};
   const trims={'':'无挂饰','53001':'红点点','53002':'五角星','53003':'圣诞袜','53004':'雪花','53005':'小叮当'};
   const read=look=>({paper:look?.paper??'',trim:look?.trim??''});
@@ -81,13 +88,17 @@
       (replayed||p.coins===out.after);
   }
   function verify({wall:w,profile:p,receipt:out,replayed},body,same){
-    if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows)||![previousLength,ids.length].includes(w.rows.length))return false;
+    if(!same(w)||!token(w.ticket)||!Array.isArray(w.rows))return false;
+    const friends=w.rows[friendStart]?.id===friendIds[0],order=ids.slice();
+    if(friends)order.splice(friendStart,0,...friendIds);
+    if(![order.length,order.length-Object.keys(miniGames).length].includes(w.rows.length))return false;
     const c=w.camp;
     if(!c||![0,1,2].includes(c.side)||![c.delivered,c.given].every(n=>Number.isSafeInteger(n)&&n>=0)||
       (!c.side&&(c.delivered||c.given)))return false;
     const owned=id=>Array.isArray(p.inventory.medals)&&p.inventory.medals.some(v=>String(Array.isArray(v)?v[0]:v)===id);
-    if(w.worn!==(ids.slice(0,w.rows.length).includes(p.medal)&&owned(p.medal)?p.medal:'')||
-      w.rows.some((m,i)=>m?.id!==ids[i]||(i>=previousLength?!miniValid(m):m.source==='minigame')||
+    if(w.worn!==(order.slice(0,w.rows.length).includes(p.medal)&&owned(p.medal)?p.medal:'')||
+      w.rows.some((m,i)=>m?.id!==order[i]||(m.id.startsWith('mini-')?!miniValid(m):m.source==='minigame')||
+      (friendIds.includes(m.id)?!validFriend(m,i-friendStart,w.rows[friendStart].count):m.source==='challenge')||
       (isRecipe(m)&&(m.source!=='chefBook'||m.skill!==m.id.slice(5)))||
       (section(m)==='mask'&&m.source!=='mask')||
       (section(m)==='weapon'&&m.source!=='weapon')||
@@ -104,7 +115,7 @@
       return (body.action==='signup'?w.scene==='1':known(posts,w.scene))&&out.id==='10035'&&
         out.id===body.id&&registered(p)&&(body.action==='signup'||p.outfit?.hat==='10035');
     if(out.id!==body.id||!owned(body.id))return false;
-    if(body.id?.startsWith('mini-')&&(out.after===body.ticket||
+    if((body.id?.startsWith('mini-')||friendIds.includes(body.id))&&(out.after===body.ticket||
       !w.rows.some(m=>m.id===body.id&&m.owned&&(body.action!=='claim'||m.eligible))))return false;
     return body.action==='claim'||body.action==='wear'&&w.worn===body.id||body.action==='remove'&&!w.worn;
   }
@@ -235,9 +246,48 @@
     button(menu,'四地岗位',showPosts);
     if(m.owned)button(menu,'装扮蓝色星空',()=>decorate(ctx,()=>draw(ctx,false)));
   }
+  function drawFriends(ctx,rows,feedback,selected){
+    const {source:{wall},el,button,nav,note,list,go,send,refresh,$}=ctx;
+    $('title').textContent='隐卫挑战 · 挑战好友';
+    list.className='friend-quests';
+    const play=()=>go('friend-spar','medals',true);
+    const n=rows[0].count,held=rows.filter(m=>m.owned).length;
+    for(const m of rows){
+      const equipped=wall.worn===m.id,ready=m.owned||m.eligible;
+      const card=el('article',null,'trial-card'+(equipped?' equipped':ready?' ready':''));
+      const text=el('div'),name=m.name.slice(0,-2);
+      const state=equipped?'佩戴中':m.owned?'已收藏':m.eligible?'可领取':'还差 '+(m.required-n)+' 场';
+      text.append(el('h2',name),el('p','主动切磋 '+m.required+' 场 · '+state));
+      card.append(medalArt(el,m),text);
+      const action=equipped?'remove':m.owned?'wear':'claim';
+      const b=ready?button(card,labels[action],()=>send({action,id:m.id,ticket:wall.ticket}),equipped?'quiet':m.owned?'':'accept'):
+        button(card,'去切磋',play,'quiet');
+      b.setAttribute('aria-label',ready?labels[action]+m.name:'去切磋 · '+name);
+      list.append(card);
+    }
+    const summary=el('aside',null,'trial-progress'),copy=el('div');
+    copy.append(el('h2','挑战好友 '+n+' / 4 场　·　已收藏 '+held+' / 4 枚'),
+      el('p','集齐可组合领取沙葫芦 × 10、密令 × 150、苦石莲 × 5。'));
+    summary.append(copy);
+    button(summary,'去切磋',play);
+    const profile=ctx.source.profile;
+    button(summary,profile.visitOwner||profile.visitTeamId?'去密道组合':'成就达人',()=>go('friend-collect','medals',true),held===4?'accept':'quiet');
+    list.append(summary);
+    note(feedback+(selected?'佩戴中 · '+selected.name+'。':'')+'仅计结算时仍是好友的主动普通切磋，胜负都算。'+
+      '\n本机图样与门槛 · 新局跨日累计，收徒、反抗、应战和联机 PK 不计。领章后可自行佩戴。');
+    button(nav,'关闭荣誉墙',()=>go(),'quiet');
+    button(nav,'刷新进度',refresh);
+    button(nav,'试炼勋章',()=>{page='trial';stage=null;draw(ctx,false);});
+    button(nav,'登记隐卫',()=>go('trial-guard','medals',true));
+    button(nav,'公民勋章册',()=>{page='town';draw(ctx,false);},'quiet');
+  }
   function drawKunta(ctx,rows,feedback,selected){
     const weapon=page==='weapon',mask=page==='mask';
     const {source:{wall},el,button,nav,note,list,go,send,refresh,$}=ctx;
+    if(wall.rows[friendStart]?.source==='challenge'){
+      const jump=button(nav,'挑战好友',()=>{page='challenge';draw(ctx,false);},'friend-tab');
+      if(wall.rows.some(m=>m.source==='challenge'&&m.eligible&&!m.owned))jump.className+=' pending';
+    }
     if(!weapon&&stage===null)stage=group(rows.find(m=>m.eligible&&!m.owned)||rows[0]);
     $('title').textContent=weapon?'隐卫武器勋章':mask?'隐卫面具勋章 · '+masks[stage]:'隐卫试炼勋章 · '+trials[stage];
     list.className='trials';
@@ -297,7 +347,7 @@
     button(nav,'公民勋章册',()=>{page='town';stage=null;draw(ctx,false);},'quiet');
   }
   function validRanking(r,wall){
-    const count=n=>Number.isInteger(n)&&n>0&&n<=ids.length;
+    const count=n=>Number.isInteger(n)&&n>0&&n<=ids.length+friendIds.length;
     if(!r||r.account!==wall.account||r.server!==wall.server||r.scene!==wall.scene||
        !Number.isSafeInteger(r.total)||r.total<0||!Array.isArray(r.rows)||r.rows.length!==Math.min(10,r.total)||
        !r.mine||r.mine.count!==wall.rows.filter(m=>m.owned).length)return false;
@@ -370,7 +420,9 @@
   function draw(ctx,showReceipt=true){
     const {source,el,button,nav,note,list,go,send,refresh,check,$}=ctx;
     const {wall}=source,camp=wall.camp,receipt=showReceipt&&source.receipt;
-    const supportsMini=wall.rows.length===ids.length,unavailable=!supportsMini&&page==='minigame';
+    const oldChallenge=page==='challenge'&&wall.rows[friendStart]?.source!=='challenge';
+    if(oldChallenge)page='town';
+    const supportsMini=wall.rows.some(m=>m.source==='minigame'),unavailable=!supportsMini&&page==='minigame';
     if(unavailable)page='town';
     function miniBoard(key=''){
       const online=root.parent.BoxOnline;
@@ -409,7 +461,7 @@
       list.append(tabs);
       if(cookbook)list.className+=' cookbook';
     }
-    if(page!=='trial'&&page!=='weapon'&&page!=='mask')for(const m of entries){
+    if(page!=='challenge'&&page!=='trial'&&page!=='weapon'&&page!=='mask')for(const m of entries){
       if(jobs&&isRecipe(m)!==cookbook)continue;
       const card=el('article',null,'medal'),equipped=m.id===wall.worn;
       const img=medalArt(el,m);
@@ -471,12 +523,13 @@
     const feedback=receipt?.action==='wage'?(source.replayed?'已核对原收据':'领到工资')+'　'+receipt.before+' → '+receipt.after+' 盒币。':
       receipt?.action==='signup'?'报名成功！小红旗已放入背包。':receipt?.action==='uniform'?'小红旗已戴好。':
       receipt?.action==='decorate'?'已保存：'+papers[look.paper]+' · '+trims[look.trim]+'。':done?(source.replayed?'已核对原收据：':'已')+(done.source==='memory'&&receipt.action==='claim'?'兑换':labels[receipt.action])+done.name+'。':'';
+    if(page==='challenge')return drawFriends(ctx,entries,feedback,selected);
     if(page==='trial'||page==='weapon'||page==='mask')return drawKunta(ctx,entries,feedback,selected);
     const route=camp.side?(camp.side===1?'龙队':'虎队')+' · 交仓 '+camp.delivered+' 份 · 加油 '+camp.given+' 次。只计算本人的贡献。':
       '中央车站双旗处报名。两队各有一枚专属勋章，选队后不能换队。';
     const guide=total===available?'勋章与盒帽、称号可以同时佩戴。':'交换礼物盒和授粉的玩法，见小家院子的「蜂巢储物柜」。';
     note(feedback+'我的收藏：'+total+(camp.side?' / '+available:' 枚')+'。'+(selected?'正在佩戴：'+selected.name+'。':'尚未佩戴。')+
-      '\n'+(unavailable?'当前版本暂无小游戏勋章，仍可查看原勋章。':mini?
+      '\n'+(oldChallenge?'本版暂无挑战好友勋章，其余勋章仍可查看。':unavailable?'当前版本暂无小游戏勋章，仍可查看原勋章。':mini?
         '本机成就 · 六项各一枚，认跨站历史有效正分。图案为本机示意，领到后可自行佩戴。':
         jobs?'职业起步看第一步课程，宝典本领看四项练习。领到后可自行佩戴。':traffic?'本机全年重温 · 北京时间当天领薪，四地共一次。领勋章解锁蓝色星空。':rings?'每周五 20:00 分服结榜。同分先达到者优先，已获资格保留，可跨服领取。':teams?route:guide));
     button(nav,'关闭荣誉墙',()=>go(),'quiet');
@@ -486,8 +539,8 @@
       const link=button(nav,name,()=>{page=id;draw(ctx,false);},'accept');
       if(id==='trial'||id==='weapon'||id==='mask'){
         link.className+=' '+id+'-tab';
-        const pending=wall.rows.filter(m=>section(m)===id&&!m.owned&&m.eligible).length;
-        if(pending){link.className+=' pending';link.title='有 '+pending+' 枚'+titles[id]+'可以领取';}
+        const pending=wall.rows.filter(m=>(section(m)===id||id==='trial'&&m.source==='challenge')&&!m.owned&&m.eligible).length;
+        if(pending){link.className+=' pending';link.title='有 '+pending+' 枚'+(id==='trial'?'试炼或挑战勋章':titles[id])+'可以领取';}
       }
       if(id==='minigame'){
         link.className+=' mini-tab';

@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {trialProgress,kuntaMedals} from './kunta-medals.mjs';
+import {trialProgress,kuntaMedals,friendMedals,friendChallengeCount} from './kunta-medals.mjs';
 import {deriveKuntaCombat} from './kunta-combat.mjs';
 import {KUNTA_ITEM_BY_ID} from './kunta-catalog.mjs';
 import {tonics} from './kunta-supplies.mjs';
@@ -26,10 +26,11 @@ const recipes=[
  trial('sea',[6,13,10],pack('relic:61020033','60040012')),
  trial('hero',[8,14,9],{hat:'10372',name:'英雄套装',amount:1})
 ];
+const challenge={id:'friends',medals:friendMedals.map(m=>m.id),reward:pack('relic:61020038','60040006',150,5)};
 function parse(body){
  const fields=['action','id','ticket','requestId','confirmed','server','scene'];
  if(!body||Array.isArray(body)||Object.keys(body).length!==fields.length||!fields.every(k=>Object.hasOwn(body,k))||
-    body.action!=='collect'||body.confirmed!==true||!recipes.some(r=>r.id===body.id)||
+    body.action!=='collect'||body.confirmed!==true||(body.id!==challenge.id&&!recipes.some(r=>r.id===body.id))||
     typeof body.requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(body.requestId)||
     typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket)||
     typeof body.scene!=='string'||!body.scene||body.scene.length>60||!Number.isSafeInteger(body.server)||body.server<1)
@@ -54,9 +55,12 @@ export function createAchievements({db,now,transaction,requireProfile,getLiveAct
   const {account,scene,server}=p,state=read(account),orders=state?.secretOrders??0;
   const collected=new Set((Array.isArray(p.inventory.medals)?p.inventory.medals:[]).map(v=>String(Array.isArray(v)?v[0]:v)));
   const received=receipts.all(account).map(r=>JSON.parse(r.detail)),progress=trialProgress(db,account);
-  const groups=recipes.map(row=>{
+  function group(row){
+   const count=row===challenge?friendChallengeCount(db,account):0;
    const {id,reward}=row,receipt=received.find(r=>r.id===id);
-   const needs=row.medals.map(m=>({
+   const needs=row===challenge?friendMedals.map(({id,name,required})=>({
+    id,name,required,count,eligible:count>=required,owned:collected.has(id)
+   })):row.medals.map(m=>({
     id:m,name:medals.get(m),owned:collected.has(m),eligible:progress.earned.has(m),count:progress.counts.get(m)??0
    }));
    const owned=!!reward.hat&&p.inventory.caps.some(r=>String(r[0])===reward.hat);
@@ -65,8 +69,8 @@ export function createAchievements({db,now,transaction,requireProfile,getLiveAct
    return {id,needs,reward:{...reward},receipt,owned,listed,ready,...(ready&&{
     ticket:seal('achievements',account,server,scene,id,row.medals,reward,state.revision,orders)
    })};
-  });
-  return {account,scene,server,revision:p.revision,enrolled:!!state,orders,groups};
+  }
+  return {account,scene,server,revision:p.revision,enrolled:!!state,orders,groups:recipes.map(group),challenge:group(challenge)};
  }
  function getAchievements(account,ctx){
   const profile=current(account,ctx);
@@ -102,9 +106,9 @@ export function createAchievements({db,now,transaction,requireProfile,getLiveAct
     return {profile:p,achievements:view(p),receipt,replayed:true};
    }
    if(isDeploymentDraining?.())fail('PAUSE','请稍后再试。',503);
-   const before=view(p),group=before.groups.find(row=>row.id===id);
+   const before=view(p),group=id===challenge.id?before.challenge:before.groups.find(row=>row.id===id);
    if(group.receipt||group.owned||group.listed)fail('TAKEN','已领过这组奖励，或同款盒帽已拥有或寄售。');
-   if(!group.ready)fail('MEDALS','需要本人完成试炼并领取组合里的每一枚勋章。');
+   if(!group.ready)fail('MEDALS',id===challenge.id?'请先主动与好友切磋并领取这四枚挑战勋章。':'需要本人完成试炼并领取组合里的每一枚勋章。');
    if(group.ticket!==body.ticket)fail('STALE','隐卫资料有更新，请重新核对奖励。');
    idle(account);
    const result=collect(p,read(account),group,requestId);

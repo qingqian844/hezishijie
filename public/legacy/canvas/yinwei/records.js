@@ -123,6 +123,8 @@
     const b=button(label,()=>{direction=key;page=1;load();});
     b.setAttribute('aria-pressed',String(direction===key));tools.append(b);
    }
+   tools.append(button('查好友勋章',()=>leave({type:'box-world:journey-go',rule:'challenge-wall',
+    destination:'challenge',target:{account,server,scene:'meditationRoom'}})));
    tools.append(node('span','summary','共 '+view.total+' 场'));
   }else{
    tools.append(node('strong','',view.rank?'我的名次　 第 '+view.rank+' 名':'我的名次　 未进前 1000 名'));
