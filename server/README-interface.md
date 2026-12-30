@@ -2435,3 +2435,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/junior-june` 返回本人的三份稿及进度。`POST /api/junior-june/action` 的 `story` 只限公共书屋，`news`、`memo` 与 `withdraw` 核对现场、作者、版本和原单。
 - `scripts/review-junior-june.mjs` 单独审核考核稿，建议通过只作签收。普通作品、原选拔稿与见面会记录独立。
+
+### 城郊顾客接力收购（第 734 批）
+
+- `GET /api/farm/deliveries` 和 `POST /api/farm/deliveries` 继续返回订单与本人近 40 笔收据。`panda-guest` 追加在原清单之后，按 Panda 神已有好感判定。
+- 介绍和查看报价只读。新单要核对本人自家农场、会话、站台、作物和余额，消耗、结算、好感与回单同事务处理。

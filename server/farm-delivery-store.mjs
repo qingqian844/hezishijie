@@ -23,7 +23,7 @@ const salesSchema=table=>`CREATE TABLE IF NOT EXISTS ${table}(
     favor_delta INTEGER NOT NULL CHECK(favor_delta=batches),favor_before INTEGER NOT NULL CHECK(favor_before>=0),
     favor_after INTEGER NOT NULL CHECK(favor_after=favor_before+favor_delta AND favor_after<=1000000000),
     created_at INTEGER NOT NULL CHECK(created_at>=0),UNIQUE(account,request_id),
-    CONSTRAINT delivery_catalog_v5 CHECK(${terms})) STRICT;`;
+    CONSTRAINT delivery_catalog_v6 CHECK(${terms})) STRICT;`;
 
 // The caller supplies the existing farm readers/writers. There is one SQLite
 // transaction for inventory, wallet, favor, nonce, mission and profile version.
@@ -39,7 +39,7 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     kela INTEGER NOT NULL CHECK(kela IN (0,1))) STRICT;`);
   const catalogVersion=Number(existing?.sql.match(/delivery_catalog_v(\d+)/)?.[1]??0);
-  if(existing&&catalogVersion<5)transaction(()=>{
+  if(existing&&catalogVersion<6)transaction(()=>{
     if(catalogVersion<4){
       const former=['nnxz_1','nongse_1','kela','gaga','agua','qidada','baoyilong','louis88','jiujiu','emeimei','qiangqiang','mimi'];
       run(`INSERT OR IGNORE INTO farm_delivery_legacy(account,kela)
@@ -49,7 +49,7 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
     }
 
     db.exec(salesSchema('farm_delivery_sales_upgrade'));
-    run('INSERT INTO farm_delivery_sales_upgrade SELECT * FROM farm_delivery_sales');
+    run('INSERT INTO farm_delivery_sales_upgrade SELECT * FROM farm_delivery_sales ORDER BY rowid');
     db.exec('DROP TABLE farm_delivery_sales; ALTER TABLE farm_delivery_sales_upgrade RENAME TO farm_delivery_sales;');
   });
   db.exec(salesSchema('farm_delivery_sales')+'CREATE INDEX IF NOT EXISTS farm_delivery_history ON farm_delivery_sales(account,created_at);');
@@ -94,6 +94,8 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
       if(!accessible(profile))fail(403,'DELIVERY_SCENE_REQUIRED','请回到自己的农场，点击送货小车出售农产品');
       const {merchants}=standings(account),merchant=merchants.find(m=>m.id===order.merchantId);
       if(!merchant.unlocked)fail(409,'DELIVERY_MERCHANT_LOCKED',(merchant.introducerName?'向'+merchant.introducerName:'')+`再送 ${merchant.remaining} 批就能解锁${merchant.name}`);
+      const guest=merchant.id==='panda-guest';
+      if(guest)requireFarmRoom(profile,context,'送货','DELIVERY_ROOM');
       const amount=order.batchQuantity*body.batches,owned=count(farm,order.cropId);
       if(owned<amount)fail(409,'DELIVERY_PRODUCE_REQUIRED',`农产品数量不足，还缺 ${amount-owned} 个`);
       const before=merchant.favor,favorDelta=RULES.favorPerBatch*body.batches,after=before+favorDelta;
@@ -108,7 +110,7 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
       // Only this merchant's purchase counts. The mission may independently
       // grant more coins after the sale and its receipt have been recorded.
       if(unity?.slot(account,'delivery',time)!=null){
-        requireFarmRoom(profile,context,'送货');
+        if(!guest)requireFarmRoom(profile,context,'送货');
         sale.sports=unity.award(account,'delivery',id,time,coins);
       }
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,account,account,'delivery',crystals,JSON.stringify({sale}),time);
@@ -117,7 +119,7 @@ export function createFarmDeliveryStore({unity,requireFarmRoom,db,one,run,transa
       const progress=missionHooks?.farmAction?.(profile,{action:'delivery',cropId:order.cropId,quantity:amount,receiptId:id});
       persist(profile);saveFarm(account,farm,time);
       return response(profile,farm,time,{sale,receiptId:id,replayed:false,...(progress?.changed?{missions:progress.missions}:{}),
-        message:`出售成功，获得 ${coins} 盒币、${crystals} 魔法水晶，${merchant.name}好感增加 ${favorDelta}`+
+        message:`出售成功，获得 ${coins} 盒币${crystals?`、${crystals} 魔法水晶`:''}，${merchant.name}好感增加 ${favorDelta}`+
           (newNames.length?'。新解锁：'+newNames.join('、'):'')});
     });
   }

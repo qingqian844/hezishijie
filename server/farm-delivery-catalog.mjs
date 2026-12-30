@@ -29,6 +29,14 @@ const guideOrders=[
   source:Object.freeze({guide:merchantId==='panda'?stars:guide,productAssignmentConfirmed:true,originalOrderIdRecovered:false,productIdRecovered:true,
     batchQuantityConfirmedByVideo:false,unitPriceConfirmedByVideo:false})
 }));
+// 504541 confirms Panda's next introduction, 501628 the above-market
+// special buyers. Identity, threshold, assignments and terms are local.
+const guestOrders=[[33,112],[34,115]].map(([suffix,unitPrice])=>Object.freeze({
+  id:'local-panda-guest-'+suffix,merchantId:'panda-guest',cropId:String(22000000+suffix),
+  batchQuantity:2,unitPrice,coinsPerBatch:unitPrice*2,crystalsPerBatch:0,reconstructed:true,
+  source:Object.freeze({guide:'https://www.5068.com/webgame/hzsj/gl/109842.html',productIdRecovered:true,
+    productAssignmentConfirmed:false,originalOrderIdRecovered:false,batchQuantityConfirmedByVideo:false,unitPriceConfirmedByVideo:false})
+}));
 const localMerchants=routes.map(([pageId,id,name,requiredFavor])=>Object.freeze({
   id,name,pageId,requiredFavor,reconstructed:true,...(id==='kela'?{introducedBy:'nongse_1'}:{}),
   source:Object.freeze({pageConfirmedByVideo:false,...(id==='kela'?{guide}:{roleReconstructed:true})})
@@ -49,16 +57,19 @@ export const FARM_DELIVERY_MERCHANTS=Object.freeze([
   ...localMerchants,
   Object.freeze({id:'panda',name:'Panda神',pageId:'suburb',source:Object.freeze({guide:stars,pageConfirmedByVideo:false})}),
   Object.freeze({id:'wangfu',name:'旺福大叔',pageId:'nnxz',introducedBy:'kela',requiredFavor:18,special:true,
-    source:Object.freeze({guide,pageConfirmedByVideo:false})})
+    source:Object.freeze({guide,pageConfirmedByVideo:false})}),
+  Object.freeze({id:'panda-guest',name:'城郊特殊顾客',pageId:'suburb',introducedBy:'panda',requiredFavor:1,special:true,reconstructed:true,
+    source:Object.freeze({guide:stars,specialGuide:'https://news.7k7k.com/content/20120719/501628.html',
+      pageConfirmedByVideo:false,identityRecovered:false,roleReconstructed:true,thresholdReconstructed:true})})
 ]);
 export const FARM_DELIVERY_ORDERS=Object.freeze([
   Object.freeze({id:'local-niuniu-cotton',merchantId:'nnxz_1',cropId:'22000001',batchQuantity:50,unitPrice:2,coinsPerBatch:100,crystalsPerBatch:4,
     source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,singleBatchCrystalsConfirmedByVideo:true,video:'t17/t18 34:58-35:02'},reconstructed:true}),
   Object.freeze({id:'local-granny-strawberry',merchantId:'nongse_1',cropId:'22000002',batchQuantity:40,unitPrice:4,coinsPerBatch:160,crystalsPerBatch:6,
     source:{originalOrderIdRecovered:false,productIdRecovered:true,batchQuantityConfirmedByVideo:true,unitPriceConfirmedByVideo:true,singleBatchFavorConfirmedByVideo:true,singleBatchCrystalsConfirmedByVideo:true,video:'v10/v12 38:51-38:59'},reconstructed:true}),
-  ...localOrders,...guideOrders
+  ...localOrders,...guideOrders,...guestOrders
 ]);
 export const FARM_DELIVERY_RULES=Object.freeze({scene:'farm',ownFarmOnly:true,maxBatches:99,maxFavor:1000000000,
   initialFavor:0,favorPerBatch:1,repeatableWithActualInventory:true,relationGifts:false,
-  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','crystalsPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission','additionalMerchants','routeOrderTerms','totalFavorForLocalRoutes','guideOrderTerms','pandaInitiallyOpen']});
+  reconstructed:true,localRules:['initialFavor','favorPerBatchForMultipleBatches','crystalsPerBatchForMultipleBatches','repeatableWithActualInventory','maxBatches','scenePermission','additionalMerchants','routeOrderTerms','totalFavorForLocalRoutes','guideOrderTerms','pandaInitiallyOpen','pandaGuestIdentity','pandaGuestTerms']});
 export const farmDeliveryCatalog=()=>({pages:FARM_DELIVERY_PAGES,merchants:FARM_DELIVERY_MERCHANTS,orders:FARM_DELIVERY_ORDERS,rules:FARM_DELIVERY_RULES});

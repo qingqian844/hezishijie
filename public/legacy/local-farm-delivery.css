@@ -108,3 +108,43 @@
 .fd-merchant[data-merchant=panda] .fd-merchant-tip{bottom:auto;top:calc(100% + 5px);left:-62px}
 .fd-merchant[data-merchant=panda] .fd-merchant-name{background:#eaf8a7;color:#284d12}
 .fd-offer-note{position:absolute;top:203px;left:185px;right:103px;text-align:center;color:#734521;font-size:13px}
+
+/* 城郊的第四个位置只摆介绍信，不借用其他顾客的头像。 */
+.fd-route:has(.fd-next){flex-wrap:wrap;row-gap:1px;line-height:20px}
+.fd-route .fd-next{flex-basis:100%;text-align:center;font-size:14px;color:#36551e;font-weight:700}
+.fd-merchants[data-distant=true]:has([data-merchant=panda-guest]) .fd-merchant[data-merchant=agua]{left:148px}
+.fd-merchants[data-distant=true]:has([data-merchant=panda-guest]) .fd-merchant[data-merchant=panda]{left:342px;top:251px}
+.fd-merchants[data-distant=true]:has([data-merchant=panda-guest]) .fd-merchant[data-merchant=qidada]{left:730px;top:269px}
+.fd-merchants[data-distant=true] .fd-merchant[data-merchant=panda-guest]{left:536px;top:246px}
+.fd-merchant[data-merchant=panda-guest] .fd-merchant-name{background:#ffe48f;color:#703613}
+.fd-merchant[data-merchant=panda-guest] .fd-merchant-favor{width:max-content;white-space:nowrap}
+.fd-merchant[data-merchant=panda-guest] .fd-merchant-tip{left:-65px;right:auto;bottom:calc(100% + 4px)}
+.fd-portrait.fd-invitation{background:none;display:grid;place-items:center}
+.fd-invitation:before,.fd-invitation i{grid-area:1/1;transform:rotate(7deg)}
+.fd-invitation:before{content:"";width:80%;height:58%;border:4px solid #8b5825;border-radius:12px;
+ background:linear-gradient(32deg,transparent 48%,#d5994b 49% 51%,transparent 52%) left top/50% 90% no-repeat,
+ linear-gradient(-32deg,transparent 48%,#d5994b 49% 51%,transparent 52%) right top/50% 90% no-repeat,
+ linear-gradient(#fff9d4 10%,#f9db99);box-shadow:inset 0 0 0 3px #fff6d3,0 4px #b88238}
+.fd-invitation i{margin-top:15%;font:bold 24px/38px "Microsoft YaHei",sans-serif;width:44px;height:44px;text-align:center;
+ background:#b53f29;color:#fff2bd;border-radius:50%;border:3px double #ffc884;box-shadow:0 2px 0 #862219}
+.fd-order-choices[data-guest]{width:474px;left:275px}
+.fd-guest-note{margin:0 0 3px;background:#fff9e0;border-radius:10px;padding:7px 11px;color:#694520;font-size:15px;line-height:1.45}
+.fd-order-choices[data-guest]>.fd-orange,.fd-letter-button{min-height:41px;touch-action:manipulation}
+.fd-letter-button{align-self:center;font-size:16px;color:#14390c;font-weight:bold;padding:3px 10px;
+ border-radius:15px;border:2px solid #567228;background:linear-gradient(#f4ffae,#abd758);box-shadow:inset 0 -2px #79ac43,0 2px #6e522451}
+.fd-layer .fd-check-sale{background:linear-gradient(#fffbde,#ffd67a);border-color:#ac6723;color:#683211;box-shadow:inset 0 -2px #e6ab48}
+.fd-order[data-merchant=panda] .fd-offer-note{top:253px;left:205px;right:70px}
+.fd-order[data-intro=true] .fd-favor{top:77px;left:72px;width:102px;padding:4px}
+.fd-order[data-intro=true] .fd-atlas{left:74px;top:131px;width:100px;height:102px}
+.fd-introduction{position:absolute;left:52px;top:233px;display:grid;gap:6px;text-align:center;color:#5f3b0b;width:147px;font-size:14px;font-weight:bold;line-height:19px}
+.fd-introduction small{color:#82500f;font-size:13px;font-weight:normal;line-height:17px}
+.fd-introduction .fd-letter-button{margin-inline:6px}
+.fd-order[data-intro=true] .fd-order-status{white-space:nowrap;font-size:13px}
+.fd-order[data-intro=true] .fd-price{left:205px;width:385px;text-align:center;white-space:nowrap}
+.fd-order[data-intro=true] .fd-actions{gap:24px;left:227px}
+.fd-order[data-intro=true] .fd-actions .fd-submit{min-width:130px;white-space:nowrap;font-size:19px}
+.fd-order[data-intro=true] .fd-stock{font-size:14px}
+.fd-order[data-intro=true] :is(.fd-step,.fd-batches,.fd-max){height:37px}
+.fd-order[data-intro=true] .fd-step{width:39px}
+.fd-order[data-intro=true] .fd-quantity{top:278px}
+.fd-order[data-intro=true] button{touch-action:manipulation}

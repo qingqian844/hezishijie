@@ -12,10 +12,10 @@ import {FARM_DELIVERY_RULES} from '../server/farm-delivery-catalog.mjs';
 
 const cotton='22000001',strawberry='22000002',orderId='local-niuniu-cotton',taskId='local-farm-first-cotton';
 let passwordHash;
-async function fixture(t){
+async function fixture(t,getLiveActor){
   const root=resolve('work/test-databases');mkdirSync(root,{recursive:true});const directory=mkdtempSync(join(root,'farm-delivery-')),filename=join(directory,'world.sqlite');
   let time=2000000000000,accountNo=5330000,store;const instances=[];
-  const open=()=>{const s=createStore({filename,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(s);return s;};store=open();
+  const open=()=>{const s=createStore({filename,getLiveActor,now:()=>time,accountNumber:()=>String(++accountNo)});instances.push(s);return s;};store=open();
   passwordHash??=await hashPassword('farm-delivery-fixture-12345');
   function user(name='送货盒子'){const account=store.createUser({name,passwordHash}).account;store.savePosition(account,{scene:'farm',x:512,y:420,visitOwner:''});store.getFarm(account);return account;}
   function inspect(fn){const db=new DatabaseSync(filename);db.exec('PRAGMA foreign_keys=ON');try{return fn(db);}finally{db.close();}}
@@ -215,14 +215,15 @@ test('送货水晶达到上限时整笔回滚，旧收据按原记录重放，�
 
 test('保留原有二十九单，克拉妈妈收气球草，旺福大叔收三种产品且高于普通卖价',()=>{
   const {deliveries:d,farmMarketPages,crops}=lifeCatalog();
-  assert.equal(d.merchants.length,14);assert.equal(d.orders.length,34);
+  assert.equal(d.merchants.length,15);assert.equal(d.orders.length,36);
   const listed=new Set(farmMarketPages.flat());
   const buyable=crops.filter(c=>listed.has(c.id)).map(c=>c.id);
   assert.deepEqual(d.orders.slice(0,29).map(o=>o.cropId).sort(),buyable.sort());
   for(const page of d.pages)assert.ok(d.merchants.filter(m=>m.pageId===page.id).length>=2);
   assert.equal(new Set(d.orders.map(o=>o.id)).size,d.orders.length);
   assert.deepEqual(d.orders.slice(29).map(row=>[row.merchantId,row.cropId]),[
-    ['kela','22000024'],['wangfu','22000025'],['wangfu','22000016'],['wangfu','22000023'],['panda','22000026']]);
+    ['kela','22000024'],['wangfu','22000025'],['wangfu','22000016'],['wangfu','22000023'],['panda','22000026'],
+    ['panda-guest','22000033'],['panda-guest','22000034']]);
   for(const order of d.orders.slice(2)){
     assert.equal(order.source.unitPriceConfirmedByVideo,false);
     assert.equal(order.unitPrice,crops.find(c=>c.id===order.cropId).sellPrice+(order.merchantId==='wangfu'?2:1));
@@ -232,7 +233,7 @@ test('保留原有二十九单，克拉妈妈收气球草，旺福大叔收三�
 });
 
 test('累计旧好感按真实商户解锁，不能越级、跨账号或伪造等级；全部订单扣相应库存并可重放',async t=>{
-  const x=await fixture(t),a=x.user(),b=x.user('另一个农场');
+  const x=await fixture(t,account=>({scene:'farm',server:1,owner:account})),a=x.user(),b=x.user('另一个农场');
   const {orders}=lifeCatalog().deliveries;
   const order=orders[2],body={orderId:order.id,batches:1,requestId:'route-first-sale'};
   x.patchFarm(a,f=>{for(const row of orders)f.produce[row.cropId]=row.batchQuantity*36;});
@@ -250,27 +251,30 @@ test('累计旧好感按真实商户解锁，不能越级、跨账号或伪造�
   const threshold=x.sale(a,3);assert.equal(threshold.delivery.totalFavor,5);assert.match(threshold.message,/新解锁：食神奶奶/);
   assert.equal(threshold.delivery.merchants[2].unlocked,false);assert.equal(threshold.delivery.orders[2].canSell,false);
   const rest=x.sale(a,25,'route-open-rest');assert.equal(rest.delivery.totalFavor,30);assert.match(rest.message,/咪咪美人鱼/);
-  assert.deepEqual(view().merchants.filter(m=>!m.unlocked).map(m=>m.id),['kela','wangfu']);
+  assert.deepEqual(view().merchants.filter(m=>!m.unlocked).map(m=>m.id),['kela','wangfu','panda-guest']);
   const sell=(orderId,batches)=>x.store.farmDeliveryAction(a,{orderId,batches,requestId:randomUUID()});
   const unlock=sell('local-granny-strawberry',9);
   assert.match(unlock.message,/新解锁：克拉妈妈/);assert.ok(unlock.delivery.orders[2].canSell);
   const first=x.store.farmDeliveryAction(a,body);assert.equal(first.delivery.totalFavor,40);
   x.reopen();assert.deepEqual(x.store.farmDeliveryAction(a,body).sale,first.sale);
-  assert.equal(view().totalFavor,40);assert.equal(view().merchants.at(-1).remaining,17);
+  assert.equal(view().totalFavor,40);assert.equal(view().merchants.find(m=>m.id==='wangfu').remaining,17);
   const full=sell('guide-kela-24',17);assert.match(full.message,/旺福大叔/);
-  assert.ok(full.delivery.merchants.every(m=>m.unlocked&&m.remaining===0));
+  assert.deepEqual(full.delivery.merchants.filter(m=>!m.unlocked).map(m=>m.id),['panda-guest']);
+  const context=x.store.createSession(a);
+  x.store.savePosition(a,{scene:'farm',server:1,visitOwner:a});
   assert.equal(x.store.getFarmDeliveries(b).delivery.totalFavor,40);
   assert.equal(x.store.getFarmDeliveries(b).delivery.merchants[2].unlocked,false);
   let prev=full;
   for(const row of orders.slice(2)){
     const args={orderId:row.id,batches:2,requestId:'test-'+row.id};
-    const r=x.store.farmDeliveryAction(a,args);assert.equal(r.sale.merchantId,row.merchantId);
+    const r=x.store.farmDeliveryAction(a,args,context);assert.equal(r.sale.merchantId,row.merchantId);
     assert.equal(r.farm.produce[row.cropId],prev.farm.produce[row.cropId]-2*row.batchQuantity);
     assert.equal(r.profile.coins,prev.profile.coins+2*row.coinsPerBatch);
     assert.equal(r.farm.magicCrystals,prev.farm.magicCrystals+2*row.crystalsPerBatch);
     assert.equal(r.delivery.totalFavor,prev.delivery.totalFavor+2);assert.equal(r.sale.favorDelta,2);
     assert.deepEqual(x.store.farmDeliveryAction(a,args).sale,r.sale);prev=r;
   }
+  assert.ok(prev.delivery.merchants.every(m=>m.unlocked&&m.remaining===0));
   const before=x.snapshot();
   for(const col of ["merchant_id='nnxz_1'","crop_id='22000001'","quantity=1,coins=unit_price","unit_price=1,coins=quantity"])
     assert.throws(()=>x.inspect(db=>db.prepare('UPDATE farm_delivery_sales SET '+col+' WHERE id=?').run(first.sale.id)),/constraint/i);
@@ -306,7 +310,7 @@ test('旧收购地图只迁一次。保留奶奶和已解锁的克拉妈妈，�
   x.inspect(db=>{
     // A saved pre-introduction ledger, with its own database constraint name.
     const old=db.prepare("SELECT sql FROM sqlite_master WHERE name='farm_delivery_sales'").get().sql
-      .replace('farm_delivery_sales','earlier_sales').replace('delivery_catalog_v5','delivery_catalog_v3');
+      .replace('farm_delivery_sales','earlier_sales').replace('delivery_catalog_v6','delivery_catalog_v3');
     db.exec(old+'; INSERT INTO earlier_sales SELECT * FROM farm_delivery_sales; DROP TABLE farm_delivery_sales; ALTER TABLE earlier_sales RENAME TO farm_delivery_sales');
   });
   x.reopen();
@@ -352,8 +356,8 @@ test('升级城郊收购表保留第四版的介绍进度，不给新农场额�
   const before=x.snapshot();
   x.inspect(db=>{
     const old=db.prepare("SELECT sql FROM sqlite_master WHERE name='farm_delivery_sales'").get().sql
-      .replace('farm_delivery_sales','prior_orders').replace('delivery_catalog_v5','delivery_catalog_v4')
-      .replace(/ OR \(order_id='guide-panda-26'[^)]+\)/,'');
+      .replace('farm_delivery_sales','prior_orders').replace('delivery_catalog_v6','delivery_catalog_v4')
+      .replace(/ OR \(order_id='(?:guide-panda-26|local-panda-guest-3[34])'[^)]+\)/g,'');
     assert.ok(!old.includes('guide-panda-26'));
     db.exec(old+'; INSERT INTO prior_orders SELECT * FROM farm_delivery_sales; DROP TABLE farm_delivery_sales; ALTER TABLE prior_orders RENAME TO farm_delivery_sales');
   });

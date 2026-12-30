@@ -201,4 +201,8 @@ test('城郊 Panda 神收购满天星收获物，种子不抵货，好友和重�
   assert.deepEqual(state.delivery.history,[body.sale]);
   assert.equal(state.profile.coins,3036);assert.equal(other.profile.coins,3000);
   assert.equal(other.farm.produce[id],11);assert.equal(other.delivery.totalFavor,0);
+  const guest=page=>page.delivery.merchants.find(m=>m.id==='panda-guest');
+  assert.equal(guest(state).introducerFavor,1);assert.equal(guest(state).unlocked,true);
+  assert.equal(guest(other).introducerFavor,0);assert.equal(guest(other).unlocked,false);
+  assert.equal(state.delivery.orders.filter(o=>o.merchantId==='panda-guest'&&o.unlocked&&!o.canSell).length,2);
 });

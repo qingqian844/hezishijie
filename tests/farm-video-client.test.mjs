@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import vm from 'node:vm';
+import {pandaGuestCases} from './helpers/panda-guest-client.mjs';
 const deliverySource=readFileSync(new URL('../public/legacy/local-farm-delivery.js',import.meta.url),'utf8');
 const missionSource=readFileSync(new URL('../public/legacy/local-missions.js',import.meta.url),'utf8');
 const guideSource=readFileSync(new URL('../public/legacy/local-farm-guide.js',import.meta.url),'utf8');
@@ -303,11 +304,15 @@ test('重放、待领取、收据号不匹配和未结算的任务不显示中�
   }
 });
 
+pandaGuestCases(environment,settle);
+
 test('收购地图按服务端进度展示解锁和多订单，锁定商户只能预览，刷新后才可出售',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs');
   const catalog=lifeCatalog(),e=environment();e.init();
   const withFavor=totalFavor=>{
-    const merchants=catalog.deliveries.merchants.map(m=>({...m,favor:m.id==='nnxz_1'?totalFavor:0,
+    const merchants=catalog.deliveries.merchants.map(m=>m.id==='panda-guest'?
+      {...m,favor:0,introducerName:'Panda神',introducerFavor:0,remaining:1,unlocked:false}:
+      ({...m,favor:m.id==='nnxz_1'?totalFavor:0,
       unlocked:totalFavor>=(m.requiredFavor||0),remaining:Math.max(0,(m.requiredFavor||0)-totalFavor)}));
     const orders=catalog.deliveries.orders.map(row=>{
       const unlocked=merchants.find(m=>m.id===row.merchantId).unlocked;
@@ -319,7 +324,8 @@ test('收购地图按服务端进度展示解锁和多订单，锁定商户只�
   e.requests.at(-1).resolve(withFavor(6));await opening;
   assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,5);
   assert.match(e.get('#farmDeliveryAvailability').textContent,/总好感 6再送 1 批解锁城郊 · 阿瓜/);
-  e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,3);
+  e.button('城郊').click();assert.equal(e.get('.fd-merchants').querySelectorAll('button').length,4);
+  assert.equal(e.get('[data-merchant="panda-guest"]').dataset.locked,'true');
   assert.match(e.get('#farmDeliveryAvailability').textContent,/Panda神收购满天星.*库存 24 份.*可送 2 批/);
   e.select('panda');assert.match(e.get('.fd-offer-note').textContent,/本地收购价/);
   assert.match(e.get('.fd-price').textContent,/Panda神.*3/);
