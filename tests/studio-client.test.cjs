@@ -30,7 +30,7 @@ function open(hash='',channel='paint'){
   const root={parent:host,BoxAPI:{request:(url,opts)=>new Promise((resolve,reject)=>{requests.push({url,...opts});replies.push({resolve,reject});})},
     addEventListener:(type,fn)=>events[type]=fn,removeEventListener:type=>delete events[type]};
   const document={body:new Node(),getElementById:id=>ids[id],createElement:()=>new Node(),querySelectorAll:()=>[]};
-  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('thanks.js')+'\n'+read('art-kit.js')+'\n'+read('strokes.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
+  vm.runInNewContext(channel==='reader'?read('reader.js'):read('studio.js')+'\n'+(channel==='paint'?read('exhibit.js')+'\n'+read('thanks.js')+'\n'+read('art-kit.js')+'\n'+read('strokes.js')+'\n'+read('doodle.js'):read('story.js')),{window:root,document,AbortController,location:{hash},crypto:require('node:crypto').webcrypto});
   const point=(type,x,y,options={})=>ids.cavs.listeners[type]({type,clientX:x,clientY:y,pointerId:1,button:0,preventDefault(){},...options});
   const reply=async data=>{replies.shift().resolve({...owner,channel,...data});await tick();};
   return {ids,events,requests,point,reply,commands,adopted,host,owner,downloads,fail:async()=>{replies.shift().reject(Error('已断开'));await tick();}};
@@ -970,4 +970,68 @@ test('故事接龙 · 断线后跨题写稿再回到原题，核实本人原单�
  assert.equal(ids.display.children[3].textContent,two.content.text);
  ids.return.click();assert.equal(requests.at(-1).body.topic,'relayLetter');
  await reply({topic:'relayLetter',works:[letter],mine:false,page:1,pages:1});
+});
+async function exhibitScreen(patch={}){
+  const x=open('#gallery'),{ids,reply,owner}=x;
+  const exhibit={claimed:false,paidElsewhere:false,amount:10};
+  const work={id:'new-paint',title:'我的作品',state:'approved',mine:true,
+    content:[['#001122',8,88,99]],exhibit,...patch};
+  await reply({works:[work],page:1,pages:1,mine:false});
+  ids.grid.children[0].click();await reply({work});
+  const pay=()=>{ids.takeExhibit.click();ids.yes.click();};
+  const result={work:{...work,exhibit:{...exhibit,claimed:true}},replayed:false,
+    receipt:{kind:'exhibit',id:work.id,owner:owner.account,station:owner.server,claimedAt:1770000000000,before:3000,amount:10,after:3010},
+    profile:{...owner,coins:3010}};
+  return {...x,work,pay,result};
+}
+
+test('涂鸦展出 · 本人确认后才领取，断线只查原画，旧单余额与当前余额分别核对',async()=>{
+  const {ids,requests,work,owner,adopted,pay,fail,reply,result}=await exhibitScreen();
+  assert.equal(ids.exhibitPrize.hidden,false);assert.equal(ids.takeExhibit.textContent,'领取展出奖励');
+  assert.match(ids.exhibitValue.textContent,/本机奖励.*10/);
+  ids.withdraw.click();assert.match(ids.checkNote.textContent,/展出奖励/);ids.no.click();
+  ids.takeExhibit.click();assert.match(ids.checkNote.textContent,/同一幅画/);
+  ids.no.click();assert.equal(requests.length,2);
+  pay();pay();assert.equal(requests.length,3);
+  assert.deepEqual({...requests.at(-1).body},{id:work.id,owner:owner.account,server:1,action:'claimExhibit',confirmed:true});
+  await fail();assert.equal(adopted.length,0);
+  assert.equal(ids.takeExhibit.textContent,'核对展出单');ids.takeExhibit.click();
+  assert.deepEqual({...requests.at(-1).body},{action:'checkExhibit',id:work.id,owner:owner.account});
+  await reply({...result,replayed:true,profile:{...owner,coins:2990}});
+  assert.equal(adopted.length,1);assert.equal(adopted[0].coins,2990);
+  assert.match(ids.notice.textContent,/3000 → 3010.*核对/);assert.match(ids.exhibitValue.textContent,/已领/);
+  ids.takeExhibit.click();assert.equal(requests.at(-1).body.action,'checkExhibit');
+  assert.equal(requests.filter(r=>r.body?.action==='claimExhibit').length,1);
+});
+
+test('涂鸦展出 · 未收到领取单的查单不会替玩家发奖，取消后仍需重新确认',async()=>{
+  const {ids,requests,adopted,pay,fail,owner,reply,work,result}=await exhibitScreen();
+  pay();await fail();ids.takeExhibit.click();
+  await reply({work,receipt:null,profile:{...owner,coins:3000},replayed:false});
+  assert.match(ids.notice.textContent,/尚未领取/);assert.equal(ids.takeExhibit.textContent,'领取展出奖励');
+  ids.takeExhibit.click();ids.no.click();assert.equal(requests.length,4);
+  pay();await reply(result);
+  assert.equal(adopted.at(-1).coins,3010);assert.equal(ids.takeExhibit.textContent,'核对展出单');
+});
+
+test('涂鸦展出 · 访客、旧作、示范、未审、专题和撤回重投不能领',async()=>{
+  for(const patch of [{mine:false},{state:'lesson'},{state:'pending'},{exhibit:undefined},{topic:'spring'},
+    {exhibit:{claimed:false,paidElsewhere:true,amount:10}}]){
+    const {ids,requests}=await exhibitScreen(patch);
+    assert.equal(ids.takeExhibit.hidden,true);
+    ids.takeExhibit.click();assert.equal(requests.length,2);
+  }
+  const {ids,requests,owner}=await exhibitScreen();ids.takeExhibit.click();owner.server=2;
+  ids.yes.click();assert.equal(requests.length,2);
+});
+
+test('涂鸦展出 · 拒绝串画、串账号、奖额或余额不合的回单，不把错单写到公民资料',async()=>{
+  for(const change of [r=>r.work.id='other',r=>r.work.content=[],r=>r.work.exhibit.amount=88,
+    r=>r.receipt.owner='guest',r=>r.receipt.station=4,r=>r.receipt.before=8,r=>r.profile.coins=3980,
+    r=>r.receipt=null,r=>r.replayed=1]){
+    const {ids,requests,adopted,pay,reply,result}=await exhibitScreen();
+    pay();change(result);await reply(result);
+    assert.equal(adopted.length,0);assert.match(ids.notice.textContent,/回单不符/);
+    ids.takeExhibit.click();assert.equal(requests.at(-1).body.action,'checkExhibit');
+  }
 });

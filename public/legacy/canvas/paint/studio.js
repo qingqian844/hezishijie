@@ -17,6 +17,10 @@
     const storyRequests=new Map();
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
+    const exhibit=painting&&$('exhibitPrize')?root.BoxExhibitAward?.({
+      owner,current:()=>entry,perform,view,show,confirmAction,
+      ready:()=>screen==='view'&&!pending&&!onConfirm&&active()
+    }):null;
     const summer=painting&&$('summerEvent')?root.BoxSummerContest?.({
       owner,go,show,confirmAction,setBusy,active,signal:lifetime.signal,
       ready:where=>screen===where&&!onConfirm&&!pending&&!closed,
@@ -190,6 +194,9 @@
           ...(body?{body,method:'POST'}:{}),signal:lifetime.signal,adoptProfile:false
         });
         if(!active(r)||r.channel!==channel){show('场景已变化，请重新打开。',true);return;}
+        if(exhibit&&!exhibit.verified(r,body)){
+          exhibit.failed(body);show('展出回单不符，请核对原单。',true);return;
+        }
         if(topics&&!topics.matches(r,body,filter)){
           show('未能核对这篇故事或投稿栏目，请重新查看。',true);return;
         }
@@ -219,6 +226,9 @@
         if(r.advanced)show(status.textContent+'　任务进度已更新！');
       }catch(error){
         if(closed)return;
+        if(exhibit?.failed(body)){
+          show(error.status?error.message:'展出奖励待核对，请查原单。',true);return;
+        }
         const paper=body?.action==='submit'&&topics?.slot?.(body.content?.topic);
         const record=paper&&storyRequests.get(paper);
         if(record&&record.body===body&&!error.status){
@@ -241,6 +251,7 @@
       button.textContent=claimed?'去背包试戴':hat?'领取创意小画家':'领取 5,000 盒币';
     }
     function award(work){
+      exhibit?.panel(work);
       designPrize(work);
       princessPrize(work);
       thanks?.panel?.(work);
@@ -502,7 +513,8 @@
       if(!entry?.mine)return;
       if(painting&&entry.topic==='mother'){mother?.withdraw(entry);return;}
       const id=entry.id;
-      const warning=painting&&entry.topic==='thanks'?
+      const warning=painting&&entry.exhibit&&!entry.exhibit.claimed&&!entry.exhibit.paidElsewhere?
+        '未领的展出奖励会一起取消。':painting&&entry.topic==='thanks'?
         '撤回后将清除票数，未领取的奖品也将取消。'+(entry.thanks?.hatId?'若正戴着这顶帽子，会先摘下，背包中只保留纪念图样。':''):painting&&(entry.topic==='olympic'&&!entry.olympicPrize?.claimed||
         entry.topic==='princess'&&!entry.contest?.claimed)?'未领取的奖品也将取消。':'';
       confirmAction(warning+'撤回后将从展示墙和我的作品中移除，不能恢复。'+(channel==='paint'?'面包墙和推推涂鸦板会撤图。「我的2012」会撤稿，未公布时不再参评，已公布的结果保留。':''),'确认撤回',()=>perform({action:'withdraw',id},()=>{

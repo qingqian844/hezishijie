@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>画室 · 涂鸦板</title>
   <link rel="stylesheet" href="studio.css?v=video-109">
-  <link rel="stylesheet" href="paint.css?v=video-616">
+  <link rel="stylesheet" href="paint.css?v=video-769">
   <script defer src="../../local-audio.js"></script>
   <script defer src="../../local-api.js"></script>
   <script defer src="thanks.js?v=video-616"></script>
@@ -14,7 +14,8 @@
   <script defer src="summer.js?v=video-679"></script>
   <link rel="stylesheet" href="mother.css?v=video-730">
   <script defer src="mother.js?v=video-730"></script>
-  <script defer src="studio.js?v=video-748"></script>
+  <script defer src="exhibit.js?v=video-769"></script>
+  <script defer src="studio.js?v=video-769"></script>
   <script defer src="art-kit.js?v=video-286"></script>
   <script defer src="strokes.js?v=video-218"></script>
   <script defer src="doodle.js?v=video-730"></script>
@@ -85,6 +86,11 @@
     </section>
     <section id="after" hidden>
       <p id="caption"></p>
+      <section id="exhibitPrize" aria-label="普通涂鸦展出" hidden>
+        <b>画作展出</b>
+        <span id="exhibitValue"></span>
+        <button id="takeExhibit" class="primary" hidden>领取展出奖励</button>
+      </section>
       <div id="award" hidden>
         <img src="artist-0.svg" width="62" height="48" alt="">
         <span id="awardNote">春日参展纪念</span>

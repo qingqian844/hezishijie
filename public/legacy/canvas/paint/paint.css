@@ -83,6 +83,12 @@ canvas{display:block;background:white;width:100%;height:auto}
 #hatName{min-width:0;padding:6px 9px;font:inherit;color:#5a3116;border:2px solid #93552b;border-radius:10px}
 #hatAdvice{grid-column:1/-1;color:#81341d;font-size:15px}
 
+#exhibitPrize{display:grid;box-sizing:border-box;gap:5px;padding:9px 11px 11px;border:2px solid #8f491b;border-radius:16px;background:linear-gradient(#fff8cd,#ffdd81);color:#7e3319;box-shadow:inset 0 0 0 3px #fff3bc,0 3px #d59c55}
+#exhibitPrize b{display:flex;justify-content:center;align-items:center;gap:8px;font-size:20px;letter-spacing:2px}
+#exhibitPrize b:before,#exhibitPrize b:after{content:"";width:9px;height:9px;background:#feac28;border:1px solid #9a5017;box-shadow:inset 0 0 0 2px #ffe690;transform:rotate(45deg)}
+#exhibitValue{font-size:16px;font-weight:bold;line-height:22px;color:#8c3718}
+#after:has(#exhibitPrize:not([hidden])){gap:7px}
+#after:has(#exhibitPrize:not([hidden])) #caption{line-height:1.35;margin:5px 0}
 #designPrize{display:grid;gap:6px;padding:9px;background:linear-gradient(#fffbe0,#ffde82);border:2px solid #934c19;border-radius:14px;box-shadow:inset 0 0 0 2px #fff0b6}
 #designGrade{color:#8e3618;font-size:18px}
 #designDesc{font-size:15px;color:#6f431f;line-height:1.45}

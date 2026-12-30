@@ -3,6 +3,7 @@
  */
 import {randomUUID,createHash} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createExhibitAwards} from './studio-exhibits.mjs';
 import {checkStory,STORY_EXAMPLES,STORY_TOPICS} from './studio-stories.mjs';
 import {checkDrawing,checkHatName,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 
@@ -25,6 +26,7 @@ const allowed={
   thanksRules:[],voteThanks:['id','period','confirmed'],claimThanks:['id','period','confirmed'],
   claimThanksHat:['id','period','confirmed'],
   princessRules:[],claimPrincess:['id','period','confirmed'],
+  claimExhibit:['id','owner','server','confirmed'],checkExhibit:['id','owner'],
   claimOlympic:['id'],claimSpringHat:['id'],list:['page','mine'],submit:['requestId','content','forReview'],view:['id'],withdraw:['id']
 };
 function validate(body,channel){
@@ -37,7 +39,7 @@ function validate(body,channel){
   const princess=paintTopic&&body.action==='submit'&&body.topic==='princess';
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||
     ['heroRules','claimHero'].includes(body.action)&&channel!=='story'||
-    !Object.hasOwn(allowed,body.action)||['claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
+    !Object.hasOwn(allowed,body.action)||['claimExhibit','checkExhibit','claimSpringHat','claimOlympic','princessRules','claimPrincess','thanksRules','voteThanks','claimThanks','claimThanksHat'].includes(body.action)&&channel!=='paint'||Object.keys(body).some(k=>k!=='action'&&!allowed[body.action].includes(k)&&
       !(mother&&k==='confirmed')&&!(hero&&(k==='period'||k==='confirmed'))&&!(k==='topic'&&(paintTopic||channel==='story'&&body.action==='list'))&&!(k==='hatName'&&entry)&&!(princess&&(k==='marker'||k==='period'))&&!(thanks&&k==='period')&&!(honors&&k==='honors')))
     fail(400,'STUDIO_FIELDS','作品操作无效。');
   if(body.action==='heroRules'||body.action==='princessRules'||body.action==='thanksRules')return;
@@ -88,6 +90,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     CREATE INDEX IF NOT EXISTS studio_wall ON studio_works(channel,state,reviewed_at DESC,id);
     CREATE INDEX IF NOT EXISTS studio_author ON studio_works(account,channel,submitted_at DESC,id);
   `);
+  const exhibits=createExhibitAwards({db,persist,isDeploymentDraining});
   const hero=createHeroContest({db,one,run,persist,reserved,isDeploymentDraining});
   const thanks=createThanksContest({db,one,run,isDeploymentDraining,persist});
   const princess=createPrincessContest({db,run,persist,isDeploymentDraining});
@@ -113,6 +116,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
       {kind:row.award_kind,...(mine?{claimed:row.claimed_at!==null}:{})}:null;
     return {id:row.id,content,...(spring?{topic:'spring'}:{}),mine,state:row.state,
       ...(row.hat_name?{topic:'olympic',hatName:row.hat_name}:{}),
+      ...exhibits.details(row,mine),
       ...princess.details(row,mine,now()),
       ...thanks.details(row,p.account,now()),
       ...(prize?{olympicPrize:prize}:{}),
@@ -229,6 +233,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
           fail(409,'STUDIO_DUPLICATE','已经投过这件作品啦，快去我的作品看看吧。');
         const id=randomUUID();
         run("INSERT INTO studio_works VALUES(?,?,?,?,?,?,?,'pending',NULL)",id,destination,account,body.requestId,sha,content,time);
+        if(channel==='paint'&&!Object.hasOwn(body,'topic'))exhibits.register(id,account,sha);
         if(channel==='paint'&&body.topic==='spring')run('INSERT INTO studio_spring(work_id) VALUES(?)',id);
         if(channel==='paint'&&body.topic==='princess')princess.enter(id,body,time);
         if(contest)hero.enter(id,account,body.period,time);
@@ -236,6 +241,11 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
         if(hatName)run('INSERT INTO studio_olympic_hats(work_id,hat_name) VALUES(?,?)',id,hatName);
         advance(rule.submit,id);
         return {...response,work:show(one(source+' WHERE w.id=?',id),p),replayed:false};
+      }
+      if(body.action==='claimExhibit'||body.action==='checkExhibit'){
+        const row=one(source+" WHERE w.id=? AND w.account=? AND w.channel='paint'",body.id,account);
+        const award=exhibits.settle(p,row,body,time);
+        return {...response,...award,profile:p,work:show(row,p)};
       }
       if(body.action==='claimOlympic'){
         // 7k7k 501618 names the prizes and the ceremony at station 8. Only

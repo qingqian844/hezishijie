@@ -2611,3 +2611,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dragon-hats` 返回本人借戴状态、原帽、当前形态和确认凭据。`POST /api/dragon-hats/action` 接受 `borrow`、`wear`、`remove`、`return`，原单通过 `check` 核对。
 - 物品号 `10225` 至 `10229` 只用于本机借戴，不替代 `10074` 的猜拳资格。
+
+### 画室普通涂鸦的展出奖励（第 769 批）
+
+- 画室 `paint` 的普通作品登记展出资格，作者可读 `exhibit`，以 `claimExhibit` 确认、`checkExhibit` 查单。
+- 按作者和画稿内容核对已领记录。回单保存当时站台、金额和前后余额。
