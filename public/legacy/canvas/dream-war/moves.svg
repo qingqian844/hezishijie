@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80" stroke-linejoin="round" stroke-linecap="round">
+  <title>暗选出招　出击、格挡与蓄势</title>
+  <defs>
+    <linearGradient id="h" x2=".2" y2="1"><stop stop-color="#fff9c0"/><stop offset=".65" stop-color="#ffbd22"/><stop offset="1" stop-color="#e46b20"/></linearGradient>
+    <linearGradient id="s" x2=".55" y2=".9"><stop stop-color="#d9feff"/><stop offset=".44" stop-color="#51d4f4"/><stop offset="1" stop-color="#1776be"/></linearGradient>
+    <linearGradient id="c" x2=".2" y2="1"><stop stop-color="#e2fff4"/><stop offset=".56" stop-color="#5be1ba"/><stop offset="1" stop-color="#0d7874"/></linearGradient>
+  </defs>
+  <g stroke="#682626" stroke-width="3">
+    <path d="M3 36 20 30 12 19 30 23 31 8 40 23 63 13 52 37 71 42 54 48 60 62 37 54 31 70 24 50 8 54 14 43Z" fill="#fd7344" stroke="#a53829"/>
+    <path d="M30 43 47 16 70 8 63 31 37 51Z" fill="url(#h)"/>
+    <path d="M33 41 66 13 50 18Z" fill="#fffce8" stroke="none"/>
+    <path d="M13 62 26 46 34 53 21 69Q13 72 13 62Z" fill="#ab4d23"/>
+    <path d="M19 34Q16 38 24 47L36 59Q45 65 48 59L45 52 26 34Z" fill="url(#h)"/>
+    <circle cx="33" cy="47" r="6" fill="#e93c35"/>
+    <path d="M53 15 54 4M67 37 75 35" stroke="#ffffcf" stroke-width="4"/>
+  </g>
+  <g transform="translate(80)" stroke="#164770" stroke-width="3">
+    <path d="M9 19Q29 16 40 6 51 16 71 19L69 40Q67 59 40 74 13 60 11 40Z" fill="url(#h)"/>
+    <path d="M17 25Q31 22 40 15 49 22 63 25L61 40Q60 55 40 65 20 55 19 40Z" fill="url(#s)"/>
+    <path d="M40 17V63Q58 53 60 39L61 26Q46 22 40 17" fill="#246dc4" stroke="none"/>
+    <path d="M40 25 45 35 56 36 48 44 50 54 40 49 30 54 32 44 24 36 35 35Z" fill="#fff9b4" stroke-width="2"/>
+    <path d="M13 14 9 6M67 14 72 7M73 24H78" stroke="#fffece"/>
+  </g>
+  <g transform="translate(160)" stroke="#184c4e" stroke-width="3">
+    <circle cx="40" cy="41" r="29" fill="url(#c)"/>
+    <path d="M16 46A25 25 0 0 1 42 17" stroke="#f4ffef" stroke-width="4" fill="none"/>
+    <path d="M47 4 21 43H36L29 75 61 34H46L56 4Z" fill="url(#h)"/>
+    <path d="M47 8 27 40H34L51 8" fill="#fffac0" stroke="none"/>
+    <path d="M13 22 7 16M60 61 67 68M63 19 70 10M5 42H1M71 39H78" stroke="#fffdb1" stroke-width="4"/>
+  </g>
+</svg>

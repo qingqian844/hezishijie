@@ -227,7 +227,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   // HTTP combat gates must inspect the authenticated connection's accepted
   // pose, never a client-supplied HTTP field or a stale persisted position.
   // Keep this read synchronous so its caller can use it in a SQLite transaction.
-  function getLiveActor(account,{sessionId,dojoVisit=false,still=false,feet=false,ranch=false,seal=false,oasis=false}={}){
+  function getLiveActor(account,{sessionId,dojoVisit=false,still=false,feet=false,ranch=false,seal=false,oasis=false,war=false}={}){
     if(disposed)return null;
     const c=accounts.get(String(account));
     if(!c||c.removed||!c.room||c.ws.readyState!==WebSocket.OPEN||!rooms.get(c.room)?.has(c)||sessionId!==undefined&&sessionId!==c.sessionId)return null;
@@ -239,6 +239,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     // Private identity for uninterrupted rest. Never serialize this on the wire.
     return {...(dojoVisit&&c.scene==='meditationRoom'?{dojoVisit:c.dojoVisit??={id:randomUUID(),until:c.dojoUntil}}:{}),
       ...(feet?{feet:{x:c.x+25,y:c.y+65}}:{}),
+      ...(war?{warVisit:c.warVisit??=randomUUID()}:{}),
       ...(oasis&&c.scene==='oasis'?{oasisVisit:c.oasisVisit??=randomUUID()}:{}),
       ...(seal&&c.sealVisit?{sealVisit:c.sealVisit}:{}),
       ...(ranch&&c.scene==='ranch'?{ranchVisit:c.ranchVisit}:{}),
@@ -459,6 +460,7 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
   }
   function leave(c,network=false){
     if(c.room&&c.scene==='garage'&&accounts.get(c.account)===c)store.garageNeighborLeft?.(c.account,c.sessionId);
+    c.warVisit=null;
     c.oasisVisit=null;c.still=null;meditationPulse(c,true);duty.leave(c);soccer.leave(c,network);gifts.leave(c);spiritPairs.leave(c);knights.leave(c);magic.leave(c);c.musicDrops?.clear();c.pose=null;if(!c.room)return;const key=c.room;rooms.get(key)?.delete(c);if(!rooms.get(key)?.size)rooms.delete(key);c.room=null;broadcast(key,{type:'left',account:c.account});}
   function observeDrive(c,joined){
     if(accounts.get(c.account)!==c||!store.recordDrive)return;

@@ -7,6 +7,10 @@ h1:before,h1:after{content:'✦';font-size:24px;margin:0 14px;color:#b95521}
 .map-icon{height:235px;background:url('../../UI/item/16024.svg') center / contain no-repeat;transform:rotate(-10deg);filter:drop-shadow(0 6px 3px #c67a3777)}
 .intro{font-size:19px}.intro b{font-size:25px}.intro strong{color:#9e3117;background:url('../../UI/item/12121.svg') left center/56px no-repeat;padding:18px 0 18px 63px;display:block}
 #list.map{display:flex;gap:23px}
+#list.map~#nav:has(.war){gap:10px}
+#list.map~#nav:has(.war) button{padding:11px 15px;font-size:18px}
+#list.map~#nav .war{color:white;background:linear-gradient(#d74f42,#a52d26);border-color:#75281f;text-shadow:0 2px #8a2116}
+#list.map~#nav .war:before{content:'⚑';margin-right:5px;color:#ffec94}
 article{width:233px;height:295px;border:3px solid var(--line);border-radius:18px;text-align:center;background:#fffee2;box-shadow:0 6px 0 #ad773d,0 10px 0 #7b4923;position:relative;overflow:hidden}
 article strong{display:block;padding:9px 0;border-bottom:2px solid var(--line)}
 .sky{--color:#8ddaf2;--deep:#5ca9d6;--piece:url('plane.svg')}

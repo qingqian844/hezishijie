@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="145" viewBox="0 0 168 145" stroke-linejoin="round" stroke-linecap="round">
+  <title>拿着行动地图的卫队队员</title>
+  <defs>
+    <linearGradient id="b" x1=".2" x2=".4" y2="1">
+      <stop stop-color="#fffcda"/><stop offset=".65" stop-color="#ffdf83"/><stop offset="1" stop-color="#e49743"/>
+    </linearGradient>
+    <linearGradient id="p" x2=".1" y2="1"><stop stop-color="#ffe890"/><stop offset=".55" stop-color="#fcad45"/><stop offset="1" stop-color="#e77823"/></linearGradient>
+    <linearGradient id="m" x2=".3" y2="1"><stop stop-color="#fffce6"/><stop offset="1" stop-color="#e8c686"/></linearGradient>
+  </defs>
+  <ellipse cx="84" cy="131" rx="65" ry="9" fill="#422023" opacity=".28"/>
+  <g stroke="#743618" stroke-width="4">
+    <path d="M54 109Q34 117 36 128T66 129L74 106ZM97 106 103 129Q136 140 134 127T113 107Z" fill="#ad5a2d"/>
+    <path d="M55 106Q40 111 41 120T67 122L72 104ZM98 105 103 123Q125 131 129 121T114 108Z" fill="url(#p)"/>
+    <path d="M38 70Q25 65 16 79T8 100Q13 110 25 106L44 90" fill="url(#p)"/>
+    <path d="M27 33Q27 9 47 8L117 10Q135 10 139 30L140 93Q140 113 118 113L49 115Q32 115 30 94Z" fill="url(#p)"/>
+    <path d="M51 34Q52 16 67 14L123 16Q139 17 139 34L141 89Q140 109 123 110H64Q49 109 50 91Z" fill="url(#b)"/>
+    <path d="M58 66Q59 41 74 40L123 39Q136 42 136 63L137 85Q137 99 122 101H74Q58 101 58 87Z" fill="#fff7cf" stroke="none"/>
+    <path d="M32 66Q35 71 46 69M33 75Q39 78 45 77" fill="none" stroke-width="3" opacity=".65"/>
+    <ellipse fill="#ef7758" stroke="none" cx="67" cy="76" rx="9" ry="5"/>
+    <ellipse fill="#ef7758" stroke="none" cx="127" cy="76" rx="7" ry="5"/>
+    <ellipse cx="81" cy="62" rx="7" ry="11" fill="#48272a" stroke="none"/>
+    <ellipse cx="117" cy="61" rx="7" ry="11" fill="#48272a" stroke="none"/>
+    <circle cx="83" cy="57" r="3" fill="white" stroke="none"/>
+    <circle cx="119" cy="56" r="3" fill="white" stroke="none"/>
+    <path d="M90 78Q100 89 110 77" fill="none" stroke="#673024"/>
+    <path d="M75 43Q81 40 87 43M110 42Q117 39 122 41" stroke-width="3" fill="none"/>
+    <path d="M11 87 22 83 40 101 29 111Z" fill="url(#m)" stroke-width="3"/>
+    <path d="M93 98 108 90 123 94 143 85 148 111 126 120 109 116 95 124Z" fill="url(#m)" stroke-width="3"/>
+    <path d="M108 93 110 114M123 96 125 118" stroke="#bf9049" stroke-width="2"/>
+    <path d="M100 112Q117 96 123 106L136 97" stroke="#d95d28" stroke-width="3" fill="none"/>
+    <path d="M151 99Q152 91 143 93L134 100Q127 111 139 115T158 106L156 95Q154 92 151 99Z" fill="url(#p)" stroke-width="3"/>
+  </g>
+</svg>

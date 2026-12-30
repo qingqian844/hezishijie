@@ -2591,3 +2591,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/tuitui/dedications` 返回本人好友、当日已寄数、收寄件箱首页与票据。`POST /api/tuitui/dedications/action` 支持翻页、拆卡、寄出、撤回及原单核对。
 - 歌名限 1 至 18 字，寄语限 1 至 24 字。当前站与会话、双向好友关系和发言限制均重查。每分钟最多寄 5 张，每个北京日 100 张，撤回不退次数。原单核对不恢复已失效的卡。
+
+### 盗梦危机的红蓝卫队与沙漠首战（第 765 批）
+
+- `GET /api/dream-war` 读本人房间、队伍、到场与当前战报。双方出齐前只公开是否出招。
+- `POST /api/dream-war/action` 以同站同场的连接核对准备、回合和选择。`cancel` 撤本场，`leave` 结束约战，`check` 只按原请求号核对结果。

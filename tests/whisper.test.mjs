@@ -141,6 +141,18 @@ test('密语行动 · 满包不丢资格，旧地图可复用，异常回滚不�
   assert.ok(act(open).camp.unlocked);
 });
 
+test('盗梦危机 · 领取行动地图即可进入，不必先戴队帽或解锁密码箱',async t=>{
+ const {p,get,act}=setup(t),c=counter('whisper','midao','',{WhisperBoard:Play},p.profile());
+ await c.reply(get());assert.ok(!c.btn('盗梦危机'));
+ c.btn('领取行动地图').click();await c.reply(act(c.requests.at(-1).body));
+ assert.ok(c.btn('黑色密码箱').disabled);assert.ok(c.btn('最佳密语拍档'));
+ c.btn('盗梦危机').click();
+ const call=c.messages.at(-1);
+ assert.equal(call.type,'box-world:journey-go');assert.equal(call.rule,'dreamWar');
+ assert.equal(call.destination,'open');assert.equal(call.target.scene,'midao');
+ assert.equal(call.target.account,p.account);assert.equal(c.requests.length,2);
+});
+
 test('训练营按钮与方向键能全程取图、倒退、通关、试错重开箱，再去七大大；重复按键不发两次',async t=>{
   const {p,get,act,code}=setup(t);
   const c=counter('whisper','midao','',{WhisperBoard:Play},p.profile());

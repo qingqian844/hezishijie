@@ -639,6 +639,26 @@ test('乐翻翻 · 小蜜蜂和奖杯两条路都只认本人当前任务窗，�
  assert.equal(c.BoxGame.pollenBoard.server,3);
 });
 
+test('盗梦危机 · 只从本人的行动地图进入，战局指路先核对来源、场景和站台',async()=>{
+ const war='canvas/dream-war/index.html?v=video-765',map='canvas/whisper/index.html?v=video-765';
+ for(const [url,from,dest,to,expected] of [[map,'midao','open','midao',war],[war,'6','map','6',map],
+  [war,'midao','6','6',war],[war,'6','midao','midao',war]]){
+  const {e,scope,frame,send}=sagaRoute(url,from,'dreamWar'),w=e.ctx;
+  let stopped=0;frame.contentWindow.BoxDreamWar={close(){stopped++;}};
+  send(dest,{server:1});send(dest,{account:'other'});send(dest,{scene:'3'});
+  send(dest,{},{origin:'null'});send(dest,{},{source:{}});
+  send('blackHole');send('constructor');
+  frame.setAttribute('src',url+'#old');send(dest);frame.setAttribute('src',url);
+  assert.equal(scope.frame(),frame);assert.equal(stopped,0);
+  send(dest);send(dest);await flush();
+  assert.equal(stopped,1);assert.equal(scope.frame(),null);assert.equal(w.BoxScenes.current,to);
+  w.BoxOnline.room.scene=to;scope.signal();await flush();
+  assert.deepEqual(e.requests.map(q=>q.path),['/api/session']);
+  e.requests[0].resolve({profile:{...scope.saved(),scene:to}});await flush();
+  assert.equal(scope.frame()?.src,expected);
+ }
+});
+
 test('乐翻翻 · 第四关和双人桌双向指路，旧签、错站、错人及非当前窗口不跳转',async()=>{
  const main='canvas/box-record/index.html?v=video-755',duel='canvas/duel-blocks/index.html?v=video-758';
  for(const [url,from,dest,to,expected] of [[main,'2','duel','gamehall',duel],[duel,'gamehall','board','2',main]]){

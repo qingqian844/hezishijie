@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1024">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>盗梦危机 · 红蓝卫队</title>
+  <link rel="stylesheet" href="war.css?v=video-765">
+  <script defer src="../../local-api.js"></script>
+  <script type="module" src="war.mjs?v=video-765"></script>
+</head>
+<body>
+<main>
+  <header>
+    <b id="station">密道集结</b>
+    <h1>盗梦危机<small>红蓝卫队</small></h1>
+    <button id="guide" type="button">战斗宝典</button>
+    <button id="record" type="button">看战报</button>
+  </header>
+  <section id="surface" aria-label="卫队行动">正在核对战报…</section>
+  <footer>
+    <button type="button" id="backMap">行动地图</button>
+    <p id="notice" role="status">本机重温 · 在密道约一位同站对手</p>
+    <button type="button" id="leave" hidden>离开本局</button>
+    <button type="button" id="refresh">刷新</button>
+  </footer>
+  <dialog id="sheet" aria-labelledby="subject">
+    <h2 id="subject"></h2>
+    <div id="paper"></div>
+    <nav><button type="button" id="dismiss">返回</button><button type="button" class="gold" id="yes">确认</button></nav>
+  </dialog>
+</main>
+</body>
+</html>

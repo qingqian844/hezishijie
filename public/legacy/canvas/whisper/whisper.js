@@ -90,8 +90,8 @@ import {levels,course,replay,dirs} from './training.mjs?v=video-175';
       back();
       const toast=body?.action==='gear'?(replayed?'已核对领用记录，以当前状态为准。':
         receipt.hatId?'已戴上'+names[receipt.hatId]+'。':'已归还队帽。'):'';
-      note(toast+(lease?names[previous]+' · '+new Date(lease.expiresAt).toLocaleString('zh-CN',{hour12:false})+' 到期归还，换队不延长。':
-        '两队任选一顶，领用 30 分钟，到期自动归还。卸下后可以在背包再戴上。'));
+      note(toast+(lease?names[previous]+' · '+new Date(lease.expiresAt).toLocaleString('zh-CN',{hour12:false})+' 到期归还，换帽不延长。':
+        '任选一顶借用 30 分钟，到期自动归还。换帽不改变盗梦危机的报名。'));
     }
     function map(message){
       page('密语行动 · 训练营','map');
@@ -103,6 +103,7 @@ import {levels,course,replay,dirs} from './training.mjs?v=video-175';
         list.append(card);
       }
       button(nav,'行动装备',locker);
+      button(nav,'盗梦危机',()=>go('open','dreamWar',true),'war');
       button(nav,'最佳密语拍档',()=>go('gamehall','partner'));
       if(!camp.unlocked)button(nav,'黑色密码箱',safe,'accept',!ready);
       else if(camp.ball)button(nav,'去找七大大',()=>go('volcano','whisper'),'accept');

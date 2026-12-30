@@ -615,7 +615,7 @@
   function closeFrame(){journeyReturn=null;closeFeedback();frameEpoch++;yinweiOpening?.cancel();const frame=$('#game2 iframe');const child=frame?.contentWindow;
     for(const name of ['BoxYinweiDuels','BoxAuthKunta','BoxDojo','BoxDojoTasks','BoxSparring','BoxRing','BoxTowerBattle','BoxExpedition',
       'BoxHunt','BoxCamp','BoxSaga','BoxBhcatch','BoxAlchemy','BoxOasis','BoxCharge',
-      'BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
+      'BoxDreamWar','BoxDuelBlocks','BoxOtter','BoxDreamMonster','BoxCreativeCup','BoxWeekends','BoxCoffeeQuiz','BoxBeauty','BoxOasisHatQuiz','BoxStationBuzz','BoxGuideDesk','BoxJurassic','BoxDragonContest','BoxDaily','BoxYardErrands','BoxSceneCounter','BoxLemonHats','BoxWaterMirror','BoxDuty','BoxTreasure','AG'])child?.[name]?.close?.();
     window.BoxAudio?.leaveGame();hide('game2');frame?.remove();}
   function openFrame(url,title){foldFieldInvite();closeAll();closeFrame();window.BoxSocial?.dismissTowerLevel?.();const f=document.createElement('iframe');f.src=url;f.title=title;$('#game2').prepend(f);window.BoxAudio?.enterGame(url,{frame:f});$('#game2 .close').classList.toggle('mallClose',url.split('#')[0]==='canvas/mall/mall.html');$('#game2 .close').style.display=url.includes('guide.html')||url.includes('/atm/')||url.startsWith('canvas/moodnote/index.html')||url.split('?')[0].endsWith('/training.html')||url.split('?')[0].endsWith('/sparring.html')||url.split('?')[0].endsWith('/records.html')||url.split('?')[0].endsWith('/expedition.html')||url.split('#')[0].endsWith('/kunta.html?view=bag')?'none':'block';show('game2');}
   function openYinweiFrame(url,title,target=scene){
@@ -1157,6 +1157,18 @@
       if(v==='10267'&&window.BoxAPI.getProfile()?.inventory?.caps?.some(row=>String(row[0])===v))
         return locatePurchasedHat(v);
       return;
+    }
+    if(rule==='dreamWar'){
+      if(!journeyActor(target))return;
+      const source=framePath(),war='canvas/dream-war/index.html?v=video-765';
+      const open=()=>openYinweiFrame(war,'盗梦危机',scene);
+      if(source==='canvas/whisper/index.html?v=video-765'&&v==='open'){
+        closeFrame();stop();return open();
+      }
+      if(source!==war)return;
+      if(v==='map'){closeFrame();stop();return openWhisper();}
+      if(!['midao','6'].includes(v))return;
+      closeFrame();stop();return topTrip(v,open);
     }
     if(rule==='boxRecord'){
       const src=framePath();
@@ -4064,7 +4076,7 @@
   function openWhisper(){
     const blocked=scene==='midao'?'':mapPermission('midao');
     if(blocked)return modal('行动地图',blocked);
-    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-178','密语行动训练营',scene);
+    stop();return openYinweiFrame('canvas/whisper/index.html?v=video-765','密语行动训练营',scene);
   }
   const trailStops=['boxSchool','illusionSwamp','gravelDesert','deepSea','jurassicForest','blackHole'];
   const bountyUrl='canvas/bounty/index.html?v=video-440';
