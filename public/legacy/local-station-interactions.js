@@ -164,6 +164,50 @@
   }
   function validRead(task){return !terminal&&(task.background||shown&&panel?.isConnected)&&task.readVersion===readVersion&&task.uiVersion===uiVersion&&task.scopeVersion===scopeVersion&&task.scope===context().key&&task.signature===context().signature&&context().displayEligible;}
   function validTask(task){return !terminal&&shown&&operation===task&&panel?.isConnected&&task.uiVersion===uiVersion&&task.scopeVersion===scopeVersion&&task.scope===context().key&&context().eligible&&selected?.id===task.target.id;}
+  const actionBalls={
+    tickle:'care',repair:'care',clean:'care',pray:'care',bless:'care',
+    draw:'skill',ask:'skill',inspect:'skill',study:'skill',admire:'skill',
+    search:'sport',tease:'sport',pick:'sport',trim:'sport',entertain:'sport'
+  };
+  const ballNames={care:'德',skill:'智',sport:'体'};
+  function checkBalls(s,t){
+    const a=s.activity;
+    if(a===undefined)return; // Older servers have no activity awards.
+    if(!a||!Object.keys(ballNames).every(k=>integer(a.daily?.[k])&&a.daily[k]<=5)||
+       a.dayStart!==Math.floor((t+28800000)/86400000)*86400000-28800000||a.resetAt!==a.dayStart+86400000||
+       a.interactionsLeft!==20-s.dailyUsed||a.interactionsResetAt!==s.dayResetsAt||typeof a.roomForTwo!=='boolean'||
+       (a.requestId===null?a.startedAt!==null||a.expiresAt!==null:
+        !Object.keys(ballNames).every(k=>a.daily[k]===5)||!uuid(a.requestId)||!integer(a.startedAt)||a.startedAt<a.dayStart||a.startedAt>t||a.expiresAt!==Math.min(a.startedAt+1800000,a.resetAt))||
+       a.active!==(a.requestId!==null&&t<a.expiresAt)||
+       a.ready!==(!a.requestId&&a.roomForTwo&&a.interactionsLeft>0&&Object.keys(ballNames).every(k=>a.daily[k]===5)))
+      throw Error('三球状态尚未确认，请重新读取。');
+  }
+  function checkHarvest(data,target){
+    const v=data.station.activity,extra=data.receipt.activity;
+    if(extra===undefined){
+      if(v&&!data.replayed)throw Error('取材回执缺少三球记录。');
+      return;
+    }
+    if(!v||extra?.kind!==actionBalls[target.action]||![0,1].includes(extra.gained)||typeof extra.doubled!=='boolean'||extra.doubled&&extra.gained!==0||
+       !data.replayed&&(extra.doubled!==v.active||(extra.gained===0?v.daily[extra.kind]!==5:v.daily[extra.kind]<1)))
+      throw Error('三球记录未核对，请重试确认。');
+    if(!data.replayed&&extra.doubled){
+      const items=data.profile.inventory?.items;
+      if(!Array.isArray(items)||items.length<2||!items.slice(-2).every(it=>Array.isArray(it)&&it.length===3&&
+        it[0]===target.materialName&&it[1]===target.materialId&&it[2]===3))
+        throw Error('两份材料尚未核对，请重试确认。');
+    }
+  }
+  const overEdge=a=>!!a&&(now()>=a.resetAt||a.active&&now()>=a.expiresAt);
+  function ballLine(a){
+    const k=actionBalls[selected.action],left=ballNames[k]+' '+a.daily[k]+'/5 · ';
+    if(overEdge(a))return '更新三球与次数 ›';
+    if(a.active){
+      const s=Math.ceil((a.expiresAt-now())/1000);
+      return left+'双倍取材 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' ›';
+    }
+    return left+(a.ready?'已集满，去开双倍':a.requestId?'今日双倍已结束':'看德智体与双倍取材')+' ›';
+  }
   function validated(data,scope){
     const p=data?.profile,s=data?.station,r=s?.rules,current=profile();
     const targets=scope.scene==='7'?BOTTLE:scope.scene==='1'?TARGETS:[];
@@ -181,6 +225,7 @@
         if(scope.scene==='1'&&!target.parentId)check(extraActions.filter(o=>o.parentId===target.id),row.choices);
       }
     }
+    checkBalls(s,data.serverTime);
     check(targets,s.targets);
     check(fieldSites.filter(item=>item.scene===scope.scene).flatMap(item=>item.options),s.finds??[]);
     if(state&&s.revision<state.revision)throw Error('物件资料版本已更新，请重新读取');return s;
@@ -207,7 +252,9 @@
   // while cooling down; re-enable the selected verb when its time is up.
   function tick(){
     if(!shown||operation||loading||!state||!context().eligible)return;
-    if(now()>=state.dayResetsAt){refresh({keepNotice:true});return;}
+    if(now()>=state.dayResetsAt||overEdge(state.activity)){refresh({keepNotice:true});return;}
+    const bar=panel.querySelector('.station-activity');
+    if(bar&&state.activity&&state.activity.active)bar.textContent=ballLine(state.activity);
     const seconds=remainingSeconds();
     if(!seconds&&!lastSeconds)return;
     lastSeconds=seconds;
@@ -223,8 +270,10 @@
       (seconds?' · '+(selected.verb||selected.actionLabel)+'还需等待 '+seconds+' 秒':''):'正在读取物件资料…';
   }
   function helpText(){
-    if(selected.site==='arcade-hoop')return notice||blocked(selected)||'娱乐：投完三球得初级黑水晶 ×1。练习不计次数，不发材料。';
-    return notice||blocked(selected)||(BOTTLE.includes(selected)?'走到岸边，可以得到'+selected.materialName+' ×1。':'走近后获得'+selected.materialName+' ×1，不扣盒币。');
+    if(state?.activity&&tickets.has(ticketKey(selected)))return notice||'上次结果待核对，重试将沿用原编号。';
+    const count=state?.activity?.active?' ×2（结算时仍有效）':' ×1';
+    if(selected.site==='arcade-hoop')return notice||blocked(selected)||'娱乐：投完三球得初级黑水晶'+count+'。练习不计次数，不发材料。';
+    return notice||blocked(selected)||(BOTTLE.includes(selected)?'走到岸边，可以得到'+selected.materialName+count+'。':'走近后获得'+selected.materialName+count+'，不扣盒币。');
   }
   function now(){return stateTime+Math.max(0,Date.now()-stateReceived);}
   function ticketKey(target){return context().key+'|'+target.id;}
@@ -236,7 +285,7 @@
   function blocked(target){
     if(!state||!context().eligible)return '正在读取物件资料';if(tickets.has(ticketKey(target)))return '';
     const row=statusFor(target);if(!row)return '物件资料尚未确认';
-    if(row.unavailableReason==='inventory')return '背包资料暂时不可用';if(row.unavailableReason==='inventory-full')return '道具背包已满';
+    if(row.unavailableReason==='inventory')return '背包资料暂时不可用';if(row.unavailableReason==='inventory-full')return state.activity?.active&&!state.activity.roomForTwo?'双倍取材需要两个空位':'道具背包已满';
     if(state.dailyUsed>=state.rules.maxPerDay)return '今天的互动次数已用完';const seconds=Math.ceil((row.cooldownUntil-now())/1000);return seconds>0?'还需等待 '+seconds+' 秒':'';
   }
   function walk(task){return new Promise(resolve=>{
@@ -330,6 +379,7 @@
   }
   async function act(){
     if(terminal||!shown||operation||loading||!selected||blocked(selected)||!context().eligible)return;
+    if((now()>=state.dayResetsAt||overEdge(state.activity))&&!tickets.has(ticketKey(selected))){refresh();return;}
     const room=context(),target=selected,task={target,scope:room.key,scopeVersion,uiVersion,phase:'walking',controller:new AbortController()};operation=task;notice='正在走到'+target.label+'旁边…';render();
     try{
       if(typeof root.BoxGame?.moveTo!=='function'||!await walk(task)){if(validTask(task))throw Error('还没有走到物件旁边，请重试');return;}
@@ -346,6 +396,7 @@
       const data=await root.BoxAPI.request(PATH,{method:'POST',body:{targetId:target.id,action:target.action,requestId,version:state.rules.version},adoptProfile:false,signal:task.controller.signal});if(!validTask(task))return;
       validated(data,room);const receipt=data.receipt;
       if(!receipt||typeof receipt.id!=='string'||!receipt.id.startsWith('station-interaction:')||!uuid(receipt.id.slice('station-interaction:'.length))||receipt.requestId!==requestId||receipt.targetId!==target.id||receipt.action!==target.action||receipt.material?.id!==target.materialId||receipt.material.name!==target.materialName||receipt.material.quantity!==1||!integer(receipt.createdAt)||receipt.createdAt>data.serverTime||typeof data.replayed!=='boolean'||typeof data.changed!=='boolean'||receipt.mission?.changed!==data.changed||typeof root.BoxAPI.adopt!=='function')throw Error('互动回执尚未确认，请重试核对');
+      checkHarvest(data,target);
       if(prompts.has(target.site)){
         const items=data.profile.inventory?.items,last=Array.isArray(items)&&items.at(-1);
         if(data.changed||!data.replayed&&(!Array.isArray(last)||last[0]!==target.materialName||
@@ -354,7 +405,8 @@
       // The server commits the material and typed task together. Never infer a
       // task point or change an inventory row on the client, including retries.
       ownedAdoption={task,profile:data.profile,fromSignature:context().signature,expectedSignature:JSON.stringify([room.account,room.server,room.scene,room.account])};try{root.BoxAPI.adopt(data.profile);}finally{ownedAdoption=null;}if(!validTask(task))return;
-      adoptState(data);tickets.delete(key);notice=(task.score?'命中 '+task.score+' 球！':'')+(data.replayed?'已确认：':'获得 ')+target.materialName+' ×1，已收入公民材料。';
+      adoptState(data);tickets.delete(key);notice=(task.score?'命中 '+task.score+' 球！':'')+(data.replayed?'已确认：':'获得 ')+target.materialName+(receipt.activity?.doubled?' ×2':' ×1')+
+        (data.replayed?'，核对原单，不再发放。':'，已收入公民材料。'+(receipt.activity?.gained?' '+ballNames[receipt.activity.kind]+' +1':''));
     }catch(error){
       if(validTask(task)){if(task.ticketKey&&Number.isInteger(error?.status)&&error.status>=400&&error.status<500){tickets.delete(task.ticketKey);task.refreshAfter=true;}notice=String(error?.message||'互动结果尚未确认，请重试核对');if(task.requestId&&!error?.status)notice+='；可用同一编号重试确认。';}
     }finally{if(validTask(task)){operation=null;render();if(task.refreshAfter)refresh({keepNotice:true});}}
@@ -397,7 +449,18 @@
     }
     panel.append(choices);
     if(prompts.has(selected.site))panel.append(make('p','station-verb-rules',prompts.get(selected.site)+
-      '\n本机重温 · 每次 1 份，同一物件的同一动作间隔 60 秒。各地每天共 20 次，北京时间 8 点重置。'));
+      '\n本机重温 · 平时每次 1 份，同一物件的同一动作间隔 60 秒。各地每天共 20 次，北京时间 8 点重置。'));
+    const a=state?.activity;
+    panel.dataset.balls=String(!!a);
+    if(a&&context().eligible){
+      const bar=control('station-activity','查看德智体与双倍取材',()=>{
+        if(operation||loading||!root.BoxGame?.openCitizenStatus)return;
+        close({restoreFocus:false});root.BoxGame.openCitizenStatus();
+      },ballLine(a));
+      bar.dataset.live=String(a.active);bar.title='本机按动作分组。点这里打开公民状态，再点德智体查看。';
+      bar.disabled=!!operation||loading||typeof root.BoxGame?.openCitizenStatus!=='function';
+      panel.append(bar);
+    }
     lastSeconds=remainingSeconds();
     const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
     const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);

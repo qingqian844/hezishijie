@@ -2,13 +2,14 @@ import {randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {practiceSolution} from './profession-practice.mjs';
 import {readChefBook,chefPractice} from './chef-book.mjs';
+import {lessonGauges} from './citizen-activity.mjs';
 import {CITIZEN_LEVEL_XP,citizenState} from './mission-catalog.mjs';
 import {PROFESSIONS,PROFESSION_COURSES,PROFESSION_HATS,PROFESSION_RULES,professionCatalog} from './profession-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const courseFor=id=>PROFESSION_COURSES.find(course=>course.id===id)||fail(404,'COURSE_NOT_FOUND','这门课程暂未开放');
 const only=(body,allowed)=>{if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!allowed.includes(key)))fail(400,'UNKNOWN_FIELD','请求包含不允许修改的字段');};
-export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,purchaseBoxCrystalItem,isItemReserved=()=>false,hasLegacyGift=()=>false}){
+export function createProfessionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,citizenActivity,purchaseBoxCrystalItem,isItemReserved=()=>false,hasLegacyGift=()=>false}){
   // The r28 CHECKs capped every course at 5. Keep old receipts and deadlines
   // byte-for-byte; completed enrollments stay mastered, without a back-payment.
   transaction(()=>{
@@ -110,18 +111,10 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
     if(left<0)fail(409,'VITALITY_LOW','活力不足，等活力恢复后再学吧！');
     saveEnergy(account,time,current,left,current.anchor);
   }
-  // The screenshot shows three five-step gauges, but not their rules. This
-  // local status is read-only: completed lessons today, never currency or buffs.
-  function citizenView(profile,dayStart){
-    const citizen=citizenState(profile.citizen),counts={sport:0,skill:0,care:0};
-    const types={football:'sport',chef:'care',angel:'care',gamer:'skill',racer:'sport'};
-    for(const row of db.prepare(`SELECT course_id,COUNT(*) AS count FROM profession_sessions
-      WHERE account=? AND status='completed' AND ended_at>=? AND ended_at<? GROUP BY course_id`)
-      .all(profile.account,dayStart,dayStart+dayMs)){
-      const group=types[PROFESSION_COURSES.find(c=>c.id===row.course_id)?.professionId];
-      if(group)counts[group]=Math.min(5,counts[group]+row.count);
-    }
-    return {...citizen,levelStartXp:CITIZEN_LEVEL_XP[citizen.level-1],daily:counts};
+  function citizenView(profile,dayStart,time){
+    const citizen=citizenState(profile.citizen),activity=citizenActivity?.read(profile,time);
+    return {...citizen,levelStartXp:CITIZEN_LEVEL_XP[citizen.level-1],
+      daily:activity?.daily??lessonGauges(db,profile.account,dayStart,time),...(activity?{activity}:{})};
   }
   function refill(profile,time,body){
     if(!purchaseBoxCrystalItem)fail(503,'VITALITY_WALLET','盒晶钱包暂不可用');
@@ -157,7 +150,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
       });
       return {id:career.id,level:1+courses.filter(course=>course.completed===course.total).length,courses};
     });
-    return {owner:{account,name:profile.name},vitality,citizen:citizenView(profile,dayStart),continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
+    return {owner:{account,name:profile.name},vitality,citizen:citizenView(profile,dayStart,time),continuous:!!one('SELECT continuous FROM profession_settings WHERE account=?',account)?.continuous,
       careers,chefBook:readChefBook(db,account),hats:PROFESSION_HATS.map(hat=>{
         const career=careers.find(row=>row.id===courseFor(hat.courseId).professionId);
         return {id:hat.id,status:hatStatus(profile,hat,career.courses.find(c=>c.id===hat.courseId).completed)};
@@ -201,12 +194,17 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   }
   function professionAction(account,body){
     const fields={
+      boost:['action','owner','dayStart','requestId','confirmed'],
       craftChefHat:['action','owner','hatId','materials','parts','confirmed'],
       checkChefHat:['action','owner','hatId'],
       chefPractice:['action','skill','steps'],refill:['action','ticket','requestId','currency','price'],claimHat:['action','hatId'],start:['action','courseId','continuous','lesson'],finish:['action','sessionId','choice'],stop:['action','sessionId'],continuous:['action','enabled']};
-    only(body,['action','owner','materials','parts','confirmed','skill','steps','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
+    only(body,['action','owner','dayStart','materials','parts','confirmed','skill','steps','courseId','continuous','sessionId','enabled','hatId','choice','lesson','ticket','requestId','currency','price']);if(typeof body.action!=='string'||!Object.hasOwn(fields,body.action))fail(400,'INVALID_PROFESSION_ACTION','请选择学习操作');only(body,fields[body.action]);
     return transaction(()=>{
       const profile=requireProfile(account),time=now();
+      if(body.action==='boost'){
+        if(!citizenActivity)fail(503,'ACTIVITY_PAUSE','双倍取材暂不可用。');
+        return response(profile,time,citizenActivity.boost(profile,time,body));
+      }
       if(body.action==='craftChefHat'||body.action==='checkChefHat')return chefHat(profile,body,time);
       if(body.action==='chefPractice')return response(profile,time,chefPractice(db,account,body,time));
       if(body.action==='refill')return refill(profile,time,body);

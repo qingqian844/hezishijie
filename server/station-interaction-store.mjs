@@ -92,7 +92,7 @@ const position=value=>!!value&&Number.isFinite(value.x)&&Number.isFinite(value.y
 const wallet=profile=>({coins:profile.coins,bankCoins:profile.bankCoins,citizen:profile.citizen===undefined?null:structuredClone(profile.citizen)});
 const snapshot=(profile,materialId)=>({itemsHash:hash(profile.inventory.items),itemsCount:profile.inventory.items.length,materialCount:profile.inventory.items.filter(row=>Array.isArray(row)&&String(row[1])===materialId).length,wallet:wallet(profile)});
 
-export function createStationInteractionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},targetPositions}={}){
+export function createStationInteractionStore({db,one,run,transaction,now=Date.now,requireProfile,persist,missionHooks={},targetPositions,citizenActivity}={}){
   const targets=STATION_INTERACTION_TARGETS.map(target=>{
     const point=targetPositions===undefined?target.position:targetPositions?.[target.id];
     if(!position(point))throw new TypeError('Every station interaction target requires a valid server-owned position');
@@ -180,12 +180,14 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
     const field=fields.get(profile.scene);
     const scope=profile.scene===bottleRules.scene?wetland:profile.scene==='1'||!field?station:null;
     const R=(scope||field).rules,targets=scope?.targets||[];
-    const daily=usage(profile.account,time),validInventory=Array.isArray(profile.inventory?.items),full=validInventory&&profile.inventory.items.length>=R.maxItems;
+    const daily=usage(profile.account,time),activity=citizenActivity?.read(profile,time,daily);
+    const validInventory=Array.isArray(profile.inventory?.items),full=validInventory&&
+      (profile.inventory.items.length>=R.maxItems||activity?.active&&!activity.roomForTwo);
     function option(source,target){
       const cooldownUntil=cooldown(source,profile.account,target.id),reason=!inScene(profile,R)?'scene':!near(profile,target,R)?'distance':!validInventory?'inventory':full?'inventory-full':daily.dailyUsed>=R.maxPerDay?'daily-limit':time<cooldownUntil?'cooldown':null;
       return {...target,radius:R.radius,cooldownUntil,available:reason===null,unavailableReason:reason};
     }
-    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,
+    return {owner:{account:profile.account,name:profile.name},rules:R,revision:revision(profile.account),...daily,...(activity?{activity}:{}),
       ...(field?{finds:field.targets.map(target=>option(field,target))}:{}),
       targets:targets.map(target=>{
         const row=option(scope,target);
@@ -200,7 +202,7 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
     const data=JSON.parse(row.data);if(!data||!(data.activeId===null||typeof data.activeId==='string')||!Number.isSafeInteger(data.step)||data.step<0||!Number.isSafeInteger(data.dialogueIndex)||data.dialogueIndex<0||!(data.acceptedAt===null||Number.isSafeInteger(data.acceptedAt)&&data.acceptedAt>=0))fail(409,'STATION_MISSION_CONTEXT','任务上下文无效');
     return {activeId:data.activeId,step:data.step,dialogueIndex:data.dialogueIndex,acceptedAt:data.acceptedAt};
   }
-  function publicReceipt(row,changed=false){const detail=JSON.parse(row.detail);return {id:row.receipt_id,requestId:row.request_id,targetId:row.target_id,action:row.action,material:{...detail.material},createdAt:row.created_at,mission:{changed:changed===true}};}
+  function publicReceipt(row,changed=false){const detail=JSON.parse(row.detail);return {id:row.receipt_id,requestId:row.request_id,targetId:row.target_id,action:row.action,material:{...detail.material},createdAt:row.created_at,...(detail.activity?{activity:detail.activity}:{}),mission:{changed:changed===true}};}
   function validate(body){
     if(!body||typeof body!=='object'||Array.isArray(body)||![Object.prototype,null].includes(Object.getPrototypeOf(body))||Object.keys(body).some(key=>!['targetId','action','requestId','version'].includes(key)))fail(400,'UNKNOWN_FIELD','物件互动请求包含不允许的字段');
     const scope=byAction.get(body.targetId)||(body.version===bottleRules.version?wetland:
@@ -227,20 +229,25 @@ export function createStationInteractionStore({db,one,run,transaction,now=Date.n
       if(!Array.isArray(profile.inventory?.items))fail(409,'STATION_INVENTORY','道具背包资料无效');
       if(profile.inventory.items.length>=R.maxItems)fail(409,'STATION_INVENTORY_FULL','道具背包已满，请先整理');
       if(time<cooldown(scope,account,target.id))fail(429,'STATION_COOLDOWN','这个物件刚互动过，请稍后再试');
-      if(usage(account,time).dailyUsed>=R.maxPerDay)fail(429,'STATION_DAILY_LIMIT','今天的物件互动次数已用完');
+      const quota=usage(account,time);
+      if(quota.dailyUsed>=R.maxPerDay)fail(429,'STATION_DAILY_LIMIT','今天的物件互动次数已用完');
+      const activity=citizenActivity?.gain(profile,time,target.action,quota);
       const before=snapshot(profile,target.material.id),versionBefore=revision(account),revisionBefore=profile.revision;
       if(!Number.isSafeInteger(revisionBefore)||revisionBefore<0)fail(409,'STATION_PROFILE_REVISION','人物资料版本无效');
       const context={scene:R.scene,server:profile.server,visitOwner:''},taskContext=scope===station?missionContext(account):null;
       profile.inventory.items.push([target.material.name,target.material.id,3]);
-      const receiptId='station-interaction:'+randomUUID(),detail={version:1,receiptId,requestId:body.requestId,account,bodyHash,rulesVersion:R.version,targetId:target.id,action:target.action,material:{...target.material},createdAt:time,context,position:{x:profile.x,y:profile.y},targetPosition:{...target.position},radius:R.radius,revisionBefore,versionBefore,versionAfter:versionBefore+1,missionContext:taskContext,wallet:wallet(profile),before,after:snapshot(profile,target.material.id)};
+      const receiptId='station-interaction:'+randomUUID(),detail={version:1,receiptId,requestId:body.requestId,account,bodyHash,rulesVersion:R.version,targetId:target.id,action:target.action,material:{...target.material},createdAt:time,context,position:{x:profile.x,y:profile.y},targetPosition:{...target.position},radius:R.radius,revisionBefore,versionBefore,versionAfter:versionBefore+1,missionContext:taskContext,wallet:wallet(profile),before,after:snapshot(profile,target.material.id),...(activity?{activity}:{})};
       run('INSERT INTO '+table+' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',receiptId,account,body.requestId,bodyHash,R.version,target.id,target.action,target.material.id,R.quantity,R.scene,profile.server,'',time,JSON.stringify(detail));
       run('INSERT INTO station_interaction_versions VALUES(?,?) ON CONFLICT(account) DO UPDATE SET revision=excluded.revision',account,versionBefore+1);
       const mission=scope===station?missionHooks.stationInteraction?.(profile,{receiptId}):null;
       if(mission&&typeof mission.then==='function')throw new TypeError('Station task hook must finish synchronously in the same transaction');
       if(JSON.stringify(wallet(profile))!==JSON.stringify(detail.wallet)||hash(profile.inventory.items)!==detail.after.itemsHash)fail(503,'STATION_HOOK_MUTATION','物件互动不能修改额外资产');
+      // Mission 1018 verifies the one base item and its exact snapshots above.
+      // The additional item belongs to this same receipt and transaction only.
+      if(activity?.doubled)profile.inventory.items.push([target.material.name,target.material.id,3]);
       persist(profile);
       return response(profile,time,{receipt:publicReceipt(one('SELECT * FROM '+table+' WHERE receipt_id=?',receiptId),mission?.changed),replayed:false,changed:mission?.changed===true,...(mission?.missions?{missions:mission.missions}:{})});
     });
   }
-  return {getStationInteractions,stationInteractionAction};
+  return {getStationInteractions,stationInteractionAction,usage};
 }

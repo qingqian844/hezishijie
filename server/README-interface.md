@@ -2375,3 +2375,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 在本人所在站的银行里用 `GET /api/bank/interest` 查看 `earning`、`legacy`、`whole`、`remainder`、`claimable` 和 `nextAt`。查看不会开通计息。余额变化时按时间分段结转。
 - `POST /api/bank/interest/action` 接受 `start` 与 `claim`，校验本人、会话、站台、场景、报价、版本和确认金额。确认时多攒出的整币留到下次领取。`check` 按本人和原 `requestId` 只读核对，查无回单不会重新交易。
+
+### 点亮德智体与双倍取材（第 722 批）
+
+- `/api/professions` 的 `professions.citizen.activity` 和 `/api/station/interactions` 的 `station.activity` 给出三球点数、剩余次数、可否开启、起止时刻与背包空位状态。`POST /api/professions/action` 的 `boost` 核对本人、当天、确认和原请求号。
+- 取材回单的 `material.quantity` 仍为基础一份。`activity` 说明本次球种、增加点数与 `doubled` 是否另有一份同款材料。按结算时间判定，重查旧单不再授予点数或材料。

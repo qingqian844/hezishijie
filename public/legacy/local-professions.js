@@ -53,8 +53,158 @@
   }
   let statusFrom='',statusPage='',statusQuote=null,readReset=0;
   const refillIds=new Map();
+  // Groupings, caps and the optional timed harvest are local play rules.
+  const balls={
+    care:['德','关爱','厨师、白衣小天使','挠痒痒、修理、清理、祈祷、祝福'],
+    skill:['智','智趣','游戏','涂鸦、提问、查看、研究、观赏'],
+    sport:['体','运动','足球、赛车','翻找、逗一下、采摘、修剪、娱乐']
+  };
+  const boostId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+  function gauges(d,t){
+    if(!arguments.length){d=state;t=clockAt;}
+    const c=d?.citizen,a=c?.activity;
+    if(!a||d.owner?.account!==ownIdentity()||!Number.isSafeInteger(t)||
+      a.dayStart!==Math.floor((t+28800000)/86400000)*86400000-28800000||a.resetAt!==a.dayStart+86400000||
+      a.interactionsResetAt!==(Math.floor(t/86400000)+1)*86400000||!Number.isInteger(a.interactionsLeft)||
+      a.interactionsLeft<0||a.interactionsLeft>20||typeof a.roomForTwo!=='boolean')return null;
+    for(const k in balls)if(!Number.isInteger(a.daily?.[k])||a.daily[k]<0||a.daily[k]>5||a.daily[k]!==c.daily?.[k])return null;
+    const full=Object.keys(balls).every(k=>a.daily[k]===5);
+    if(a.requestId===null){
+      if(a.startedAt!==null||a.expiresAt!==null)return null;
+    }else if(!full||!boostId(a.requestId)||!Number.isSafeInteger(a.startedAt)||a.startedAt<a.dayStart||a.startedAt>t||
+      a.expiresAt!==Math.min(a.startedAt+1800000,a.resetAt))return null;
+    return a.active===(a.requestId!==null&&t<a.expiresAt)&&a.ready===(!a.requestId&&full&&a.roomForTwo&&a.interactionsLeft>0)?a:null;
+  }
+  const unanswered=new Map();
+  function storedBoost(owner,value){
+    const key='box.activity:'+owner;
+    if(value===undefined){
+      if(unanswered.has(owner))return unanswered.get(owner);
+      try{
+        const q=JSON.parse(root.sessionStorage?.getItem(key)||'null');
+        if(Number.isSafeInteger(q?.dayStart)&&boostId(q?.requestId))return q;
+      }catch{}
+      return null;
+    }
+    if(value)unanswered.set(owner,value);else unanswered.delete(owner);
+    try{if(value)root.sessionStorage?.setItem(key,JSON.stringify(value));else root.sessionStorage?.removeItem(key);}catch{}
+  }
+  let boostQuote=null,spotlight='',changedAt=0;
+  const staleBall=a=>serverTime()>=Math.min(a.resetAt,a.interactionsResetAt,a.active?a.expiresAt:Infinity);
+  function boostLine(a){
+    if(staleBall(a))return '时间已变，请重新读取';
+    if(storedBoost(ownIdentity()))return '上次开启待核对';
+    if(a.active){
+      const sec=Math.ceil((a.expiresAt-serverTime())/1000);
+      return '双倍取材还剩 '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    }
+    if(a.requestId)return '今日双倍已结束';
+    if(!a.interactionsLeft)return '互动次数已用完';
+    if(!a.roomForTwo)return '请给材料留两个空位';
+    return a.ready?'三球已满，可开启双倍':'集满三球，开启双倍取材';
+  }
+  function tickBalls(){
+    const a=gauges();
+    if(!a)return;
+    const clock=panel.querySelector('.prof-ball-clock'),b=panel.querySelector('.prof-status-boost');
+    if(clock)clock.textContent=boostLine(a);
+    if(b)b.textContent='德智体 · '+boostLine(a)+' ›';
+    if(!busy&&staleBall(a)&&(!statusPage||statusPage==='boost')){
+      const edge=Math.min(a.resetAt,a.interactionsResetAt,a.active?a.expiresAt:Infinity);
+      if(edge===changedAt)return;
+      changedAt=edge;boostQuote=null;
+      if(serverTime()>=a.resetAt)readReset=a.resetAt;
+      notice=serverTime()>=a.resetAt?'已过北京零点，请看新一天的三球。':'正在重读时段与次数…';
+      noticeError=false;signature='';render();runBoost(false);
+    }
+  }
+  function quoteBoost(){
+    const a=gauges();
+    if(!a?.ready||staleBall(a)||storedBoost(ownIdentity())){runBoost(false);return;}
+    boostQuote={owner:ownIdentity(),dayStart:a.dayStart};notify('');
+    panel?.querySelector('.prof-status-wait')?.focus();
+  }
+  async function runBoost(write){
+    if(!open||busy||mode!=='status'||!root.BoxAPI?.request)return;
+    const owner=ownIdentity(),pending=storedBoost(owner),a=gauges(),q=boostQuote;
+    boostQuote=null;
+    if(write&&(!q||statusPage!=='boost'||pending||q.owner!==owner||q.dayStart!==a?.dayStart||!a.ready||staleBall(a))){
+      notify('状态有变，请重读后再确认。',true);return;
+    }
+    const id=write?root.crypto?.randomUUID?.():null;
+    if(write&&!boostId(id)){notify('暂时无法生成确认编号，请重新打开游戏。',true);return;}
+    const token=++version,current=()=>open&&mode==='status'&&version===token&&owner===ownIdentity();
+    busy=true;notify('');
+    try{
+      let data;
+      if(write){
+        storedBoost(owner,{dayStart:q.dayStart,requestId:id});
+        const body={action:'boost',owner,dayStart:q.dayStart,requestId:id,confirmed:true};
+        data=await root.BoxAPI.request('/api/professions/action',{method:'POST',body,adoptProfile:false});
+      }else data=await root.BoxAPI.request('/api/professions',{adoptProfile:false});
+      if(!current())return;
+      const v=gauges(data?.professions,data?.serverTime),r=data?.receipt;
+      if(!v||data.profile?.account!==owner||!Number.isSafeInteger(data.profile.revision))throw Error('无法核对今天的三球。');
+      if(write&&(typeof data.replayed!=='boolean'||r?.action!=='boost'||r.owner!==owner||r.dayStart!==q.dayStart||
+         r.requestId!==id||!Number.isSafeInteger(r.startedAt)||r.startedAt<q.dayStart||r.startedAt>=q.dayStart+86400000||
+         r.startedAt>data.serverTime||r.expiresAt!==Math.min(q.dayStart+86400000,r.startedAt+1800000)||
+         (v.dayStart!==q.dayStart?!data.replayed:v.requestId!==id||r.startedAt!==v.startedAt||r.expiresAt!==v.expiresAt)))
+        throw Error('开启结果待核对。');
+      const previous=write?{dayStart:q.dayStart,requestId:id}:pending;
+      if(previous&&storedBoost(owner)?.requestId===previous.requestId)storedBoost(owner,null);
+      notice=!previous?'已读到最新进度。':previous.dayStart!==v.dayStart?'旧时段已过，仅显示今天，不会补开。':
+        v.requestId===previous.requestId?write&&!data.replayed?'已开启！回场景点物件取材。':'已核对原时段，没有续时。':
+        v.requestId?'今天已有另一笔开启记录，按现有时段计算。':'暂未查到这笔开启，未自动补开。';
+      noticeError=false;accept(data);
+    }catch(error){
+      if(!current())return;
+      if(write&&error?.status>=400&&error.status<500&&storedBoost(owner)?.requestId===id)storedBoost(owner,null);
+      notice=storedBoost(owner)?'结果未确认，请核对开启。不会自动补开。':error?.message||'请重新读取三球。';
+      noticeError=true;
+    }finally{
+      busy=false;
+      if(current()){signature='';render();}
+      else if(open)refresh();
+    }
+  }
+  function ballDetail(a){
+    panel.className='prof-panel prof-status prof-balls';panel.setAttribute('aria-label','德智体 · 双倍取材');
+    const deck=make('section','prof-ball-deck');
+    for(const [key,[name,label,lesson,verbs]] of Object.entries(balls)){
+      const card=make('div','prof-ball-card'),score=a.daily[key];
+      card.dataset.kind=key;card.dataset.focus=String(spotlight===key);
+      const head=make('b','',name+' · '+label+'  '+score+'/5'),dots=make('span','prof-ball-dots');
+      for(let j=0;j<5;j++)dots.append(make('i',score>j?'lit':''));
+      card.append(head,dots,make('strong','',lesson+'课'),make('span','',verbs));
+      deck.append(card);
+    }
+    const rule=make('div','prof-ball-rule');
+    rule.append(make('b','','本机规则 · 学完新课或取材成功，对应一球 +1。每球 5 点，北京零点清零。'),
+      make('p','','每天手动开一次，最长 30 分钟，最晚到北京零点。只按取材结算时间翻倍。'),
+      make('p','','同款材料 1 份变 2 份，留两个空位。任务、小游戏、农场与勇气之翼照旧。'));
+    const band=make('div','prof-ball-band');
+    band.dataset.live=String(a.active);
+    band.append(make('b','prof-ball-clock',boostLine(a)),make('span','','各地余 '+a.interactionsLeft+'/20 次 · 北京 08:00 重置'));
+    const actions=make('div','prof-ball-actions'),pending=storedBoost(ownIdentity());
+    let hint='可去中央车站找垃圾箱、小狗，或到湿地找漂流瓶、野花和树屋。';
+    if(a.active&&!a.roomForTwo)hint='双倍计时中，背包需要两个空位才能取材。';
+    if(boostQuote){
+      hint=a.resetAt-serverTime()<1800000?'距北京零点不足半小时，双倍到零点就结束。现在免费开启吗？':'现在免费开启吗？立即计时，离线也会消耗时间。';
+      actions.append(statusButton('wait','再想想',closeStatus),statusButton('ignite','确认开启双倍',()=>runBoost(true)));
+    }else{
+      const begin=statusButton('start-boost','开启双倍',quoteBoost);
+      begin.disabled=busy||!!pending||!a.ready||staleBall(a);
+      actions.append(begin,statusButton('verify',pending?'核对开启':'重读进度',()=>runBoost(false)),
+        statusButton('field','回场景取材',hide),statusButton('back','返回状态',closeStatus));
+    }
+    const tip=make('div','prof-ball-note',busy?'正在核对…':notice||hint);
+    tip.setAttribute('role','status');tip.dataset.error=String(noticeError);
+    panel.append(statusButton('close','收起说明',closeStatus,''),make('h2','','德智体 · 双倍取材'),deck,rule,band,tip,actions);
+    tickBalls();
+  }
+
   function resetStatus(){
-    statusPage='';statusQuote=null;
+    statusPage='';statusQuote=null;boostQuote=null;spotlight='';
   }
   function enterStatus(){
     if(busy||!open||state?.active||replay||mode==='status')return;
@@ -65,6 +215,7 @@
   }
   function closeStatus(){
     if(busy||!open||mode!=='status')return;
+    if(boostQuote){boostQuote=null;notify('');return;}
     if(statusPage){
       const focus=statusPage;resetStatus();notice='';signature='';render();
       panel?.querySelector('.prof-status-'+focus)?.focus();return;
@@ -80,13 +231,14 @@
     });
     el.textContent=text;el.disabled=busy;return el;
   }
-  function statusHelp(kind){
-    resetStatus();statusPage=kind;notice='';signature='';render();
+  function statusHelp(kind,ball=''){
+    resetStatus();spotlight=ball;statusPage=kind;notice='';signature='';render();
     panel?.querySelector('.prof-status-back')?.focus();
   }
   function tickStatus(){
     const v=vitalityNow();
     if(!v||!panel||mode!=='status')return;
+    tickBalls();
     const count=panel.querySelector('.prof-status-count');
     if(!count)return;
     const left='活力： '+v.value+'/'+v.max;
@@ -106,7 +258,12 @@
   }
   function renderStatus(){
     panel.className='prof-panel prof-status';panel.setAttribute('aria-label','公民活力和状态');
-    const c=state.citizen;
+    const c=state.citizen,a=gauges();
+    if(statusPage==='boost'){
+      if(a){ballDetail(a);return;}
+      resetStatus();notice='请重新读取今日三球。';noticeError=true;
+    }
+    if(a)panel.className+=' prof-has-balls';
     const level=make('div','prof-status-band prof-status-level');
     const track=make('span','prof-status-track');
     const width=c.nextLevelXp===null?100:Math.max(0,Math.min(100,100*(c.xp-c.levelStartXp)/Math.max(1,c.nextLevelXp-c.levelStartXp)));
@@ -120,14 +277,15 @@
     const mood=make('div','prof-status-band prof-status-mood'),score=c.daily.sport+c.daily.skill+c.daily.care;
     const face=tag('face');face.dataset.mood=score===0?'idle':score<5?'up':'happy';
     const label=score===0?'状态平平':score>=15?'活力四射':score>=5?'渐入佳境':'初露身手';
-    mood.append(face,tag('grade','状态： '+label),statusButton('gauges','状态帮助',()=>statusHelp('gauges'),'帮助？'));
+    mood.append(face,tag('grade','状态： '+label),statusButton('gauges','状态帮助',()=>statusHelp(a?'boost':'gauges'),'帮助？'));
     const group=make('div','prof-status-groups');
     for(const [kind,label] of [['sport','运动'],['skill','智趣'],['care','关爱']]){
-      const item=tag('mark'),icon=tag(kind),text=c.daily[kind]+'/5';
+      const item=a?statusButton('mark',label,()=>statusHelp('boost',kind),''):tag('mark'),icon=tag(kind),text=c.daily[kind]+'/5';
       icon.append(make('i'));item.append(icon,make('b','',text));
-      item.title=label+' '+text;item.setAttribute('aria-label',item.title);group.append(item);
+      item.title=label+' '+text+(a?' · '+balls[kind][0]+' · '+balls[kind][2]+'课；'+balls[kind][3]:'');item.setAttribute('aria-label',item.title);group.append(item);
     }
     mood.append(group);panel.append(level,energy,mood);
+    if(a)panel.append(statusButton('boost','德智体双倍取材',()=>statusHelp('boost'),'德智体 · '+boostLine(a)+' ›'));
     if(statusPage){
       for(const btn of panel.querySelectorAll('button'))btn.disabled=true;
       const box=make('section','prof-status-detail');
@@ -229,8 +387,9 @@
         if(account===ownIdentity())adopt(data.profile);
         return null;
       }
+      const before=action==='finish'?gauges():null;
       accept(data);
-      if(action==='finish')showReceipt(data);
+      if(action==='finish')showReceipt(data,before);
       const practice=action==='finish'&&data.outcome?.why&&data.outcome.courseId===selectedCourse;
       if(practice)practiceLast=data.outcome;
       if(action==='start'||action==='stop')practiceLast=null;
@@ -255,7 +414,7 @@
     const art=make('img','prof-recorded-'+role);
     art.src=ART+'lessons/'+kind+'-'+role+'-v1.png';art.alt='';art.draggable=false;return art;
   }
-  function showReceipt(data){
+  function showReceipt(data,before){
     const {outcome,receiptId}=data||{};
     if(!open||!layer||data.replayed||!receiptId||receiptId!==outcome?.receiptId||
        outcome.courseId!==selectedCourse||data.professions?.owner?.account!==ownIdentity()||
@@ -274,6 +433,10 @@
     add('快乐',reward.happiness);
     for(const item of reward.items||[])add(item.name,item.quantity);
     if(outcome.earnedStar)add('星星',1);
+    const kind=({chef:'care',angel:'care',gamer:'skill',football:'sport',racer:'sport'})[course(outcome.courseId)?.professionId];
+    const after=gauges();
+    if(kind&&before&&after&&before.dayStart===after.dayStart&&after.daily[kind]===before.daily[kind]+1)
+      add(balls[kind][0]+' · '+balls[kind][1],1);
     if(!rows.length)return;
     clearReceipt();
     receipt=make('div','prof-receipt');receipt.setAttribute('role','status');
@@ -321,7 +484,7 @@
     panel=make('section','prof-panel');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.tabIndex=-1;layer.append(panel);document.body.append(layer);panel.focus();timer=setInterval(tick,500);
   }
   function hide(){
-    chefDesk=hatDesk=null;resetStatus();statusFrom='';readReset=0;
+    chefDesk=hatDesk=null;resetStatus();statusFrom='';readReset=changedAt=0;
     loading?.cancel();loading=null;if(!state)initTask=null;
     closeFilm();clearReceipt();lastReceipt='';open=false;practicePage=practiceLast=null;replay=null;version++;clearInterval(timer);layer?.remove();layer=null;panel=null;signature='';if(returnFocus?.isConnected)returnFocus.focus?.();returnFocus=null;}
   async function quit(){

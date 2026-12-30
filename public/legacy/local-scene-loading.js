@@ -12,7 +12,7 @@
   const fieldRooms=['1','5','6','7','10','ballRoom','book','treeHouse','peanutplanet','gamehall','stonehenge','nongshe','pyramid','square','beach'];
   const groups=[
     {rooms:['4','5','square'],id:'starRain',title:'星星雨',files:['local-star-rain.css?v=video-503']},
-    {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-704']},
+    {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-722']},
     {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-710']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-362']},
@@ -71,7 +71,7 @@
       loadActivity('local-flea-market.js?v=video-229','BoxFleaMarket','摊位','init')
     );
     if(fieldRooms.includes(scene)&&root.document.getElementById('fieldStylesAnchor')){
-      jobs.push(loadActivity('local-station-interactions.js?v=video-704','BoxStationInteractions','物件互动','init'));
+      jobs.push(loadActivity('local-station-interactions.js?v=video-722','BoxStationInteractions','物件互动','init'));
     }
     if(groups.some(g=>g.id==='worldBattle'&&g.rooms.includes(scene))&&root.document.getElementById('worldBattleStylesAnchor'))
       jobs.push(loadActivity('local-world-battles.js?v=video-542','LocalWorldBattles','世界战斗','configure'));
@@ -323,8 +323,8 @@
   }
   function prepareProfessions(){
     return Promise.all([
-      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-719']}),
-      loadActivity('local-professions.js?v=video-719','BoxProfessions','盒子职业','open')
+      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-722']}),
+      loadActivity('local-professions.js?v=video-722','BoxProfessions','盒子职业','open')
     ]);
   }
   function prepareLiveGifts(){

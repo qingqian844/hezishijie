@@ -15,6 +15,7 @@ import {createLifeStore} from './life-store.mjs';
 import {createMissionStore} from './mission-store.mjs';
 import {createLibraryStore} from './library-store.mjs';
 import {createStationInteractionStore} from './station-interaction-store.mjs';
+import {createCitizenActivity} from './citizen-activity.mjs';
 import {createPostalStore} from './postal-store.mjs';
 import {createFeedbackStore} from './feedback-store.mjs';
 import {createPlayerReports} from './player-reports.mjs';
@@ -476,7 +477,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const newcomer=createNewcomerStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor});
   const music=createMusicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const stationInteractions=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
+  const citizenActivity=createCitizenActivity({db,isDeploymentDraining,usage:(a,t)=>stationUsage(a,t)});
+  const {usage:stationUsage,...stationInteractions}=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,citizenActivity});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=fleaStore;
@@ -601,7 +603,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     getGuard:account=>kunta.getPublicKunta(account),isListed:(account,id)=>flea.isFleaPropListed(account,id),
     hatReserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {springGreeting,springSummary,footballPair,...hatSkills}=createHatSkillStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,blocked:social.isSocialBlocked});
-  const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,
+  const {hammerVitality,...professions}=createProfessionStore({db,one,run,transaction,now,requireProfile,persist,citizenActivity,
     purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),
     isItemReserved:(account,id)=>flea.isFleaReserved(account,'caps',id),
     hasLegacyGift:account=>!!one("SELECT 1 FROM claims WHERE account=? AND claim='police'",account)});
