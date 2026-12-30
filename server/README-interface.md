@@ -2430,3 +2430,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta` 在 `kunta.forks` 按区域 8、14、9 返回本人的左右探路记录和箱子原单。旧客户端可继续原有路线。
 - `POST /api/kunta/action` 增加 `exploreFork` 和 `openForkChest`，核对站台、场景、首胜、路线、版本和确认单。箱子记录余额变化，重读保留原单与当前钱包。
+
+### 珊珊的六月小记者考核（第 733 批）
+
+- `GET /api/junior-june` 返回本人的三份稿及进度。`POST /api/junior-june/action` 的 `story` 只限公共书屋，`news`、`memo` 与 `withdraw` 核对现场、作者、版本和原单。
+- `scripts/review-junior-june.mjs` 单独审核考核稿，建议通过只作签收。普通作品、原选拔稿与见面会记录独立。

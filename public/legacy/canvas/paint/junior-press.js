@@ -88,7 +88,7 @@ function create({page,notice,profile,nonce,request,valid:active,back,book=false,
  const {account,server,scene}=profile();
  const scope=root.document?.getElementById('ttScope'),initial=scope?.textContent;
  if(scope)scope.textContent='小记者 · 自写稿件经本机审核后按编号展示';
- let meeting=null;
+ let meeting=null,june=null;
  let v=null,closed=false,busy=false,seq=0,pending=null,wall=null,comment='',paper=null,chosen=null;
  const here=()=>!closed&&active()&&profile()?.account===account&&profile()?.server===server&&profile()?.scene===scene;
  function el(tag,text='',cls=''){
@@ -130,8 +130,17 @@ function create({page,notice,profile,nonce,request,valid:active,back,book=false,
    const b=btn(label,fn);b.setAttribute('aria-pressed',String(tab===id));menu.append(b);
   }
   if(root.BoxJuniorMeeting)menu.append(btn('见面会',openMeeting,'jmEnter'));
+  if(root.BoxJuniorJune)menu.append(btn('六月考核',openJune,'jjEnter'));
   const area=box('jrArea');
   page.replaceChildren(box('jrLayout',side,box('jrPaper',menu,area)));return area;
+ }
+ function openJune(){
+  const n=++seq,current=()=>here()&&n===seq;
+  june=root.BoxJuniorJune.create({page,notice,profile,request,nonce,book,journey,valid:current,back:()=>{
+   if(!current())return;
+   june.close();june=null;load();
+  }});
+  june.open();
  }
  function openMeeting(){
   const n=++seq,current=()=>here()&&n===seq;
@@ -386,7 +395,7 @@ function create({page,notice,profile,nonce,request,valid:active,back,book=false,
   }
  }
  return {open:()=>load(),close(){
-  closed=true;seq++;meeting?.close();meeting=null;pending=paper=v=chosen=wall=null;comment='';
+  closed=true;seq++;meeting?.close();meeting=null;june?.close();june=null;pending=paper=v=chosen=wall=null;comment='';
   if(scope)scope.textContent=initial;
  }};
 }

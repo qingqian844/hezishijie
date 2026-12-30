@@ -1,0 +1,43 @@
+/* 书屋和推推共用手册。稿纸与封好的私人信件用不同纸色。 */
+:is(#juniorDialog,#tuitui) .jrPaper>.jrRow:has(.jjEnter){gap:6px}
+:is(#juniorDialog,#tuitui) .jrPaper>.jrRow:has(.jjEnter) button{flex:1 0 auto;white-space:nowrap;padding-inline:5px}
+:is(#juniorDialog,#tuitui) .jrLayout .jjEnter{
+ color:#124642;border-color:#27695f;background:linear-gradient(#e4fff1,#8ce0c5);box-shadow:inset 0 -2px #51be9c,0 2px #30534d51}
+#tuitui:has(.jj) #ttScope{font-size:14px}
+#tuitui:has(.jj) #ttNotice{max-width:430px;text-align:right}
+#juniorDialog:has(.jj){max-height:96%;overflow:auto}
+.jj .jrPaper{gap:7px;padding:10px 15px}
+.jj .jrPaper>.jrRow{padding-bottom:8px}
+.jj .jrSide{gap:6px;padding:13px 10px}
+.jj .jrSide .jrArt{width:80px;height:53px;margin:0 auto;object-fit:contain}
+.jj .jrSide .jrBadge{margin-bottom:3px}
+.jj .jrSide .jrRow{justify-content:center;gap:6px}
+.jj .jrArea{gap:8px;min-height:286px}
+.jj .jrArea .jrRow{gap:7px}
+.jj .jjSeal{padding:8px 11px;background:#fff2bf;border:1px dashed #b08737;color:#733f16;border-radius:9px}
+.jj .jjRead{max-height:151px;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;overscroll-behavior:contain}
+.jj .jjPrivate{background:#ffedf4;border-color:#ad5981;color:#733352}
+.jj .jjPrivate b{color:#763255}
+.jj .jjHeading{display:flex;align-items:center;gap:5px}
+.jj .jjHeading b{flex:none;color:#1d6f61}
+.jj .jrArea :is(.jrTitle,.jrText){min-width:0;box-sizing:border-box;-webkit-user-select:text}
+:is(#juniorDialog,#tuitui) .jj .jrArea .jrText.jjStory{height:102px}
+:is(#juniorDialog,#tuitui) .jj .jjConfirm{margin-left:auto}
+:is(#juniorDialog,#tuitui) .jj .jjRemove{color:#903318;border-color:#ac6547;background:linear-gradient(#fff5e2,#ffd4bb)}
+:is(#juniorDialog,#tuitui) .jj .jrArea button.jjWork{display:block;min-width:0;width:100%;padding:5px 10px}
+.jj .jjWork small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:#50635e;font-weight:400}
+@media(max-width:720px){
+ .jj .jrSide{padding:10px 8px}
+ .jj .jrSide .jrArt,.jj .jrSide small{display:none}
+ .jj .jrSide .jjTask{flex:1 0 130px}
+ .jj .jrSide>.jrRow{margin:0}
+ .jj .jrPaper{padding:9px}
+ .jj .jrArea{min-height:0}
+ .jj .jrArea .jrCount{font-size:14px}
+ .jj .jrRow>*{max-width:100%}
+}
+@media(max-width:460px){
+ .jj .jrSide .jjTask{flex-basis:42%}
+ :is(#juniorDialog,#tuitui) .jj .jrPaper>.jrRow button{padding-inline:3px;font-size:15px}
+ .jj .jrPaper>.jrRow{gap:4px}
+}
