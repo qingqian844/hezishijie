@@ -2752,3 +2752,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/growth` 在树屋提供 `growth.affinity`，分系列出材料、药瓶和本次能用的加时。`POST /api/growth/action` 以 `sameBrew` 按顺序核对搅拌的五个点，`sameDrink` 消耗一瓶当前系药剂。
 - 药架按账号与系别保存。喝药前重查当前伙伴与已结算时长，只补足到 160 小时，尚未退房的时长由客栈另结。
+
+### 猪比特的十颗放飞（第 797 批）
+
+- `GET /api/cupid` 在 `cupid.lights` 返回本人的宝宝、放飞次数、三色记录及礼物。`POST /api/cupid/action` 增加 `lightStart`、`lightPause`、`lightFly`、`lightGift`，本人在城东确认。
+- 战斗在 `POST /api/kunta/action` 以 `startLight` 开始，收获沿用农场原入口。来源与收货单或战局一一对应，新旧进度分开保存。

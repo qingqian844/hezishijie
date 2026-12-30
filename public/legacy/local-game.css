@@ -691,6 +691,11 @@ body.home-room #topBar #topShelf:not(.college){top:85px;left:612px}
  content:attr(aria-label);position:absolute;top:95%;left:50%;transform:translateX(-50%);white-space:nowrap;
  color:#491e1b;background:#fff6bd;border:1px solid #80512e;border-radius:12px;padding:0 6px;font:bold 14px/19px sans-serif}
 
+#mapContainer>#eastLantern{position:absolute;z-index:183;cursor:pointer;border-radius:40%;
+ background:transparent url('canvas/cupid/pig.svg') center/contain no-repeat;filter:drop-shadow(1px 3px 1px #6638567a)}
+#mapContainer>#eastLantern:before{content:attr(aria-label);position:absolute;top:89%;left:50%;transform:translateX(-50%);
+ white-space:nowrap;font:bold 15px/20px sans-serif;padding:1px 10px;color:#84284d;border:2px solid #a93555;background:#ffe8a6;border-radius:15px}
+#mapContainer>#eastLantern:is(:hover,:focus-visible){filter:brightness(1.14);outline:2px dashed #ffd36e}
 #mapContainer>#eastCampus{background-image:url('world-atlas/assets/characters/jiujiu.png')}
 #mapContainer>#eastCampus:after{content:"";background-color:#bc2821;width:22px;height:22px;right:0;top:-2px;
  border-radius:6px;box-shadow:0 2px 1px #67225c;transform:rotate(12deg);

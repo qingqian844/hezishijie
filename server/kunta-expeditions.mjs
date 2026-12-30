@@ -4,6 +4,7 @@ import {wearsHelmet} from './cap-medal.mjs';
 import {CAMPUS_FIELDS,checkCampus,campusEntry,giveTickets,rollCampus,beginCampus,finishCampus} from './kunta-campus.mjs';
 import {dungeonSession} from './battle-hours.mjs';
 import {snowmanTarget} from './kunta-snowman.mjs';
+import {lightScenes} from './cupid-lights.mjs';
 import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes,rollNian} from './kunta-nian.mjs';
 import {ApiError} from './auth.mjs';
@@ -25,6 +26,7 @@ export const EXPEDITION_FIELDS=Object.freeze({
  openRaidChest:['action','requestId','areaId','scene','server','confirmed','expectedRevision'],
  startRabbit:['action','requestId','scene','server','envoy','confirmed','expectedRevision'],
  startSnowman:['action','requestId','scene','server','day','confirmed','expectedRevision'],
+ startLight:['action','requestId','scene','server','confirmed','expectedRevision'],
  startDuoduo:['action','requestId','scene','server','confirmed','expectedRevision'],
  startNian:['action','requestId','scene','server','expectedRevision'],
  startTurban:['action','requestId','areaId','scene','server','expectedRevision','envoy','confirmed'],
@@ -64,6 +66,10 @@ export function validateExpedition(body,token){
   if(body.scene!=='midao'||!Number.isSafeInteger(body.server)||body.server<1||
      !Number.isSafeInteger(body.day)||body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))
    fail('SNOWMAN','请在密道确认挑战雪人呆呆。',400);
+ }else if(body.action==='startLight'){
+  if(!lightScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1||
+     !Number.isSafeInteger(body.expectedRevision)||body.confirmed!==true)
+   fail('LIGHT','请在探险入口确认挑战兔子怪。',400);
  }else if(body.action==='startDuoduo'){
   if(!duoduoScenes.includes(body.scene)||!Number.isSafeInteger(body.server)||body.server<1||
      body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))
@@ -88,7 +94,7 @@ function scoped(b,p){
 // Keep one bounded encounter and a first-clear index on the private Kunta
 // record. Do not mint tower proof, campaign progress or tradable inventory.
 // All writes share the owning Kunta transaction, event and request ledgers.
-export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
+export function createExpeditions({drawCastle,lightBattle,buyCastle,snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now}){
  function finish(account,state,status,time,present=false,fieldSession=null){
   const b=state.expedition;
   if(b.status!=='active')throw new Error('Expedition already closed');
@@ -98,7 +104,7 @@ export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,tale
   if(b.oxygen&&status==='expired')record.reason='oxygen';
   const won=status==='won'&&b.enemyHp===0&&b.attacks>0;
   const snow=t.key==='event:snowman',campus=b.campusRoll!==undefined;
-  const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit',duoduo=t.key==='event:duoduo';
+  const nian=t.key==='event:nian',rabbit=t.key==='event:rabbit'||t.key==='event:light',duoduo=t.key==='event:duoduo';
   // No extra reward for a replayed collection grade. A raid win is
   // already unique. A pre-event battle has no session, even during June.
   function rewardXp(){
@@ -127,6 +133,8 @@ export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,tale
      fail('PRESENCE','请在扭蛋机所在的副本入口完成挑战。');
     record.summer=talent.battle(account,b.id,time);
    }
+  }else if(t.key==='event:light'){
+   if(won)record.lights=lightBattle.win(account,b,time,present);
   }else if(rabbit){
    const envoy=b.rabbitUntil!==null;
    record.rabbitEnvoy=envoy;
@@ -237,7 +245,8 @@ export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,tale
     ...levelNotifications(account,state,receipt.xpAdded)};
    return {campusRoll:receipt,growth,message:'前进 '+receipt.die+' 格'};
   }
-  const nian=body.action==='startNian',rabbit=body.action==='startRabbit',duoduo=body.action==='startDuoduo';
+  const light=body.action==='startLight',pasture=body.action==='startRabbit';
+  const nian=body.action==='startNian',rabbit=pasture||light,duoduo=body.action==='startDuoduo';
   if(body.action==='openRaidChest'){
    const hat=expeditionHatNeeded(p,time);
    if(hat)fail('GEAR','请戴好'+hat+'再来开箱。');
@@ -255,15 +264,15 @@ export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,tale
     if(!present||body.scene!==p.scene||body.server!==p.server)fail('SCENE','请在对应的黄巾守将面前重新打开挑战。');
     if(body.areaId===2302&&body.envoy!==!!activeTrial(account,time))fail('TURBAN_CHANGED','密使状态已变化，请重新查看张角的奖励。');
    }
-   if(rabbit&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的妞妞小庄。');
-   const pass=rabbit&&activeTrial(account,time);
-   if(rabbit&&body.envoy!==!!pass)fail('RABBIT_CHANGED','密使体验状态变化，请重新核对首胜奖励。');
+   if(pasture&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的妞妞小庄。');
+   const pass=pasture&&activeTrial(account,time);
+   if(pasture&&body.envoy!==!!pass)fail('RABBIT_CHANGED','密使体验状态变化，请重新核对首胜奖励。');
    if(snow&&(!present||body.scene!==p.scene||body.server!==p.server))fail('SCENE','请回到原站台的密道挑战雪人呆呆。');
    if(duoduo&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','请回到挑战多多的副本入口。');
    if(nian&&(body.scene!==p.scene||body.server!==p.server||!present))fail('SCENE','房间已切换，请重新打开年兽挑战。');
    const requirements=raid?.campus?raid.campus.guards.flatMap(expeditionStages):raid?.requires?expeditionStages(raid.requires):null;
    const entry=raid?enterRaid(state,body,time,requirements,spendEnergy):null;
-   const target=castle?beginCastle(p,state,body,time,fieldSession):campus?beginCampus(state,body):entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):rabbit?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
+   const target=castle?beginCastle(p,state,body,time,fieldSession):campus?beginCampus(state,body):entry?entry.target:snow?snowmanTarget():duoduo?duoduoTarget(p.scene):light?lightBattle.open(p,body,present):pasture?pastureRabbit():nian?nianTarget(p.scene):expeditionTarget(body.areaId,december?0:body.depth);
    const gate=castle||campus||nian||rabbit||duoduo||snow||december?0:body.gate;
    const rules=expeditionRules(gate);
    if(!Number.isSafeInteger(p.server)||p.server<1||p.scene!==target.scene||p.visitOwner||p.visitTeamId)
@@ -308,7 +317,7 @@ export function createExpeditions({drawCastle,buyCastle,snowman,dragonField,tale
    if(body.action==='startExpedition')dragonField?.begin(account,state.expedition,fieldSession);
    if(snow)snowman.begin(account,state.expedition,body);
    if(duoduo)state.expedition.summerDraw=state.duoduoUsed;
-   if(rabbit)state.expedition.rabbitUntil=pass?.expiresAt??null;
+   if(pasture)state.expedition.rabbitUntil=pass?.expiresAt??null;
    if(december)state.expedition.december=true;
    if(present&&target.envoyMask&&(!december||body.envoy)){
     const trial=activeTrial(account,time);

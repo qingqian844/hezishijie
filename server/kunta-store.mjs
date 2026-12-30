@@ -55,7 +55,7 @@ function fields(body,allowed){if(!body||typeof body!=='object'||Array.isArray(bo
 function slotValue(slot){if(slot!=='weapon'&&slot!=='talisman'&&slot!=='mask'&&(!Number.isInteger(slot)||slot<0||slot>=12))fail(400,'KUNTA_SLOT','请选择有效的装备位置');return slot;}
 // Only this module issues owned instances and growth. Callbacks are synchronous
 // and share the host transaction; public GET projection performs no writes.
-export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining,drawPupilPrize}={}){
+export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonField,reservedHat=()=>false,canRescue,rescueTower,lightBattle,bountyFriend,activeTrial=()=>null,trialPeriods,unity,wings,db,one,run,transaction,requireProfile,now=Date.now,uuid=randomUUID,isOtherCombatBusy=()=>false,getTowerMissionScope=()=>null,onTowerCompleted=()=>({recorded:false}),onLevelEarned=()=>[],persist=null,getLiveActor=()=>null,recordSceneStep=()=>false,spendBoxCrystals=null,getBoxCrystals=null,purchaseBoxCrystalItem=null,isDeploymentDraining,drawPupilPrize}={}){
  db.exec(`CREATE TABLE IF NOT EXISTS kunta_state(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,data TEXT NOT NULL CHECK(json_valid(data)),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_items(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,instance_id TEXT NOT NULL,item_id TEXT NOT NULL,acquired_receipt_id TEXT NOT NULL,PRIMARY KEY(account,instance_id),UNIQUE(instance_id)) STRICT;
  CREATE TABLE IF NOT EXISTS kunta_item_ranks(
@@ -368,7 +368,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const snowman=createSnowman({db});
  const forks=createExpeditionForks({one,all,event,now,write,persist,getLiveActor});
- const expeditions=createExpeditions({drawCastle,
+ const expeditions=createExpeditions({drawCastle,lightBattle,
   buyCastle:(account,b)=>payCastleCard(account,b,walletProjection(account),purchaseBoxCrystalItem),
   snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
@@ -758,7 +758,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
    }else{
     if(!state)fail(409,'KUNTA_NOT_ENROLLED','请先成为隐卫');
     const currentGear=deriveKuntaCombat(state,items(account),profile);
-    if(castle||campus||raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startCamp'].includes(body.action))idle(account);
+    if(castle||campus||raidAction||Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||['spar','equip','unequip','startPractice','startTower','startExpedition','startTurban','startNian','startSnowman','startDuoduo','startRabbit','startLight','startHunt','startCamp'].includes(body.action))idle(account);
     if(body.action==='sellMaterial'){
      idle(account);
      const receipt=sellDojoMaterial(state,profile,body.itemId,now());
@@ -829,6 +829,7 @@ export function createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonFie
      if(campus||body.action==='expeditionTurn'&&(state.expedition?.earnsTickets||state.expedition?.campusRoll)||
         target?.key==='event:snowman'||body.action==='startSnowman'||
         target?.key==='event:duoduo'||body.action==='startDuoduo'||
+        target?.key==='event:light'||body.action==='startLight'||
         target?.key==='event:rabbit'||body.action==='startRabbit'||target?.raid||target?.maskPool||target?.stones||target?.key==='event:nian'||body.action==='startNian'||
         body.action==='expeditionTurn'&&target?.bossMask&&state.expedition.bossTrial){
       if(!present)

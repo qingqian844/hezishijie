@@ -8,7 +8,7 @@
  const fromCampus=query.get('view')==='campus';
  let campusMove=false,lesson=null;
  const fromSnowman=query.get('view')==='snowman';
- const fromDuoduo=query.get('view')==='duoduo';
+ const fromDuoduo=query.get('view')==='duoduo',fromLight=query.get('view')==='light';
  const targets=query.getAll('area'),listeners=[];
  const areaId=targets.length===1&&/^[1-9]\d{0,3}$/.test(targets[0])?Number(targets[0]):null;
  const profile=()=>host.BoxAPI.getProfile();
@@ -118,7 +118,7 @@
  function art(record){
   if(record.key==='castle:king'&&record.art==='ghost-king')return '/legacy/UI/expeditions/ghost-king.svg';
   if(record.key?.startsWith('castle:book:')&&record.art==='book')return '/legacy/UI/tower/book.svg';
-  if(record.key==='event:rabbit'&&record.art==='bunny')return '/legacy/UI/tower/bunny.svg';
+  if((record.key==='event:rabbit'||record.key==='event:light')&&record.art==='bunny')return '/legacy/UI/tower/bunny.svg';
   if(!/^[a-z]+$/.test(record.art))throw Error('没有找到这位守卫的画像');
   return '/legacy/UI/expeditions/'+record.art+'.svg';
  }
@@ -257,6 +257,21 @@
    Number.isSafeInteger(b.endedAt)&&m.day===Math.floor((b.endedAt+28800000)/86400000)&&
    typeof m.lit==='boolean'&&Number.isSafeInteger(m.stars)&&m.stars>0&&m.stars<=30;
  }
+ function validLight(value){
+  const b=value?.expedition,t=b?.target,r=b?.receipt;
+  if(t?.key!=='event:light')return r?.lights===undefined;
+  if(!summerStops.includes(b.scene)||t.id!==0||t.depth!==0||t.name!=='兔子怪'||t.art!=='bunny'||
+     t.scene!==b.scene||t.level!==3||t.itemId!==null||t.xp!==0||t.combat?.maxHp!==36||t.combat.attackDamage!==6||
+     b.rules?.energy!==0||b.gate||b.bounty||b.card||b.assist||b.dungeonSession||b.raid||b.rabbitUntil!==undefined)return false;
+  if(b.status==='active')return !r;
+  if(!r||r.id!=='expedition:'+b.id||r.key!==t.key||r.scene!==b.scene||r.areaId!==0||r.depth!==0||
+     r.xpAdded!==0||r.first||r.itemId||r.fortune||r.sports||r.nianPoints||r.bounty||r.material||r.mask||r.cardUsed||
+     r.summer||r.tickets||r.rabbitEnvoy!==undefined)return false;
+  if(b.status!=='won')return r.lights===undefined;
+  const d=r.lights;
+  return b.enemyHp===0&&b.attacks>0&&d?.source==='rabbit'&&d.amount===10&&d.at===b.endedAt&&
+   Number.isSafeInteger(d.at)&&Number.isSafeInteger(d.babies)&&d.babies>=10&&d.babies%5===0;
+ }
  function validRabbit(value){
   const b=value?.expedition,c=value?.rabbit,first=c?.first,t=c?.target;
   const rabbit=b?.target?.key==='event:rabbit';
@@ -308,10 +323,11 @@
   if(!root.BoxCampus.valid(value))throw Error('麻辣课堂的券数或棋子位置需要重新核对。');
   if(!validSnowman(value))throw Error('雪人呆呆的挑战记录需要重新核对。');
   if(!validDuoduo(value))throw Error('多多挑战记录需要重新核对。');
+  if(!validLight(value))throw Error('兔子怪战况或爱心宝宝数量需要重新核对。');
   if(!validRabbit(value))throw Error('小庄首胜记录需要重新核对。');
   const b=value?.expedition;
   if(b){
-   const target=b.castle||b.campusRoll?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
+   const target=b.castle||b.campusRoll||b.target?.key==='event:light'?b.target:b.target?.key==='event:snowman'?value.snowman.target:b.target?.key==='event:duoduo'?value.duoduo.target:b.target?.key==='event:rabbit'?value.rabbit.target:b.target?.id===0&&b.target?.depth===0?{key:'event:nian',art:'nian'}:
     (b.target?.raid?catalog.raids:catalog.areas)?.find(v=>v.id===b.target?.id)?.stages.find(t=>t.depth===b.target?.depth);
    if(b.target?.raid&&!value.raids?.[b.target.id])throw Error('未找到副本入场记录。');
    const spec=b.target?.raid&&catalog.raids?.find(r=>r.id===b.target.id);
@@ -417,6 +433,11 @@
        b.summerDraw!==k.duoduo.used+1||result.kunta.duoduo?.draws!==k.duoduo.draws)
      throw Error('未核对挑战机会，请重试。');
    }
+   if(body.action==='startLight'&&!result.replayed){
+    const b=result.kunta?.expedition;
+    if(b?.target?.key!=='event:light'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0)
+     throw Error('兔子怪挑战入场记录未能核对，请重试。');
+   }
    if(body.action==='startRabbit'&&!result.replayed){
     const b=result.kunta?.expedition;
     if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
@@ -440,8 +461,8 @@
    if(body.action==='leaveExpedition'&&k.expedition?.status!=='active'){
     view=before?.target.raid&&raidSpec()?.id===before.target.id?'raid':'route';if(!classmate)selectDepth();classmate=null;
    }
-   if(['startRabbit','startDuoduo','startSnowman'].includes(body.action)){
-    const key=body.action==='startSnowman'?'event:snowman':body.action==='startRabbit'?'event:rabbit':'event:duoduo';
+   if(['startLight','startRabbit','startDuoduo','startSnowman'].includes(body.action)){
+    const key=body.action==='startLight'?'event:light':body.action==='startSnowman'?'event:snowman':body.action==='startRabbit'?'event:rabbit':'event:duoduo';
     if(k.expedition?.target?.key===key&&k.expedition.scene===scene&&k.expedition.server===server)view='battle';
     else problem='挑战记录已更新，请查看当前进度。';
     auto=false;
@@ -474,7 +495,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=!!castle?.isAction(action)||['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
+  const needsRevision=!!castle?.isAction(action)||['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startLight','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -1159,6 +1180,26 @@
   root.BoxCampus.draw({app,k,el,button,mutate,blocked,change,view,scene,server,visit,team,
    go:campusGo,prepare:campusTarget,animate});
  }
+ function toLightDesk(){
+  if(!live()||busy||retry||visit||team||!summerStops.includes(scene))return;
+  host.postMessage({type:'box-world:journey-go',rule:'lantern',destination:'east',
+   target:{account:owner,scene,server}},root.location.origin);
+ }
+ function prepareLight(){
+  if(!summerStops.includes(scene)||visit||team){
+   const panel=el('section','ex-arrival');
+   panel.append(el('h1','','寻找遗失的爱'),el('p','','请先到城东找猪比特，再从探险入口挑战。'));
+   app.append(panel);return;
+  }
+  const t={key:'event:light',name:'兔子怪',art:'bunny',level:3,combat:{maxHp:36,strength:6,agility:6,attribute:'木'}};
+  board.prepare({own:{name:profile().name,kunta:k,avatar:k.avatar},rival:foe(t),label:'寻找遗失的爱 · 兔子怪备战',
+   onFight:()=>{if(!blocked()&&!k.busy)mutate('startLight',{scene,server,confirmed:true});},
+   policy:'城东放飞 · 本机每胜救回 10 颗爱心宝宝。本场不扣精力，不用补给卡。'});
+  const actions=el('nav','ex-ready ex-summer');
+  actions.append(button('回城东',toLightDesk,'ex-mini',blocked()),
+   el('p','',k.busy?'请先完成其他战斗':'2012 年 11 月 · 只计本次胜利，不占小庄首胜。'));
+  app.append(actions);
+ }
  function prepareDuoduo(){
   const d=k.duoduo;
   if(!d?.nearby||!d.remaining||visit||team){
@@ -1254,6 +1295,15 @@
     controls.className='ex-duoduo-result';
     if(!won&&k.snowman?.season&&!k.snowman.win)controls.append(button('再试一次',()=>change('route'),'ex-mini',blocked()));
     controls.append(button('去砸金蛋',winterGift,'ex-mini',!!retry));
+   }
+   controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);return;
+  }
+  if(r.key==='event:light'){
+   panel.append(el('p','ex-canes',won?'爱心宝宝 +10　·　现有 '+r.lights.babies+' 颗\n回城东交给猪比特，每十颗放飞一次！':'宝宝还在等你，准备好再来吧。'));
+   controls.className='ex-duoduo-result';
+   if(fromLight){
+    controls.append(button('再战兔子怪',()=>change('route'),'ex-mini',blocked()));
+    controls.append(button('回城东',toLightDesk,'ex-mini',!!retry));
    }
    controls.append(button('返回场景',close,'ex-mini'));panel.append(controls);return;
   }
@@ -1431,7 +1481,7 @@
   if(b.oxygen)showOxygen(b,live);
   if(confirm){
    const panel=root.BoxBattleBoard.panel('退出本场探险？','ex-confirm',live);
-   panel.append(el('p','',b.castle?(b.castle.kind==='king'?'退出后，本格挑战结束。下次要重新走到面具格。':'本场不计掉落，可以再次挑战。'):b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
+   panel.append(el('p','',b.castle?(b.castle.kind==='king'?'退出后，本格挑战结束。下次要重新走到面具格。':'本场不计掉落，可以再次挑战。'):b.campusRoll?'本格挑战会结束，不退券，也不能再打这一格。':t.key==='event:snowman'?'这次不计首胜，可以重新挑战。':t.key==='event:light'?'本场救不到宝宝，可以重新挑战。':t.key==='event:rabbit'?'本场不会获得经验，也不会消耗首胜机会。':t.key==='event:nian'?'这次年兽挑战机会不会返还。':t.raid?'保留已通关进度，下次从当前对手重新挑战。':'已经使用的精力不会返还。'),button('继续战斗',()=>{confirm=false;render();},'ex-mini'),
     button('确认退出',()=>{confirm=false;mutate('leaveExpedition',{expeditionId:b.id});},'ex-mini'));
    return;
   }
@@ -1470,6 +1520,7 @@
   else if(k&&fromCampus)campus();
   else if(k&&fromRabbit)prepareRabbit();
   else if(data&&fromSnowman)prepareSnowman();
+  else if(k&&fromLight)prepareLight();
   else if(k&&fromDuoduo)prepareDuoduo();
   else if(k&&fromNian)prepareNian();
   else if(!k||(!route()&&!fromBook)){

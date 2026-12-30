@@ -937,7 +937,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       if(saveMatch&&method==='GET'){json(res,200,store.getSave(account,saveMatch[1]));return true;}
       const body=await readJson(req,path==='/api/tuitui/voice/action'?324096:(saveMatch||path==='/api/paint/action'||path==='/api/summer-design/action')?70000:16384);let result;
       if(privateSpiritPost(path,body))throw new ApiError(400,'SPIRIT_CALL_PRIVATE','精灵召唤只在本人的对话栏使用。');
-      if(path==='/api/kunta/action'&&['startPractice','startTower','startExpedition','startTurban','startRaid','startNian','startSnowman','startDuoduo','startRabbit','startHunt','startTraining','spar'].includes(body.action)&&isDeploymentDraining()){
+      if(path==='/api/kunta/action'&&['startPractice','startTower','startExpedition','startTurban','startRaid','startNian','startSnowman','startDuoduo','startRabbit','startLight','startHunt','startTraining','spar'].includes(body.action)&&isDeploymentDraining()){
         const error=new ApiError(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后开始修炼');error.retryAfter=30;throw error;
       }
       if(['/api/yinwei/duels/action','/api/garage/pk/action'].includes(path)&&['invite','accept'].includes(body.action)&&isDeploymentDraining()){

@@ -570,7 +570,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const sleep=createIslandSleep({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,transformAtMachine,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
-  const {harvest:rescueHarvest,canFight:canRescue,tower:rescueTower,...cupid}=createCupid({
+  const {harvest:rescueHarvest,canFight:canRescue,tower:rescueTower,lightBattle,...cupid}=createCupid({
+    grantSeeds:(...args)=>grantSeedPack(...args),
     db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining,persist,
     reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const {activeTrial,trialPeriods,...trial}=createDreamTrial({db,now,transaction,requireProfile,getLiveActor,isDeploymentDraining});
@@ -756,7 +757,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,
     pay:boxCrystals.purchaseBoxCrystalItem,grantPrinceEgg,princeEggStatus,isDeploymentDraining});
   const {recordRingTitle,grantPartyRelic,grantCutePencils,grantWinterPrize,winterSnow,creditOathExperience,markJourneyGame,settleJourneyGame,markSagaGame,settleSagaGame,sagaRound,sagaDuel,buySaleCard,...kuntaModule}=createKuntaStore({drawCastle,dreamCapsuleIncome,talent,dragonField:createDragonField({db,one,run}),
-    reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
+    reservedHat:(account,id)=>flea.isFleaReserved(account,'caps',id),canRescue,rescueTower,lightBattle,activeTrial,trialPeriods,unity:season.unity,wings:season.wings,db,one,run,transaction,isDeploymentDraining,now,requireProfile,getLiveActor,recordSceneStep,
     bountyFriend:(a,b)=>a!==b&&!!one('SELECT 1 FROM friendships WHERE account_low=? AND account_high=?',...[a,b].sort())&&!social.isSocialBlocked(a,b),
     onLevelEarned:(account,from,to)=>issueOathGifts(account,from,to),
     persist,

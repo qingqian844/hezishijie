@@ -1307,6 +1307,24 @@
       if(v!=='farm'||scene!=='4'||!journeyActor(target)||framePath()!==eastSeedsUrl)return;
       return visitFarmSpot(target,'萌萌种子','farmSeeds');
     }
+    if(rule==='lantern'){
+      const from=framePath(),who=journeyActor(target,true);
+      if(!who)return;
+      if(v==='east'&&(from===cupidUrl||from===lightBattleUrl&&trailStops.includes(scene)&&journeyActor(target))){
+        closeFrame();stop();return topTrip('4',openLightDesk);
+      }
+      if(from!==lightDeskUrl||scene!=='4'||!journeyActor(target))return;
+      if(v==='quick'){closeFrame();return openCupid();}
+      if(v==='farm'){
+        const denied=mapPermission('farm');if(denied)return modal('寻找遗失的爱',denied);
+        closeFrame();stop();return window.BoxSocial?.goHome({scene:'farm'});
+      }
+      if(v==='guard'){
+        closeFrame();stop();return topTrip('midao',()=>document.getElementById('ironGuard')?.click());
+      }
+      if(!trailStops.includes(v))return;
+      closeFrame();stop();return topTrip(v,()=>openYinweiFrame(lightBattleUrl,'寻找遗失的爱 · 兔子怪',v));
+    }
     if(rule==='cupid'){
       if(!journeyActor(target,true))return;
       const from=framePath();
@@ -4327,7 +4345,13 @@
   const stationSweetUrl='canvas/station-sweet/index.html?v=video-607';
   const stationBasketUrl='canvas/station-basket/index.html?v=video-604';
   const stationTrialUrl='canvas/station-trial/index.html?v=video-697';
-  const cupidUrl='canvas/cupid/index.html?v=video-483';
+  const lightDeskUrl='canvas/wishing-light/index.html?v=video-797';
+  const lightBattleUrl='canvas/yinwei/expedition.html?view=light';
+  function openLightDesk(){
+    if(scene!=='4')return;
+    stop();return openYinweiFrame(lightDeskUrl,'猪比特 · 寻找遗失的爱',scene);
+  }
+  const cupidUrl='canvas/cupid/index.html?v=video-797';
   function openCupid(){
     stop();return openYinweiFrame(cupidUrl,'寻找爱心宝宝',scene);
   }
@@ -4718,6 +4742,7 @@
     if(id==='stationSweet'&&scene==='1'){stop();return openYinweiFrame(stationSweetUrl,'每日送家具 · 装扮萌系小家','1');}
     if(id==='augustBasket'&&scene==='1'){stop();return openYinweiFrame(stationBasketUrl,'限时盒帽篮','1');}
     if(id==='trailStart'&&scene==='1'||id==='trailGift'&&trailStops.includes(scene))return openTrailGift();
+    if(id==='eastLantern'&&scene==='4')return openLightDesk();
     if(id==='eastSeeds'&&scene==='4')return openEastSeeds();
     if(id==='ghostEast'&&scene==='4'||id==='ghostCottage'&&scene==='nongshe'){
       stop();return openYinweiFrame(ghostPartyUrl,'幽灵派对',scene);

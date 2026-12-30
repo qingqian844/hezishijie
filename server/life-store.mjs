@@ -826,7 +826,10 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
               message+='（五一双倍）';
             }
             const baby=rescueHarvest?.(profile,context,receiptId,time);
-            if(baby){
+            if(baby?.amount){
+              detail.lights=baby;
+              message+='，爱心宝宝 +'+baby.amount+'（共 '+baby.babies+' 颗，十颗到城东放飞）';
+            }else if(baby){
               detail.cupid=baby;
               message+='，找到爱心宝宝！第 '+baby.slot+' 瓶已点亮';
             }

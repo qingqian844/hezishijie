@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
+import {createLights} from './cupid-lights.mjs';
 
 // 2012-11-07 盒报 16 / 19. The two ways to rescue a baby, the bottles
 // and 爱之翼 are attested. Three guaranteed finds after joining are local.
@@ -8,7 +9,8 @@ const fail=(code,msg,status=409)=>{throw new ApiError(status,'CUPID_'+code,msg);
 const fields=['action','ticket','confirmed','requestId'];
 const ticket=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,32);
 
-export function createCupid({db,now,transaction,requireProfile,getLiveActor,persist,isDeploymentDraining,reserved}){
+export function createCupid({db,now,transaction,requireProfile,getLiveActor,persist,isDeploymentDraining,reserved,grantSeeds}){
+ const lantern=createLights({db,grantSeeds});
  db.exec(`CREATE TABLE IF NOT EXISTS cupid_actions(
   account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
   action TEXT NOT NULL CHECK(action IN ('join','claim')),request_id TEXT NOT NULL,
@@ -43,21 +45,21 @@ export function createCupid({db,now,transaction,requireProfile,getLiveActor,pers
   if(!matching(p,ctx))fail('ROOM','请等场景连接好，再找猪比特。');
   const steps=Object.fromEntries(log.all(account).map(row=>[row.action,JSON.parse(row.detail)]));
   const finds=history.all(account),held=p.inventory.caps.some(row=>String(row[0])===hat);
-  const listed=!!reserved(account,hat),home=own(p);
+  const listed=!!reserved(account,hat),home=own(p),lights=lantern.view(account);
   const stamp=ticket(['cupid',account,ctx.sessionId,scene,server,p.visitOwner||'',p.visitTeamId??null,
-   steps.join?.id,finds.length,steps.claim?.id,held,listed]);
+   steps.join?.id,finds.length,steps.claim?.id,held,listed,...(lights.revision?[lights.revision]:[])]);
   return {profile:p,serverTime:time,cupid:{account,scene,server,goal,finds,enrolled:hasKunta(account),join:steps.join??null,claim:steps.claim??null,
-   held,listed,home,ticket:stamp,available:home&&!!steps.join&&!steps.claim&&finds.length===goal&&!held&&!listed}};
+   held,listed,home,lights,ticket:stamp,available:home&&!lights.active&&!lights.gift&&!!steps.join&&!steps.claim&&finds.length===goal&&!held&&!listed}};
  }
  const getCupid=(account,ctx)=>view(requireProfile(account),ctx,now());
  function cupidAction(account,body,ctx){
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==fields.length||
-     !Object.keys(body).every(k=>fields.includes(k))||!['join','claim'].includes(body.action)||body.confirmed!==true||
+     !Object.keys(body).every(k=>fields.includes(k))||!['join','claim'].includes(body.action)&&!lantern.handles(body.action)||body.confirmed!==true||
      typeof body.requestId!=='string'||!/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(body.requestId)||
      typeof body.ticket!=='string'||!/^[a-f0-9]{32}$/.test(body.ticket))fail('FIELDS','请核对活动和确认信息。',400);
   return transaction(()=>{
    const current=getCupid(account,ctx),{profile:p,serverTime:at,cupid:c}=current;
-   const {action,requestId,ticket}=body,prior=previous.get(account,requestId);
+   const {action,requestId,ticket}=body,prior=previous.get(account,requestId)||lantern.previous(account,requestId);
    if(prior){
     const receipt=JSON.parse(prior.detail);
     if(receipt.action!==action||receipt.ticket!==ticket)fail('CONFLICT','请核对同一次确认。');
@@ -66,6 +68,12 @@ export function createCupid({db,now,transaction,requireProfile,getLiveActor,pers
    if(isDeploymentDraining?.())fail('PAUSE','正在更新，请稍后再试。',503);
    if(!c.home)fail('VISIT','请回到自己的小家或公共场景。');
    if(ticket!==c.ticket)fail('CHANGED','进度或房间有变化，请重新确认。');
+   if(lantern.handles(action)){
+    const receipt=lantern.action(c,body,at);
+    return {...view(p,ctx,at),receipt,replayed:false};
+   }
+   if(c.lights.active)fail('ROUTE','请到城东暂停放飞，再走三瓶快线。');
+   if(action==='claim'&&c.lights.gift)fail('TAKEN','已经领取过放飞路线的爱神大礼包。');
    if(c[action])fail('TAKEN',action==='join'?'已经接到求助。':'已经领过爱神大礼包。');
    const receipt={action,id:randomUUID(),requestId,ticket,at};
    if(action==='claim'){
@@ -83,7 +91,7 @@ export function createCupid({db,now,transaction,requireProfile,getLiveActor,pers
  // These callbacks run only inside the authoritative farm and tower
  // transactions. A disconnected actor cannot earn an event find.
  function collecting(p,ctx){
-  return joined.get(p.account)&&size.get(p.account).n<goal&&own(p)&&matching(p,ctx);
+  return joined.get(p.account)&&size.get(p.account).n<goal&&!lantern.active(p.account)&&own(p)&&matching(p,ctx);
  }
  function find(p,ctx,source,id,time){
   if(!collecting(p,ctx))return;
@@ -91,8 +99,11 @@ export function createCupid({db,now,transaction,requireProfile,getLiveActor,pers
   if(record.run(p.account,slot,source,id,time).changes)return {slot,source,at:time};
  }
  const canFight=(p,ctx)=>!p.visitOwner&&!!collecting(p,ctx);
- return {getCupid,cupidAction,canFight,
-  harvest:(p,ctx,id,time)=>p.scene==='farm'&&p.visitOwner===p.account?find(p,ctx,'farm',id,time):undefined,
+ return {getCupid,cupidAction,canFight,lightBattle:lantern.battle,
+  harvest(p,ctx,id,time){
+   if(p.scene!=='farm'||p.visitOwner!==p.account||!own(p)||!matching(p,ctx))return;
+   return lantern.active(p.account)?lantern.harvest(p,id,time):find(p,ctx,'farm',id,time);
+  },
   tower:(p,ctx,b)=>b.cupid&&b.qualified&&b.scene===p.scene&&b.server===p.server&&!p.visitOwner?
    find(p,ctx,'tower',b.id,b.endedAt):undefined};
 }

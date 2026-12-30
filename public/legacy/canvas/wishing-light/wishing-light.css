@@ -1,0 +1,45 @@
+body{--ink:#632440;--line:#9d4650;--paper:#ffe0bd;--shadow:#77273e;--label:#ffd6c8;--head:#892543}
+main{width:930px;height:552px;grid-template-rows:60px minmax(0,1fr) 64px 55px 30px;padding:7px 25px 11px;
+ background:radial-gradient(ellipse 370px 170px at 53% 0,#fffbd7,#fff0),linear-gradient(#ffad90,#ffd482 18%,#fff4d1 63%,#ffe4b5)}
+h1{font-size:34px;letter-spacing:6px}
+h1:before,h1:after{content:"";display:inline-block;vertical-align:middle;width:39px;height:35px;margin:0 18px 5px;background:url(../cupid/baby.svg) center/contain no-repeat;transform:rotate(-15deg)}
+h1:after{transform:rotate(15deg)}
+#list{display:grid;grid-template-columns:276px 1fr;gap:15px;overflow:hidden}
+#hint{max-width:847px;font-size:17px;line-height:1.45}
+#rules{max-width:850px;font-weight:600;font-size:14px}
+.pig,.shelf,.paths,.field{box-shadow:inset 0 0 0 4px #fff5df;border:3px solid #a75448;border-radius:27px;position:relative;text-align:center;overflow:hidden}
+h2{margin:0;font-size:22px}p{margin:0;font-weight:bold}
+.pig,.field{display:flex;flex-flow:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 39%,#fffae5,#ffd9b3 43%,#ff9e8d)}
+.guide{display:block;height:131px;width:180px;background:url(../cupid/pig.svg) center/contain no-repeat}
+.count{font-size:22px;line-height:33px;color:#922947;font-weight:900;letter-spacing:1px}
+.pig button{margin-top:10px;min-width:170px;font-size:19px}
+.launch{background:linear-gradient(#ff8496,#d5295c);border-color:#951443;color:white;text-shadow:0 2px #992751}
+.shelf{padding:13px 17px 11px;background:linear-gradient(#315282,#5278a8 37%,#829ed2 62%,#f8ca7b 62%,#dc824b 71%,#a94632 73%,#ffe9b4 74%);border-color:#6b3e59}
+.shelf:before{position:absolute;content:"";inset:0 0 37%;pointer-events:none;opacity:.7;background:
+ radial-gradient(circle at 11% 15%,#fffdba 2px,transparent 3px),
+ radial-gradient(circle at 60% 55%,#fffbe4 1px,transparent 2px);background-size:85px 69px,62px 59px}
+.shelf h2{color:#fff4ae;text-shadow:0 2px #483358;position:relative;font-size:23px}
+.jars{position:absolute;inset:15% 3% 27%;display:flex;justify-content:space-around;align-items:center}
+.jar{width:32%;position:relative}
+.jar i{display:block;height:145px;background:url(../cupid/bottle.svg) center/contain no-repeat;position:relative}
+.jar b{display:inline-block;min-width:117px;font-size:16px;line-height:26px;border:2px solid #64415c;border-radius:17px;color:#384671;background:#f7f2eb}
+.jar.lit i:before{position:absolute;content:"";inset:31% 26% 10%;background:url(../cupid/baby.svg) center/contain no-repeat}
+.jar.lit i{filter:drop-shadow(0 0 9px #feeabe)}
+.tint0.lit b{color:#8f2040;background:#ffd8e4}
+.tint1.lit b{color:#6b310b;background:#fff592}
+.tint2.lit b{color:#133759;background:#b8fbff}
+.tint1.lit i:before{filter:hue-rotate(62deg) brightness(1.25)}
+.tint2.lit i:before{filter:hue-rotate(215deg) brightness(1.18)}
+.jar.flare i:after{position:absolute;content:"";width:34px;height:34px;left:calc(50% - 17px);top:42%;background:url(../cupid/baby.svg) center/28px 28px no-repeat;animation:takeoff .95s ease-out both}
+.jar.flare i{animation:glint .78s ease-in-out both}
+@keyframes takeoff{from{transform:translate(-48px,40px) scale(.7)}65%{opacity:1;transform:translate(0,-41px) scale(1.65)}to{opacity:0;transform:translate(13px,-92px)}}
+@keyframes glint{50%{transform:translateY(-6px) scale(.97);filter:drop-shadow(0 0 28px #fff6bf)}}
+@media(prefers-reduced-motion:reduce){.jar.flare i,.jar.flare i:after{animation:none}.jar.flare i:after{display:none}}
+.reward{display:flex;align-items:center;justify-content:space-around;gap:8px;position:absolute;inset:75% 4% 2%;font-size:18px;font-weight:800}
+.reward button{min-width:111px}
+.field b{font-size:22px}.field i{width:168px;height:140px;display:block;background:url(../east-seeds/basket.svg) center/contain no-repeat}
+.field p{margin:8px}.paths{background:linear-gradient(#fff9d6,#ffdac0);padding:20px}
+.paths p{font-size:17px;margin-top:6px}.paths small{font-size:16px;font-weight:bold}
+.places{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0 22px}
+.place{height:55px;font-size:18px}.check{width:83%;padding:41px 12px}
+#nav{gap:10px}#nav button{font-size:17px;padding:10px 16px}

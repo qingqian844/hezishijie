@@ -901,6 +901,37 @@ test('救岛 · 浮石小怪提示重打掉石，材料数量、来源和回执�
  }
 });
 
+test('城东放飞 · 兔子怪备战，首回包重查，核对十颗和战局一致才回城东',async t=>{
+ const {sceneActivity}=await import('./helpers/scene-activity.mjs');
+ const x=sceneActivity(t),p=x.player('小灯笼','4'),a=p.account;
+ x.store.cupidAction(a,{action:'lightStart',ticket:x.store.getCupid(a,p.context).cupid.ticket,
+  requestId:require('node:crypto').randomUUID(),confirmed:true},p.context);
+ p.visit('midao');x.store.yinweiMissionAction(a,{action:'guard',missionId:1});
+ const act=body=>x.store.kuntaAction(a,clone(body),p.context);
+ act({action:'enroll',requestId:'light-guard',expectedRevision:0});p.visit('boxSchool');
+ const read=()=>x.store.getKunta(a),create=()=>ui(a,{search:'?view=light',scene:'boxSchool'});
+ const intro=create();await intro.boot(read());assert.match(intro.get('.tw-policy').textContent,/10 颗/);
+ press(intro,'回城东');assert.equal(intro.messages.at(-1).data.destination,'east');assert.equal(actions(intro).length,0);
+ const e=create();await e.boot(read());
+ const accept=async()=>{const req=posted(e);e.ack(req,act(req.options.body));await settle();};
+ press(e,'战斗');const request=posted(e),res=act(request.options.body);
+ assert.equal(request.options.body.action,'startLight');assert.equal(request.options.body.confirmed,true);
+ res.kunta.expedition.target.name='多多';e.ack(request,res);await settle();
+ assert.match(e.app.textContent,/需要重新核对/);
+ press(e,'重试原操作');assert.deepEqual(posted(e).options.body,request.options.body);await accept();
+ while(read().kunta.expedition.status==='active'){x.tick(550);e.tick(550);press(e,'武器攻击');await accept();}
+ assert.match(e.app.textContent,/爱心宝宝 \+10/);
+ for(const patch of [
+  k=>delete k.expedition.receipt.lights,k=>k.expedition.target.art='nian',k=>k.expedition.rules.energy=1,
+  k=>k.expedition.receipt.lights.amount++,k=>k.expedition.receipt.lights.at--,k=>k.expedition.attacks=0,
+  k=>k.expedition.receipt.lights.source='farm',k=>k.expedition.receipt.xpAdded=1
+ ]){
+  const bad=create(),result=read();patch(result.kunta);await bad.boot(result);
+  assert.match(bad.app.textContent,/需要重新核对/);assert.equal(actions(bad).length,0);
+ }
+ press(e,'回城东');assert.equal(e.messages.at(-1).data.rule,'lantern');
+});
+
 test('战斗达人 · 备战退回不扣次数，入场断线查原单，只呈现核对过的十六根手杖',async t=>{
  const {sceneActivity}=await import('./helpers/scene-activity.mjs');
  const x=sceneActivity(t),p=x.player('树下拾星','midao'),a=p.account;
