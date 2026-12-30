@@ -111,14 +111,17 @@ export function forgedWeapons(db,account){
     AND e.source_id=json_extract(e.payload,'$.itemId')`).all(account).map(r=>r.source_id));
  return weaponRecipes.filter(r=>keys.has(r.itemId)).map(r=>r.itemId);
 }
-export function makeWeapon(db,account,state,bag,body,level){
+export function weaponRecipe(db,account,bag,body,level){
  const recipe=weaponRecipes.find(r=>r.itemId===body.itemId);
  if(!recipe)throw new ApiError(400,'KUNTA_WEAPON','请在装备合成里选择武器');
  if(forgedWeapons(db,account).includes(body.itemId))throw new ApiError(409,'KUNTA_FORGED','已经合成过这件武器，请查看勋章');
  const held=bag.find(i=>i.item_id===recipe.itemId);
  if(body.instanceId!==(held?.instance_id??null))throw new ApiError(409,'KUNTA_WEAPON_CHANGED','请核对要合成的装备');
  if(level<recipe.level)throw new ApiError(409,'KUNTA_RELIC_LEVEL','昆塔等级还不够');
- return debitMaterials(state,recipe);
+ return recipe;
+}
+export function makeWeapon(db,account,state,bag,body,level){
+ return debitMaterials(state,weaponRecipe(db,account,bag,body,level));
 }
 export function relicStock(state){
  const balance={...(state.journeyStock??{})};
@@ -135,12 +138,15 @@ export function relicStock(state){
  }
  return Object.fromEntries(materials.map(m=>[m.itemId,balance[m.itemId]]));
 }
-export function makeRelic(state,bag,itemId,level){
+export function relicRecipe(bag,itemId,level){
  const recipe=recipes.find(r=>r.itemId===itemId);
  if(!recipe)throw new ApiError(400,'KUNTA_RELIC','没有这个法宝配方');
  if(bag.some(row=>row.item_id===itemId))throw new ApiError(409,'KUNTA_RELIC_OWNED','已经拥有这件法宝，可在装备页查看');
  if(level<relicItems.find(r=>r.itemId===itemId).levelReq)throw new ApiError(409,'KUNTA_RELIC_LEVEL','昆塔等级还不够');
- return debitMaterials(state,recipe);
+ return recipe;
+}
+export function makeRelic(state,bag,itemId,level){
+ return debitMaterials(state,relicRecipe(bag,itemId,level));
 }
 function debitMaterials(state,recipe){
  const stock=relicStock(state);

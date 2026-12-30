@@ -2340,3 +2340,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/farm/flip` 在第 4 版规则下返回 `paperStock`。奖品保留原 `cropId` 种子分支，增加 `materialId=31000001` 的 3 张纸板分支。发放进入本人格子屋 `workshop.quantities`，不叠到种子栏。
 - `POST /api/farm/flip/reveal` 和 `POST /api/farm/flip/chance` 沿用原请求。翻牌和购次都先检查余量，材料不足以容纳 3 张时返回 `MATERIAL_CAPACITY`。重读奖品不重新抽取或入账。
+
+### 隐卫合成补购橡皮筋（第 715 批）
+
+- `GET /api/kunta` 在本人已登记且本机钱包可用时返回 `bandShop`。`POST /api/kunta/action` 的 `buyBands` 提交角色、场景、站号、当前配方、装备实例、库存和报价。校验隐卫进度与钱包版本后同步扣款入库，返回 `bandPurchase`。
+- `checkBands` 以本人和原请求号只读核对，找不到时 `bandPurchase` 为 `null`。跨站及再次登录可核单，不能补扣或借此推进合成。

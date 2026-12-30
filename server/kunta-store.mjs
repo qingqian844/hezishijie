@@ -35,6 +35,7 @@ import {createCraterRescue} from './crater-store.mjs';
 import {createTrailGifts} from './trail-gift-store.mjs';
 import {CAMPUS_FIELDS,campusView} from './kunta-campus.mjs';
 import {createExpeditions,EXPEDITION_FIELDS,validateExpedition,pastureRabbit} from './kunta-expeditions.mjs';
+import {bandShop,bandFields,checkBandIntent,bandLookup,buyBands} from './kunta-band-shop.mjs';
 import {makeRelic,relicStock,weaponRecipes,makeWeapon,forgedWeapons} from './kunta-relics.mjs';
 import {createJourney} from './yinwei-journey.mjs';
 import {ONLINE_GIFT_RULES} from './online-gift-catalog.mjs';
@@ -476,6 +477,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
   const kunta=projection(account,state,{privateFields:true}),serverTime=now();
   const inCave=state&&profile.scene==='9'&&!profile.visitOwner&&!profile.visitTeamId;
   return {kunta,enrollment:eligibility(profile),serverTime,...(wallet?{boxCrystals:wallet}:{}),
+   ...(kunta&&wallet&&typeof purchaseBoxCrystalItem==='function'?{bandShop}:{}),
    ...(inCave?{camp:camp.view(account,state,serverTime)}:{}),...extra};
  }
  function getKunta(account){
@@ -570,7 +572,12 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
   if(body?.action==='meditate')return meditation.act(account,body,context);
   if(body?.action==='urgeTraining')return urges.act(account,body,context);
   if(body?.action==='coachPupil')return coaching.act(account,body,context);
-  const allowed={sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
+  if(body?.action==='checkBands'){
+   fields(body,['action','owner','requestId']);
+   checkBandIntent(account,body);
+   return transaction(()=>view(account,{replayed:true,bandPurchase:bandLookup(one,account,body.requestId)}));
+  }
+  const allowed={buyBands:bandFields,sellAmber:['action','itemId','scene','server','requestId','expectedCount'],
    sellMaterial:['action','itemId','scene','server','requestId','expectedRevision'],
    repair:repairFields,
    temper:['action','instanceId','scene','server','requestId','expectedRevision'],
@@ -591,6 +598,8 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
   if(body?.action==='startRaid'&&Object.hasOwn(body,'airMs'))allowed.startRaid=[...allowed.startRaid,'airMs'];
   if(typeof body?.action!=='string'||!Object.hasOwn(allowed,body.action))fail(400,'KUNTA_ACTION','请选择有效的昆塔操作');fields(body,allowed[body.action]);token(body.requestId);
   if('expectedRevision'in body&&(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0))fail(400,'KUNTA_REVISION','昆塔状态版本无效');
+  const bands=body.action==='buyBands';
+  if(bands)checkBandIntent(account,body);
   const amber=body.action==='sellAmber';
   if(amber&&(body.itemId!==HONEY_AMBER.id||!Number.isSafeInteger(body.expectedCount)||body.expectedCount<1||
     typeof body.scene!=='string'||!Number.isSafeInteger(body.server)||body.server<=0))
@@ -664,10 +673,11 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
        live.owner&&live.owner!==account||live.teamId!=null||profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId!=null)
      fail(409,'KUNTA_SUPPLY_LOCATION','请回自己的隐卫道场连接后再使用');
    }
-   if(supply||body.action==='craftRelic'||body.action==='craftWeapon'){
+   if(supply||bands||body.action==='craftRelic'||body.action==='craftWeapon'){
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
     if(!live||profile.scene!==live.scene||profile.server!==live.server||body.scene!==profile.scene||body.server!==profile.server||
-      body.action==='craftWeapon'&&((live.owner||'')!==(profile.visitOwner||'')||live.teamId!=null)||
+      (bands||body.action==='craftWeapon')&&((live.owner||'')!==(profile.visitOwner||'')||live.teamId!=null)||
+      bands&&(live.account!=null&&live.account!==account||profile.visitTeamId!=null)||
       pillow&&(live.owner||profile.visitOwner||live.teamId!=null||profile.visitTeamId!=null)||
       profile.visitOwner&&profile.visitOwner!==account||profile.visitTeamId||['dada','divingroom'].includes(profile.scene))
      fail(409,supply?'KUNTA_SUPPLY_LOCATION':'KUNTA_RELIC_LOCATION','请回自己的场景，连接成功后再操作');
@@ -736,6 +746,12 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
      }else result=provision(state,profile,body,persist);
      if(!event(account,'supply',body.requestId,result.supply))throw Error('Supply receipt collision');
      state.revision++;write(account,state);
+    }else if(bands){
+     if(isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','更新期间暂不补购，请稍后重新核对');
+     idle(account);
+     const bandPurchase=buyBands(db,account,state,items(account),body,currentGear.growth.level,walletProjection(account),purchaseBoxCrystalItem);
+     state.revision++;write(account,state);
+     result={message:'橡皮筋已放入隐卫背包，请核对材料后另行合成。',bandPurchase};
     }else if(body.action==='craftWeapon'){
      idle(account);
      const costs=makeWeapon(db,account,state,items(account),body,kuntaGrowth(state.totalXp).level);
