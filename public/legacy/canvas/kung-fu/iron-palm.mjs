@@ -76,6 +76,16 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
       el('p','也可用方向键移动准星，用空格或回车出掌。','tip'));
     list.append(leaf,pages);
     button(nav,'硬功',train,'accept').focus();
+    const brick=button(nav,'硬功 · 练三块石头',async()=>{
+      if(angle!==0||brick.disabled)return;
+      brick.disabled=true;
+      try{
+        const {openBricks}=await import('./brick.mjs?v=video-793');
+        if(brick.isConnected&&angle===0)openBricks({owner,server,ticket,turns:turns.slice(),
+          back:manual,page,button,note,list,nav,el,go,scaledPoint,$});
+      }catch{if(brick.isConnected)note('练习石还没有准备好，请稍后再试。',true);}
+      finally{brick.disabled=false;}
+    },'brick-entry');
     const light=button(nav,'轻功 · 珠峰绝顶',async()=>{
       if(angle!==0||light.disabled)return;
       light.disabled=true;
@@ -86,7 +96,7 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
       finally{light.disabled=false;}
     },'light-skill');
     button(nav,'重转一次',start,'quiet');close();
-    note('硬功练铁砂掌，轻功踩石台登珠峰。木人桩日课照常保留。');
+    note('选硬功练铁砂掌，另选练三块石头看堂贡献。轻功仍可登珠峰。');
   }
   function train(){
     if(angle!==0||hits.length>=3)return;
@@ -164,6 +174,7 @@ export function draw({source,$,list,nav,note,button,el,go,send}){
     }else{
       button(nav,'再练铁砂掌',start,'accept').focus();
       button(nav,'回转盘选轻功',start,'light-skill');
+      button(nav,'回转盘练三块石头',start,'brick-entry');
     }
     close();
     note(record?(source.replayed?'已核对原练习单，没有重复记入。':'铁砂掌的首次记录已保存。'):'不会增加或扣除木人桩的日课点数。');

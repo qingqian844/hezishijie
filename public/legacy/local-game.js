@@ -4624,7 +4624,7 @@
       stop();return openYinweiFrame('canvas/yinwei/hunt.html?v=video-202','招募勇士 · 大战华雄',scene);
     }
     if(id==='palmWheel'&&scene==='9'){
-      stop();return openYinweiFrame('canvas/kung-fu/iron-palm.html?v=video-788','昆塔转盘与秘籍',scene);
+      stop();return openYinweiFrame('canvas/kung-fu/iron-palm.html?v=video-793','昆塔转盘与秘籍',scene);
     }
     if(id==='kungFuPost'&&scene==='9'){
       stop();return openYinweiFrame('canvas/kung-fu/index.html?v=video-192','木人桩练功',scene);

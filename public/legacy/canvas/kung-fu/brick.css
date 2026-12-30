@@ -1,0 +1,104 @@
+button.brick-entry{
+ color:#fff7c9;border-color:#662819;background:linear-gradient(#cb6136,#912c1f);
+ box-shadow:inset 0 2px #ffb666,0 3px 0 #642019;text-shadow:0 1px #4d190d
+}
+main.brick-view{
+ width:900px;height:550px;padding:14px 26px 16px;
+ grid-template-rows:58px 308px 45px 58px 35px;
+ background:linear-gradient(90deg,#e7ac6c6b 0,transparent 9%,transparent 91%,#e7ac6c6b),
+ radial-gradient(ellipse,#fffbe5 35%,#fff0bf 78%,#ffdea0)
+}
+main.brick-view #nav{gap:13px}
+main.brick-view #rules{font-size:14px}
+main.brick-view #hint{font-size:16px;max-width:785px}
+main.brick-view h2{margin:10px 0 8px;font-size:24px;line-height:1.35;color:#7a281d}
+main.brick-view .brick-detail{font-size:16px;line-height:1.55;color:#724328}
+#list.brick-sheet,#list.brick-practice{
+ display:grid;grid-template-columns:347px minmax(0,1fr);align-items:center;gap:34px;
+ padding:9px 16px 2px;overflow:visible
+}
+#list.brick-practice{grid-template-columns:496px minmax(0,1fr);gap:25px}
+.brick-ledger{
+ display:grid;grid-template-rows:33px repeat(3,26px) 36px 83px;
+ padding:11px 18px 13px;align-items:center;gap:2px;border:4px solid #512a26;
+ color:#532d24;box-shadow:0 0 0 3px #e9af54,0 5px #884320,inset 0 0 0 2px #92562f;
+ position:relative;isolation:isolate;border-radius:14px;transform:rotate(-1.3deg);
+ background:linear-gradient(165deg,#7b4229,#512520 85%)
+}
+.brick-ledger:before{
+ content:"";position:absolute;inset:5px;z-index:-1;border-radius:8px;
+ border:2px solid #7d4025;box-shadow:inset 0 0 11px #bb712c55;
+ background:repeating-linear-gradient(180deg,#fff4cc 0 11px,#fff1c3 11px 13px)
+}
+.brick-title,.brick-ledger-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brick-title{padding:0 3px 4px;border-bottom:2px dashed #c4773a;height:31px}
+.brick-title b{font-size:20px;letter-spacing:1px;color:#7d251c}
+.brick-title small{font-size:13px;font-weight:bold;color:#7a4b2a}
+.brick-ledger-row{padding:0 3px;font-size:15px;font-weight:bold}
+.brick-ledger-row span{width:56px}
+.brick-ledger-row strong{width:58px;text-align:right}
+.brick-ledger-row progress{
+ display:block;appearance:none;border:1px solid #b47437;flex:1;min-width:0;width:120px;height:13px;
+ border-radius:10px;background:#ecc98a;overflow:hidden
+}
+.brick-ledger-row:nth-child(2){color:#962b1b}
+.brick-ledger-row progress::-webkit-progress-bar{background:#ecd09b;box-shadow:inset 0 2px 3px #94471944}
+.brick-ledger-row progress::-webkit-progress-value{background:linear-gradient(#56baa0,#1f7465);border-radius:10px}
+.brick-ledger-row:nth-child(2) progress::-webkit-progress-value{background:linear-gradient(#ffab43,#d85424)}
+.brick-ledger-row progress::-moz-progress-bar{background:#26756a}
+main .brick-total{
+ margin:3px 0 0;padding:3px 8px;line-height:22px;letter-spacing:.2px;
+ font-weight:bold;font-size:15px;color:#fff6c9;background:#26594d;
+ border:1px solid #174a40;border-radius:14px 4px;text-align:center;
+ overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.brick-rack{height:77px;display:flex;justify-content:space-evenly;gap:6px;align-items:center}
+.brick-tile{width:76px;height:70px;text-align:center;display:grid;place-items:center;grid-template-rows:47px 23px;position:relative}
+.brick-glyph{width:69px;height:44px;grid-column:1;grid-row:1;filter:drop-shadow(0 3px 1px #65371340)}
+.brick-tile b{
+ position:relative;grid-column:1;grid-row:1;margin-top:11px;text-shadow:0 2px 2px #382337;
+ color:#ffefd1;font-size:20px;line-height:22px
+}
+.brick-tile small{font-size:13px;font-weight:bold}
+.brick-tile.selected b{color:#ffeb70}
+.brick-tile.selected .brick-glyph{filter:sepia(.8) saturate(1.8) drop-shadow(0 3px #9d4f25)}
+.brick-tile.counted b{
+ margin:2px 0 0;border-radius:30px;background:#1f785f;color:#fff7b5;width:30px;height:30px;line-height:27px;
+ border:2px solid #ffe99c;box-shadow:0 2px 0 #3d271c;text-shadow:0 1px #103929;transform:rotate(-9deg)
+}
+.brick-tile.counted small{color:#1a6055}
+.brick-rack.compact{height:48px;justify-content:flex-start;gap:16px;margin-top:8px}
+.brick-rack.compact .brick-tile{height:43px;grid-template-rows:43px;width:61px}
+.brick-rack.compact img{width:62px;height:39px}
+.brick-story{padding:6px 14px 6px 0;align-self:center}
+.brick-story p{font-size:18px;line-height:1.65;margin:7px 0 11px;overflow-wrap:anywhere}
+.brick-aside{padding-right:6px}
+.brick-aside h2{font-size:23px}
+.brick-feedback{font-weight:bold;color:#8f371d;line-height:1.5;margin:7px 0}
+.brick-seal{
+ width:210px;height:194px;justify-self:center;border:9px double #a32a19;
+ outline:2px solid #a32a19;outline-offset:6px;color:#a32a19;
+ display:flex;align-items:center;justify-content:center;flex-direction:column;
+ transform:rotate(-7deg);gap:9px;font-family:"Songti SC",serif;
+ background:linear-gradient(160deg,#fffae2,#ffdf90);border-radius:17px;
+ box-shadow:5px 9px 9px #81391422
+}
+.brick-seal b{font-size:49px;font-weight:900;letter-spacing:6px;line-height:1.3}
+.brick-seal span{display:block;border-top:3px solid #a32a19;padding-top:9px;font-size:19px;font-weight:bold;letter-spacing:4px}
+@media(prefers-reduced-motion:no-preference){
+ .brick-rack.stamped .brick-tile b{animation:brick-print 220ms ease-out both}
+ .brick-rack.stamped .brick-tile:nth-child(2) b{animation-delay:55ms}
+ .brick-rack.stamped .brick-tile:nth-child(3) b{animation-delay:110ms}
+ @keyframes brick-print{from{opacity:.1;transform:scale(1.5) rotate(-26deg)}to{opacity:1;transform:scale(1) rotate(-9deg)}}
+}
+
+/* Keep the aiming ring and break animation on the board, even for the
+   rightmost second stone and the lowest first stone. */
+.brick-art{position:absolute;inset:0;display:block;overflow:hidden;pointer-events:none}
+.broken .brick-art .rock{animation-name:brick-split;--translate:-10px;--turn:-6deg}
+.broken .brick-art .shard{--translate:10px;--turn:6deg}
+.broken .brick-art .impact{width:94px;height:94px}
+@keyframes brick-split{
+ from{transform:none}
+ to{transform:translate(var(--translate),4px) rotate(var(--turn)) scale(.9)}
+}

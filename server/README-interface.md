@@ -2732,3 +2732,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `POST /api/raft-duel/action`，`postSwap` 挂牌，`askSwap` 同意，`sealSwap` 由挂牌人确认，`cancelSwap` 撤销。上筏前须先撤牌或成交。
 - 同一事务内核对两边现场与背包，再交换和记单。`checkSwap` 按原单只查不办，`readSwap` 读取本人一侧成交记录。
+
+### 硬功碎石和棉花拳堂贡献（第 793 批）
+
+- 沿用 `POST /api/iron-palm/action`。`brickView` 看进度，`brickStart` 核转盘，`brickStep` 只收本次实际落点。每块石头单独保存，最后一块破碎才核算贡献。
+- `brickCheck` 按原请求号核对。硬功单列按人、按北京时间自然日汇总，重新入堂不会清空。
