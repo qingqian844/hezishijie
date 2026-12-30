@@ -56,7 +56,7 @@
     v.sent=true;v.bar.replaceChildren();v.note.textContent='等候服务器确认…';clearTimeout(timer);
     timer=setTimeout(()=>{
       if(!present(v))return;
-      if(v.game==='football'&&v.id)send({op:'cancel',id:v.id});
+      if((v.game==='football'||v.game==='dragon')&&v.id)send({op:'cancel',id:v.id});
       const accepted=!!v.id;reset();
       notice(accepted?(v.game?'请重新邀请伙伴再试。':v.holiday?'请回中央车站的圣诞树下核对材料。':'尚未收到结果，请在小院核对幸福种子。'):'未收到邀请回执，请稍后再试。');
     },7500);
@@ -365,7 +365,184 @@
     if(phase==='invite')footballInvite(packet,arrived);
     if(phase==='play')footballPlay(v,packet,arrived);
   }
-  root.addEventListener('box:profile',()=>{if(state?.game==='football')onPitch(state);});
+  // Box News 21 records a young dragon hat and guessing hands. This
+  // two-player version borrows the existing 10074 cap. No gift or growth.
+  const hands=[['rock','石头','scissors'],['scissors','剪刀','paper'],['paper','布','rock']];
+  const gesture=key=>hands.find(row=>row[0]===key);
+  const recentDragons=new Set();
+  function dragonArt(hand){
+    const icon=make('i','dragon-hand '+hand);
+    icon.setAttribute('aria-hidden','true');
+    for(let i=0;i<4;i++)icon.append(make('i',''));
+    return icon;
+  }
+  function dragonPanel(text,peer,guest=false){
+    const v=panel('神龙争霸 · 幼龙猜拳',text,peer?.hit,guest);
+    Object.assign(v,{game:'dragon',peer});
+    v.box.className+=' dragon-pair';
+    v.note.setAttribute('role','status');
+    const rules=make('div','dragon-rules');
+    rules.append(make('p','','本机借用幼龙帽（10074），双方都要戴好。'),
+      make('p','','30 秒内各选一次，选定不能改。两人选好才揭拳。'),
+      make('p','','石头胜剪刀，剪刀胜布，布胜石头。只比胜负，不发奖、不进化。'));
+    v.box.insertBefore(rules,v.note);return v;
+  }
+  function validPartner(peer){
+    return dressed('10074')&&online()?.ready&&peer?.current?.()&&clubName(peer.name)&&
+      typeof peer.target==='string'&&/^\d{1,9}$/.test(peer.target)&&peer.target!==me()?.account;
+  }
+  function dragon(peer,again=false){
+    if(state?.sent||state?.id)return notice('请先完成当前邀请。');
+    if(!validPartner(peer)){reset(true);return notice('请与同场伙伴戴好幼龙帽，再点对方猜拳。');}
+    const v=dragonPanel('邀请 '+peer.name+' 猜拳？',peer);
+    v.partner=peer.name;
+    v.note.textContent='邀请保留 20 秒。伙伴拒绝后，请隔 60 秒再邀。';
+    const fire=()=>{
+      if(!validPartner(peer)){reset(true);return notice('装扮或场景已变，请重新选择伙伴。');}
+      if(send({op:'dragon',target:peer.target}))wait(v);
+    };
+    if(again)return fire();
+    const start=button(v,'发出邀请',fire,true);
+    button(v,'算了',()=>close(v));start.focus({preventScroll:true});
+  }
+  function dragonReady(v){
+    if(state!==v)return false;
+    if(!present(v)){reset();return false;}
+    if(v.final||dressed('10074'))return true;
+    if(v.id)send({op:'cancel',id:v.id});
+    reset(true);notice('换帽后本局已结束。请戴好幼龙帽重新邀请。');return false;
+  }
+  function dragonTime(v){
+    if(!dragonReady(v)||v.final)return false;
+    const left=Math.ceil((v.deadline-Date.now())/1000);
+    if(left<=0){
+      if(v.turn===0)send({op:'cancel',id:v.id});
+      reset(true);notice(v.turn===0?'时间到，猜拳结束。':'邀请已过期。');return false;
+    }
+    v.clock.textContent=left+' 秒';
+    v.clock.className='dragon-clock'+(left<=5?' urgent':'');
+    return true;
+  }
+  function dragonTick(v){
+    if(!v.sent&&dragonTime(v))timer=setTimeout(()=>dragonTick(v),250);
+  }
+  function dragonClock(v){
+    v.clock=make('b','dragon-clock');v.box.append(v.clock);
+    dragonTick(v);
+  }
+  function dragonInvite(p,arrived){
+    const {id,role,name,serverTime,expiresAt}=p,guest=role==='guest',old=state;
+    if(recentDragons.has(id)||old?.id===id||expiresAt-serverTime!==20000)return;
+    if(!guest&&(!old?.sent||old.id||old.game!=='dragon'||old.partner!==name||!present(old))){
+      if(!old?.sent&&!old?.id)send({op:'cancel',id});
+      return;
+    }
+    recentDragons.add(id);
+    if(recentDragons.size>32)recentDragons.delete(recentDragons.values().next().value);
+    const deadline=arrived+20000;
+    if(guest&&(old?.id||old?.sent)||!dressed('10074')||Date.now()>=deadline){
+      if(!guest)reset(true);
+      send({op:'cancel',id});return;
+    }
+    const v=dragonPanel(guest?name+' 邀你猜拳。':'等候 '+name+' 接受邀请…',guest?null:old.peer,guest);
+    Object.assign(v,{id,partner:name,serverTime,expiresAt,deadline});
+    v.note.textContent=guest?'拒绝后，这位伙伴 60 秒内不能再邀请你。':'伙伴接受后开始，双方都可主动结束本局。';
+    if(guest)button(v,'接受猜拳',()=>{
+      if(dragonTime(v)&&send({op:'accept',id}))wait(v);
+    },true);
+    const back=button(v,guest?'这次不了':'取消邀请',()=>close(v));
+    if(!guest)back.focus({preventScroll:true});
+    dragonClock(v);
+  }
+  function dragonBoard(v,peerHand){
+    const board=make('div','dragon-duel');
+    for(const [name,key]of [['我',v.hand],[v.partner,peerHand]]){
+      const side=make('div','dragon-side');
+      side.append(make('span','',name),key?dragonArt(key):make('i','dragon-hidden','？'),
+        make('b','',key?gesture(key)[1]:'尚未揭拳'));
+      if(!board.children.length)board.append(side,make('b','dragon-versus','对'));
+      else board.append(side);
+    }
+    v.field.replaceChildren(board);
+  }
+  function dragonPlay(old,p,arrived){
+    const {id,name,serverTime,expiresAt}=p,deadline=arrived+30000;
+    if(old.turn!==undefined||old.guest&&!old.sent||serverTime>=old.expiresAt||
+       expiresAt-serverTime!==30000)return;
+    if(Date.now()>=deadline){
+      send({op:'cancel',id});reset(true);return notice('本局猜拳时间已到。');
+    }
+    const v=panel('神龙争霸 · 幼龙猜拳','对手 · '+name,old.hit);
+    Object.assign(v,{game:'dragon',peer:old.peer,partner:name,guest:old.guest,id,turn:0,deadline,expiresAt,serverTime});
+    v.box.className+=' dragon-pair dragon-game';v.note.setAttribute('role','status');
+    v.note.textContent='选好就出拳，按下后不能改。两人都选好才揭晓。';
+    v.field=make('div','dragon-field');
+    const slots=make('div','dragon-choices');
+    for(const [hand,label,beats]of hands){
+      const tile=make('button','dragon-choice');tile.type='button';
+      tile.setAttribute('aria-label',label+'，胜'+gesture(beats)[1]);
+      tile.append(dragonArt(hand),make('b','',label),make('small','','胜'+gesture(beats)[1]));
+      tile.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(v.hand||!dragonTime(v))return;
+        v.hand=hand;
+        dragonBoard(v);v.box.focus({preventScroll:true});v.note.textContent='已选'+label+'，正在确认…';
+        send({op:'dragonPick',id,hand});
+      });
+      slots.append(tile);
+    }
+    v.field.append(slots);v.box.insertBefore(v.field,v.note);
+    button(v,'结束本局',()=>close(v));
+    dragonClock(v);
+    v.box.tabIndex=-1;v.box.focus({preventScroll:true});
+  }
+  function dragonFinish(v,p){
+    const {hand,peerHand,outcome}=p;
+    if(!v.hand||hand!==v.hand||!gesture(peerHand)||p.reward!==undefined||Date.now()>=v.deadline)return;
+    const expected=hand===peerHand?'draw':gesture(hand)[2]===peerHand?'won':'lost';
+    if(outcome!==expected)return;
+    clearTimeout(timer);v.final=true;v.id=null;
+    v.clock.remove();v.box.className+=' dragon-final';
+    const draw=outcome==='draw',won=outcome==='won',mine=gesture(hand)[1],theirs=gesture(peerHand)[1];
+    v.box.querySelector('h2').textContent=draw?'平局！':won?'你赢了！':'对方赢了！';
+    v.note.textContent=draw?'两人都出了'+mine+'。新一局需要重新邀请。':
+      (won?mine+'胜'+theirs:theirs+'胜'+mine)+'，本局只比胜负。';
+    dragonBoard(v,peerHand);v.bar.replaceChildren();
+    if(draw&&!v.guest)button(v,'再邀一局',()=>dragon(v.peer,true),true);
+    button(v,'回到场景',()=>close(v)).focus({preventScroll:true});
+  }
+  function dragonReceive(p,arrived){
+    const {id,phase,role,name,serverTime,expiresAt}=p,v=state,room=online()?.room;
+    if(p.holiday!==undefined||p.reward!==undefined||(p.owner??'')!==(room?.owner??'')||
+       (p.teamId??null)!==(room?.teamId??null))return;
+    if(phase==='error'){
+      if(v?.game!=='dragon'||v.final||v.id!==id||!dragonReady(v))return;
+      if(v.hand){v.note.textContent='已经出拳，请等揭晓或结束本局。';return;}
+      if(v.sent){reset(true);notice(p.message||'猜拳邀请未成功。');}
+      return;
+    }
+    if(!clubId(id))return;
+    const live=v?.game==='dragon'&&v.id===id&&dragonReady(v);
+    if(phase==='end'){
+      if(live){reset(true);notice(p.message||'猜拳已结束。');}
+      return;
+    }
+    if(!['host','guest'].includes(role)||!clubName(name))return;
+    if(phase!=='invite'&&(!live||v.partner!==name||v.guest!==(role==='guest')))return;
+    if(phase==='done')return dragonFinish(v,p);
+    if(!Number.isSafeInteger(arrived)||!Number.isSafeInteger(serverTime)||serverTime<0||
+       !Number.isSafeInteger(expiresAt)||serverTime>=expiresAt||p.peerHand!==undefined)return;
+    arrived=Math.min(arrived,Date.now());
+    if(phase==='invite'&&p.hand===undefined)return dragonInvite(p,arrived);
+    if(serverTime<v.serverTime)return;
+    if(phase==='play'&&p.hand===undefined)return dragonPlay(v,p,arrived);
+    if(phase==='locked'&&v.hand&&v.hand===p.hand&&v.expiresAt===expiresAt){
+      v.serverTime=serverTime;
+      v.deadline=Math.min(v.deadline,arrived+expiresAt-serverTime);
+      if(dragonTime(v))v.note.textContent='你已出'+gesture(v.hand)[1]+'。双方选好后同时揭拳。';
+    }
+  }
+  root.addEventListener('box:profile',()=>{if(state?.game==='football')onPitch(state);else if(state?.game==='dragon')dragonReady(state);});
   function ask(peer){
     if(!peer.current())return;
     if(state?.id||state?.sent)return notice('请先完成当前邀请。');
@@ -394,8 +571,10 @@
   function receive(packet,arrived=Date.now()){
     const {id,phase,message}=packet;
     if(!online()?.ready||packet.account!==me()?.account||packet.scene!==root.BoxScenes?.current||packet.server!==me()?.server)return;
+    if(packet.game==='dragon')return dragonReceive(packet,arrived);
+    if(state?.game==='dragon'&&phase!=='invite')return;
     if(packet.game==='football')return footballReceive(packet,arrived);
-    if(state?.game==='football'&&(state.id||state.sent)){
+    if((state?.game==='football'||state?.game==='dragon')&&(state.id||state.sent)){
       if(phase==='invite'&&id!==state.id&&typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id))send({op:'cancel',id});
       return;
     }
@@ -449,5 +628,5 @@
   }
   root.addEventListener('box:scenechanged',()=>{if(state&&!present(state))reset();});
   root.addEventListener('box:logout',()=>reset());root.addEventListener('pagehide',()=>reset());
-  root.BoxLiveGifts=Object.freeze({ask,football,receive,reset});
+  root.BoxLiveGifts=Object.freeze({ask,football,dragon,receive,reset});
 })(globalThis);

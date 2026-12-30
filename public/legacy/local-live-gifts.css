@@ -21,6 +21,65 @@
 .live-gift-msg.winter-reply{top:4px;width:698px;margin:0 0 0 -349px;padding:7px 16px;line-height:22px}
 
 
+/* Local dragon guessing game. The hat is the first of five existing poses. */
+.live-gift.dragon-pair{top:124px;width:536px;max-height:442px;margin-left:-268px;padding:14px 22px 19px;
+ border-color:#78ad3e;color:#284922;overflow:auto;overscroll-behavior:contain;touch-action:manipulation;
+ background:radial-gradient(ellipse at 52% -26%,#fffbd4 15%,transparent 66%),linear-gradient(#c4f2a8,#fffbe3 65%);
+ box-shadow:inset 0 0 0 4px #ffffed,0 0 0 3px #285749,0 6px #204337,0 18px 30px #17362769}
+.live-gift.dragon-pair.incoming{inset:auto 26px 84px auto;width:492px;margin-left:0;padding-inline:16px}
+.dragon-pair h2{color:#175548;font-size:23px;line-height:45px;white-space:nowrap;margin:0 60px 1px}
+.dragon-pair h2:before{width:66px;height:50px;background:url("assets/wear/video/10074.svg") 0 50%/500% auto no-repeat;margin-right:4px}
+.dragon-pair .live-gift-text,.dragon-side span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ display:block;font-weight:bold;margin:1px auto 6px;color:#704111}
+.dragon-clock{position:absolute;right:16px;top:22px;min-width:57px;border:2px solid #fefad4;
+ background:#156254;color:white;padding:3px 5px;border-radius:18px;font:bold 16px/23px "Microsoft YaHei",sans-serif}
+.dragon-clock.urgent{background:#b33a18}
+.dragon-pair .live-gift-detail{font-weight:700;color:#24574e}
+.dragon-rules{padding:8px 12px;background:#fffef2b8;border:1px solid #e4d59e;border-radius:14px;color:#664216;font-size:15px}
+.dragon-rules p{margin:1px}
+.dragon-pair .live-gift-bar{margin-top:12px}
+.dragon-pair .live-gift-bar button{min-width:120px;min-height:43px;touch-action:manipulation}
+.dragon-pair.dragon-game{top:101px;width:564px;margin-left:-282px}
+.dragon-field{margin:10px 0;padding:10px;border-radius:20px;background:linear-gradient(155deg,#1b8277,#18505c);
+ box-shadow:inset 0 0 0 3px #0a5751,0 2px #fff}
+.dragon-choices,.dragon-duel{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.dragon-duel{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center}
+.dragon-choice,.dragon-side{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;
+ border-radius:15px;background:linear-gradient(#ffffe9,#faeeb7);border:2px solid #ffe886;color:#69300b;
+ box-shadow:0 3px #173e36,inset 0 0 0 3px #fffefa;font:700 19px/25px "Microsoft YaHei",sans-serif;
+ height:157px;padding:3px 6px 5px}
+.dragon-choice{cursor:pointer;touch-action:manipulation}
+.dragon-choice:nth-child(2),.dragon-side:last-child{background:linear-gradient(#fff8d9,#ffdba9);border-color:#f4b178}
+.dragon-choice:nth-child(3){background:linear-gradient(#f4ffed,#bbeec8);border-color:#88d8b3}
+.dragon-choice:is(:focus-visible,:hover){outline:3px solid #d6ff7a;outline-offset:1px}
+.dragon-choice:active{transform:translateY(2px);box-shadow:inset 0 0 0 4px #fcb33c}
+.dragon-choice small{font-size:15px;font-weight:500;line-height:20px;color:#615739}
+.dragon-side span{max-width:100%;font-size:16px}
+.dragon-versus{background:#ffc453;color:#773407;border:2px solid #fff2af;border-radius:50%;font-size:21px;line-height:44px}
+.dragon-hidden{font:700 55px/78px "Microsoft YaHei",sans-serif;color:#a35823}
+.dragon-hand{position:relative;display:block;width:82px;height:78px;filter:drop-shadow(0 3px 0 #97583238);margin-bottom:4px}
+.dragon-hand:before,.dragon-hand:after,.dragon-hand i{box-sizing:border-box;content:'';display:block;position:absolute;
+ border:2.5px solid #6e3813;background:linear-gradient(105deg,#fffab1,#ffd35c 60%,#ee9c28);border-radius:12px}
+.dragon-hand:before{width:52px;height:40px;bottom:3px;left:19px;border-radius:12px 13px 24px 20px;
+ background:linear-gradient(#ffe476 40%,#f5aa35)}
+.dragon-hand i{width:15px;bottom:27px;height:23px;left:18px;transform-origin:50% 90%}
+.dragon-hand i:nth-child(2){left:31px}
+.dragon-hand i:nth-child(3){left:44px}
+.dragon-hand i:nth-child(4){left:57px;height:20px}
+.dragon-hand:after{width:19px;height:33px;bottom:13px;left:24px;transform:rotate(59deg)}
+.dragon-hand.paper i,.dragon-hand.scissors i:nth-child(-n+2){height:42px;bottom:37px;border-bottom:0;border-radius:12px 12px 3px 3px}
+.dragon-hand.paper i:first-child{height:38px;transform:rotate(-8deg)}
+.dragon-hand.paper i:nth-child(3){height:39px;transform:rotate(6deg)}
+.dragon-hand.paper i:nth-child(4){height:30px;transform:rotate(14deg)}
+.dragon-hand.paper:after{left:10px;bottom:12px;transform:rotate(-38deg)}
+.dragon-hand.scissors i:first-child{height:40px;transform:rotate(-17deg)}
+.dragon-hand.scissors i:nth-child(2){height:43px;transform:rotate(14deg)}
+.dragon-hand.rock{transform:translateY(-8px)}
+@media(prefers-reduced-motion:no-preference){
+ .dragon-final .dragon-side:last-child{animation:dragon-reveal-716 .32s ease-out}
+ @keyframes dragon-reveal-716{0%{transform:scale(.88);opacity:.25}75%{transform:scale(1.04)}}
+}
+
 /* Football practice uses the local juggling lesson and both actual caps. */
 .live-gift.football-duo{
  top:98px;width:546px;margin-left:-273px;padding:15px 22px 19px;border-color:#0e928d;

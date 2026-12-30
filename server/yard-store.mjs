@@ -152,6 +152,14 @@ export function createYardStore({db,recordYardStory,activeTrial,holidayGreeting,
       const users=[requireProfile(host.account),requireProfile(guest.account)];
       if(users.some(p=>p.server!==a.server||p.scene!==a.scene||
         (a.owner&&(p.visitOwner||p.account)!==a.owner)||(['tang','hmos'].includes(a.scene)&&p.visitTeamId!==a.teamId)))return null;
+      if(pair?.game==='dragon'){
+        // Only an identity and presence check. No exchange or daily award.
+        if(settle||greetingId!==null||!(time<pair.expiresAt)||users.some(p=>
+          p.outfit?.hat!=='10074'||!Array.isArray(p.inventory?.caps)||
+          !p.inventory.caps.some(row=>Array.isArray(row)&&(row[0]==='10074'||row[0]===10074))||
+          (p.visitOwner&&p.visitOwner!==a.owner)||(p.visitTeamId??null)!==(a.teamId??null)))return null;
+        return users.map(p=>String(p.name||'小盒子').slice(0,24));
+      }
       if(pair?.game==='football')return time<pair.expiresAt?footballPair(users,day,settle,pair):null;
       if(pair)return springGreeting(users,day,time,settle,pair);
       if(greetingId!==null)return holidayGreeting(users,day,time,settle,greetingId);

@@ -585,6 +585,31 @@ test('他人名片的两枚昆塔蓝签只读，查看未解锁辅助位不打�
   assert.equal(e.requests.filter(r=>r.options.method).length,0);
 });
 
+test('幼龙猜拳 · 同戴 10074 才出现，名片、勋章和旧菜单保留，换帽使冷加载与旧按钮失效',async()=>{
+  const e=await visitHat(),{context:c}=e,packets=[];
+  c.BoxAPI={getProfile:()=>c.BoxGame.profile};
+  c.BoxOnline.liveGift=p=>{packets.push({...p});return true;};
+  const load=()=>vm.runInNewContext(readFileSync(new URL('../public/legacy/local-live-gifts.js',import.meta.url),'utf8'),c);
+  const set=(revision,hat)=>e.adopt({...e.profile,revision,outfit:{hat}});
+  const skill=()=>e.get('.social-peer-skill');
+  const choice=text=>button(e,text,'.live-gift');
+  e.paint('10074');e.open();assert.equal(skill(),null);e.open();
+  set(2,'10225');e.open();assert.equal(skill(),null);e.open();
+  set(3,'10074');e.paint('10225');e.open();assert.equal(skill(),null);e.open();
+  e.paint('10074');e.open();
+  assert.equal(skill().textContent,'猜拳');
+  assert.deepEqual(e.get('.social-peer-menu').querySelectorAll('button').map(b=>b.textContent),['名片','勋章','猜拳']);
+  let finish;c.BoxSceneLoading.prepareLiveGifts=()=>new Promise(r=>finish=r);
+  skill().click();e.paint('default');load();finish();await settled();
+  assert.equal(e.get('.live-gift'),null);assert.equal(packets.length,0);
+  c.BoxSceneLoading.prepareLiveGifts=async()=>{};
+  e.paint('10074');await e.ask();assert.ok(e.get('.dragon-pair'));
+  assert.ok(e.get('.live-gift-text').textContent.includes('<i>传球手</i>'));
+  const stale=choice('发出邀请');e.paint('10225');stale.click();assert.equal(packets.length,0);
+  e.paint('10074');await e.ask();choice('算了').click();assert.equal(packets.length,0);
+  await e.ask();const send=choice('发出邀请');send.click();send.click();
+  assert.deepEqual(packets,[{op:'dragon',target:'1002'}]);
+});
 test('足球小将 · 只有两人都戴足球帽才多出合练，单人学球仍在，临时换帽撤回旧邀请',async()=>{
   const e=await visitHat(),{context:c}=e,packets=[];
   c.BoxAPI={getProfile:()=>c.BoxGame.profile};

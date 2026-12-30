@@ -2345,3 +2345,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/kunta` 在本人已登记且本机钱包可用时返回 `bandShop`。`POST /api/kunta/action` 的 `buyBands` 提交角色、场景、站号、当前配方、装备实例、库存和报价。校验隐卫进度与钱包版本后同步扣款入库，返回 `bandPurchase`。
 - `checkBands` 以本人和原请求号只读核对，找不到时 `bandPurchase` 为 `null`。跨站及再次登录可核单，不能补扣或借此推进合成。
+
+### 幼龙帽双人猜拳（第 716 批）
+
+- 沿用同场 `gift-pair`，以 `op: 'dragon'` 邀请，受邀者手动接受或谢绝。`dragonPick` 仅提交局号与本人手势。房间、站台、帽子和双方状态由服务端核验。
+- 首位提交者收到自己的 `locked`，改手势无效。双手齐备才各自收到 `done`。平局重邀另开局号。退出只通知结束，不留下战果或扣款。
