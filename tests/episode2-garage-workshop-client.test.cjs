@@ -452,3 +452,56 @@ test('新车 · 不采纳错配的收车结果，读档恢复上次真实车型'
  assert.equal(e.button('放入车位').disabled,false);
  assert.equal(store.getGarage(a).garage.cars.length,2);assert.equal(f.writes().length,2);
 });
+async function sixAtHome(t,count=6){
+ const f=await fixture(t),{a,b,store,room,own,opponent,e}=f;
+ room(a,b);
+ const ids=[];
+ for(let i=0;i<count;i++){
+  const res=store.garageWorkshopAction(a,{action:'startPair',owner:b,server:1,recipeId:'garage-pair-v1',
+   requestId:'six-client-'+i,expectedVersion:i,...(i&&{expectedActive:i}),instanceId:own,
+   hostCarId:opponent},{sessionId:'client'});
+  ids.push(res.pairResearch.activeResearch.jobId);f.advance(1000);
+ }
+ room(a);e.adopt(store.getProfile(a));
+ const slots=()=>e.context.document.body.querySelectorAll('.garage-queue-job');
+ return {...f,ids,slots};
+}
+
+test('六车面板 · 同时计时，选择第四辆，逐辆收取，旧按钮和图鉴不触发额外领取',async t=>{
+ const f=await sixAtHome(t),{e,ids,slots}=f;
+ await f.researchEntry();
+ assert.equal(slots().length,6);assert.equal(slots()[0].getAttribute('aria-pressed'),'true');
+ const detached=slots()[0];slots()[3].click();detached.click();
+ assert.equal(slots()[3].getAttribute('aria-pressed'),'true');assert.equal(f.writes().length,0);
+ e.advance(1200000-6000);
+ assert.match(slots()[0].textContent,/可收/);assert.match(slots()[3].textContent,/0:03/);
+ assert.equal(e.button('收取赛车').disabled,true);
+ e.advance(3000);const collect=e.button('收取赛车');
+ collect.click();collect.click();await settle();
+ assert.equal(f.writes().length,1);assert.equal(f.writes()[0].options.body.jobId,ids[3]);
+ assert.equal(slots().length,5);assert.ok(e.get('.garage-workshop-pair-prize'));
+ assert.ok(e.button('查看新车'));assert.equal(e.button('开始研发'),undefined);
+ e.button('下一辆').click();await settle();
+ assert.equal(e.button('收取赛车').disabled,false);assert.equal(f.writes().length,1);
+ e.button('收取赛车').click();await settle();
+ assert.equal(f.writes()[1].options.body.jobId,ids[0]);
+ assert.equal(slots().length,4);assert.equal(f.store.getGarage(f.a).garage.cars.length,3);
+});
+
+test('六车面板 · 重复单号和旧单矛盾须重读，错车回执不能换掉正在看的进度',async t=>{
+ const f=await sixAtHome(t,2),{e,slots,ids}=f;
+ f.transform(r=>{r.workshop.researchQueue[1].jobId=r.workshop.researchQueue[0].jobId;return r;});
+ await e.api.openResearch();
+ assert.equal(slots().length,0);assert.match(e.get('.garage-workshop-status').textContent,/重新读取/);
+ f.transform(null);await e.api.refresh();assert.equal(slots().length,2);
+ slots()[0].click();e.advance(1200000);
+ f.transform(r=>{if(r.researchCompletion)r.researchCompletion.jobId=ids[1];return r;});
+ e.button('收取赛车').click();await settle();
+ assert.equal(slots().length,2);assert.equal(f.writes().length,1);
+ assert.equal(e.get('.garage-workshop-pair-prize'),null);
+ f.transform(null);await e.api.refresh();assert.equal(e.api.state.researchQueue.length,1);
+ assert.ok(e.get('.garage-workshop-pair-prize'));assert.ok(e.button('下一辆'));
+ assert.equal(f.store.getGarage(f.a).garage.cars.length,2);
+ e.button('下一辆').click();await settle();
+ assert.equal(slots().length,0);assert.equal(e.api.state.activeResearch.jobId,ids[1]);
+});

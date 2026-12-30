@@ -24,34 +24,52 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  if(!garage||typeof missionHooks?.carBuild!=='function'||typeof missionHooks?.carMarket!=='function')throw new TypeError('Garage workshop requires trusted garage and dedicated mission hooks');
  db.exec(`CREATE TABLE IF NOT EXISTS garage_workshop_versions(account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,version INTEGER NOT NULL CHECK(version>=0),updated_at INTEGER NOT NULL) STRICT;
  CREATE TABLE IF NOT EXISTS garage_workshop_jobs(job_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,recipe_id TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('active','completed')),started_at INTEGER NOT NULL,ready_at INTEGER NOT NULL CHECK(ready_at>started_at),completed_at INTEGER,detail TEXT NOT NULL CHECK(json_valid(detail)),CHECK((status='active' AND completed_at IS NULL) OR (status='completed' AND completed_at>=ready_at))) STRICT;
- CREATE UNIQUE INDEX IF NOT EXISTS garage_workshop_active ON garage_workshop_jobs(account) WHERE status='active';
+ -- Existing single-job saves keep their rows and their original start receipts.
+ CREATE INDEX IF NOT EXISTS garage_workshop_queue ON garage_workshop_jobs(account,ready_at) WHERE status='active';
+ CREATE TRIGGER IF NOT EXISTS garage_workshop_queue_limit BEFORE INSERT ON garage_workshop_jobs
+ WHEN NEW.status='active' AND (SELECT count(*) FROM garage_workshop_jobs WHERE account=NEW.account AND status='active')>=6
+ BEGIN SELECT RAISE(ABORT,'garage workshop full'); END;
+ DROP INDEX IF EXISTS garage_workshop_active;
  CREATE TABLE IF NOT EXISTS garage_workshop_completions(receipt_id TEXT PRIMARY KEY,job_id TEXT NOT NULL UNIQUE REFERENCES garage_workshop_jobs(job_id),account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,output_instance_id TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS garage_market_opens(receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,version INTEGER NOT NULL CHECK(version>0),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS garage_market_purchases(receipt_id TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,open_receipt_id TEXT NOT NULL REFERENCES garage_market_opens(receipt_id),offer_id TEXT NOT NULL,quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 100),total_price INTEGER NOT NULL CHECK(total_price>0),resource TEXT NOT NULL,amount INTEGER NOT NULL CHECK(amount>0),created_at INTEGER NOT NULL,detail TEXT NOT NULL CHECK(json_valid(detail))) STRICT;
  CREATE TABLE IF NOT EXISTS garage_workshop_actions(account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,fingerprint TEXT NOT NULL,result TEXT NOT NULL CHECK(json_valid(result)),created_at INTEGER NOT NULL,PRIMARY KEY(account,request_id)) STRICT;`);
  const partner=createPartnerEnergy({db,uuid});
  const version=account=>one('SELECT version FROM garage_workshop_versions WHERE account=?',account)?.version??0;
- const active=account=>one("SELECT * FROM garage_workshop_jobs WHERE account=? AND status='active'",account);
+ // 7k7k 178950 describes six friend jobs. The local single-player recipe
+ // stays exclusive. Each paid start may reuse an owned template.
+ const pending=db.prepare("SELECT * FROM garage_workshop_jobs WHERE account=? AND status='active' ORDER BY rowid DESC");
+ const isShared=job=>!!(job.pair||job.friend);
+ const queueLimit=6;
+ function queue(account){
+  const researchQueue=pending.all(account).map(jobView);
+  // The original field is evidence for the job that a start receipt created.
+  return {activeResearch:researchQueue[0]??null,researchQueue,researchLimit:queueLimit};
+ }
+ function capacity(account,data){
+  const state=queue(account);
+  return {...state,full:data.cars.length+state.researchQueue.length>=R.maxCars};
+ }
  const latestOpen=account=>one('SELECT receipt_id FROM garage_market_opens WHERE account=? ORDER BY version DESC LIMIT 1',account)?.receipt_id??null;
  function requireContext(profile){if(profile.scene!=='garage')fail(409,'GARAGE_WORKSHOP_SCENE','请先回到自己的车库');if(profile.visitOwner&&profile.visitOwner!==profile.account)fail(403,'GARAGE_WORKSHOP_READ_ONLY','参观车库时不能使用研发和市场');}
  function friendResearch(profile,owner,hostCars){
   const time=now(),account=profile.account,week=happy?.slot(account,'research',time);
   if(week==null||owner===account||!hostCars.some(apple))return null;
-  const data=garage.read(account),job=active(account);
+  const data=garage.read(account);
   const cars=data.cars.filter(car=>car.id===RECIPE.output.id).map(({instanceId,name,xp})=>({instanceId,name,xp}));
   return {account,owner,server:profile.server,week,closes:week+SPORTS_WEEK,version:version(account),
    recipeId:RECIPE.id,cost:RECIPE.cost,durationMs:RECIPE.durationMs,points:applePoints,
    cars,selectedCarId:data.selectedCarId,energy:data.energy,wrenches:data.wrenches,
-   starter:garage.claimed(account),full:data.cars.length>=R.maxCars,activeResearch:job?jobView(job):null};
+   starter:garage.claimed(account),...capacity(account,data)};
  }
  function pairResearch(profile,owner,hostCars){
   const account=profile.account;
   if(owner===account||!hostCars.some(c=>pairModel(c.id)))return null;
-  const data=garage.read(account),job=active(account);
+  const data=garage.read(account);
   return {account,owner,server:profile.server,week:happy?.slot(account,'research',now())??null,
    version:version(account),recipeId:PAIR.id,cost:PAIR.cost,durationMs:PAIR.durationMs,
    cars:pairOptions(data.cars),selectedCarId:data.selectedCarId,energy:data.energy,
-   starter:garage.claimed(account),full:data.cars.length>=R.maxCars,activeResearch:job?jobView(job):null};
+   starter:garage.claimed(account),...capacity(account,data)};
  }
  function requireRoom(profile,owner,context){
   const {account,server}=profile,actor=context?.sessionId&&getLiveActor?.(account,{sessionId:context.sessionId});
@@ -83,8 +101,8 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  const history=db.prepare("SELECT j.*, r.detail AS retired_detail FROM garage_workshop_jobs j "+
   "LEFT JOIN garage_workshop_completions c ON c.account=j.account AND c.job_id=j.job_id "+
   "LEFT JOIN garage_retirements r ON r.account=j.account AND r.instance_id=c.output_instance_id "+
-  "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,j.rowid DESC");
- function view(account){const share=partner.view(account);return {account,...(share&&{partnerEnergy:share}),version:version(account),activeResearch:active(account)?jobView(active(account)):null,researchHistory:history.all(account).map(jobView),marketOpenReceiptId:latestOpen(account),marketPurchases:db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(row=>JSON.parse(row.detail)),rulesVersion:VERSION};}
+  "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,c.rowid DESC");
+ function view(account){const share=partner.view(account);return {account,...(share&&{partnerEnergy:share}),version:version(account),...queue(account),researchHistory:history.all(account).map(jobView),marketOpenReceiptId:latestOpen(account),marketPurchases:db.prepare('SELECT detail FROM garage_market_purchases WHERE account=? ORDER BY created_at DESC,rowid DESC LIMIT 100').all(account).map(row=>JSON.parse(row.detail)),rulesVersion:VERSION};}
  const catalogAt=time=>expoCatalog(garageWorkshopCatalog(),time);
  const response=(profile,data,extra={},time=now())=>({profile,garage:garage.view(profile,data),workshop:view(profile.account),catalog:catalogAt(time),...(readWallet&&{boxCrystals:readWallet(profile.account)}),serverTime:time,...extra});
  function getGarageWorkshop(account){return transaction(()=>{const profile=requireProfile(account);requireContext(profile);return response(profile,garage.read(account));});}
@@ -93,6 +111,11 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
    buyParkingCard:['offerId','marketReceiptId','price','currency','confirmed','parkingVersion','expectedEnergy','server'],rushPair:['jobId','currency','price','walletRevision','server'],startPair:['recipeId','owner','server','hostCarId','instanceId'],claimPartnerEnergy:['shareId','server'],openMarket:[],buyMachine:['offerId','marketReceiptId','previousId','server','expectedEnergy'],collectMachine:['deviceId','readyAt','server'],buyShowcase:['offerId','marketReceiptId','currency','price','walletRevision','server'],buyMarket:['offerId','quantity','marketReceiptId'],startResearch:['recipeId'],startFriendResearch:['recipeId','owner','server','week','hostCarId','instanceId'],finishResearch:['jobId']};
   if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string'||!Object.hasOwn(extras,body.action))fail(400,'GARAGE_WORKSHOP_ACTION','请选择有效的研发或市场操作');
   const allowed=['action','requestId','expectedVersion',...extras[body.action]];
+  if(['startPair','startFriendResearch'].includes(body.action)&&Object.hasOwn(body,'expectedActive')){
+   if(!Number.isSafeInteger(body.expectedActive)||body.expectedActive<1||body.expectedActive>queueLimit)
+    fail(400,'GARAGE_QUEUE_FIELDS','请重新核对在研数量');
+   allowed.push('expectedActive');
+  }
   if(body.action==='buyMarket'&&Object.hasOwn(body,'expoYear')){
    if(!Number.isSafeInteger(body.expoYear)||!Number.isSafeInteger(body.totalPrice)||body.totalPrice<1||
       body.confirmed!==true||!Number.isSafeInteger(body.server))fail(400,'GARAGE_EXPO_FIELDS','请确认车展数量、站台和价格。');
@@ -190,13 +213,18 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
   }else if(body.action==='startResearch'||visit){
    const recipe=dual?PAIR:RECIPE;
    const friend=visit&&!dual?researchSource(account,body,time):null;
-   garage.requireIdle(data,account);if(active(account))fail(409,'GARAGE_WORKSHOP_BUSY','请先收取当前研发车辆');
+   const jobs=pending.all(account),adding=visit&&body.expectedActive!==undefined;
+   if(adding&&jobs.length!==body.expectedActive)fail(409,'GARAGE_QUEUE_CHANGED','在研数量有变，请重新确认');
+   if(jobs.length&&(!adding||!jobs.every(row=>isShared(JSON.parse(row.detail)))))
+    fail(409,'GARAGE_WORKSHOP_BUSY','请先收取当前研发车辆');
+   if(jobs.length>=queueLimit)fail(409,'GARAGE_QUEUE_FULL','已有六辆新车在研发，请先收车');
+   garage.requireIdle(data,account,undefined,adding);
    if(!garage.claimed(account))fail(409,'GARAGE_WORKSHOP_STARTER_REQUIRED','请先领取车库装备');
    const inputCar=data.cars.find(car=>(dual?pairModel(car.id):car.id===RECIPE.output.id)&&(!visit||car.instanceId===body.instanceId));
    if(!inputCar)fail(409,'GARAGE_WORKSHOP_CAR_REQUIRED',dual?'请重新选择自己的赛车':'研发需要一辆实际拥有的苹果车');
    const host=dual&&garage.read(body.owner).cars.find(c=>c.instanceId===body.hostCarId&&pairModel(c.id));
    if(dual&&!host)fail(409,'GARAGE_FRIEND_CAR','请重新选择好友的赛车');
-   if(data.cars.length>=R.maxCars)fail(409,'GARAGE_WORKSHOP_CAPACITY','车库车辆已达到本地研发上限');
+   if(data.cars.length+jobs.length>=R.maxCars)fail(409,'GARAGE_WORKSHOP_CAPACITY','请为在研新车留出车库容量');
    if(data.wrenches<recipe.cost.wrenches)fail(409,'GARAGE_WRENCHES_REQUIRED','研发需要30把扳手');
    if(data.energy<recipe.cost.energy)fail(409,'GARAGE_ENERGY_REQUIRED','研发需要500能量');
    const jobId=uuid(),inputSnapshot={car:structuredClone(inputCar),carCount:data.cars.length,wrenches:data.wrenches,energy:data.energy,coins:profile.coins,materials:[],starterClaimed:true,garageXp:data.xp,workshopVersion:before};
@@ -251,8 +279,8 @@ export function createGarageWorkshopStore({isDeploymentDraining,db,one,run,trans
  // Only the two times are needed by the owner's floor. Opening a car or
  // starting a job still requires the complete, authenticated workshop view.
  function newCarClock(account){
-  const row=active(account);
+  const row=one("SELECT started_at,ready_at FROM garage_workshop_jobs WHERE account=? AND status='active' ORDER BY ready_at,rowid LIMIT 1",account);
   return row?{startedAt:row.started_at,readyAt:row.ready_at}:null;
  }
- return {newCarClock,friendResearch,pairResearch,garageWorkshopCatalog:()=>catalogAt(now()),getGarageWorkshop,garageWorkshopAction,isGarageWorkshopBusy:account=>!!active(account)};
+ return {newCarClock,friendResearch,pairResearch,garageWorkshopCatalog:()=>catalogAt(now()),getGarageWorkshop,garageWorkshopAction,isGarageWorkshopBusy:(account,allowShared=false)=>pending.all(account).some(row=>!allowShared||!isShared(JSON.parse(row.detail)))};
 }

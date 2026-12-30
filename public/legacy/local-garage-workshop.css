@@ -217,3 +217,18 @@
 #garageWorkshopLayer .garage-workshop-market:has(.garage-expo-expired) .garage-workshop-status{padding:4px 10px}
 #garageWorkshopLayer .garage-expo-price{color:#ffe666}
 #garageWorkshopLayer .garage-expo-price s{margin-right:9px;color:#d8efff;font-size:14px}
+#garageWorkshopLayer .garage-queue {
+ position:absolute;top:-50px;left:0;right:0;height:53px;padding:5px 10px;
+ display:flex;gap:5px;align-items:center;justify-content:center;box-sizing:border-box;
+ background:linear-gradient(#146fa2,#10375b);border:2px solid #83dfee;border-radius:21px;
+ box-shadow:0 3px 0 #092f50, inset 0 1px #ddffff;color:#f8feff;font-size:15px
+}
+#garageWorkshopLayer .garage-queue b{padding:0 5px;white-space:nowrap}
+#garageWorkshopLayer .garage-queue-job{
+ min-width:0;flex:1;max-width:115px;height:39px;padding:0 3px;
+ border:2px solid #4eade0;border-radius:14px;background:#0a3756;color:white;
+ font:bold 15px 'Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+#garageWorkshopLayer .garage-queue-job[data-ready="true"]{background:#176549;border-color:#a4f488}
+#garageWorkshopLayer .garage-queue-job[aria-pressed="true"]{background:linear-gradient(#fff59b,#ffb139);color:#59310a;border-color:#fffcdd}
+#garageWorkshopLayer .garage-queue-job:is(:hover,:focus-visible):enabled{outline:2px solid #fff4ab}

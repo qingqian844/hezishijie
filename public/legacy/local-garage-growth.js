@@ -220,8 +220,9 @@
   }
   finally{if(token===writeVersion){busy=false;render();if(!layer)syncLot();if(queuedRead){queuedRead=false;if(layer)reload();}}}
  }
- function close(){sprayDesk=null;snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
+ function close(){addingQuote=null;sprayDesk=null;snowOrder=null;retirement=null;bayOrder=null;bayNotice='';trainingQuote=null;rankBook=null;askingRanks=false;flowerTab=false;meetBook=null;confirmMeet=false;meetTotal=false;coachState=null;heroBook=null;counter=null;revision++;readVersion++;clearInterval(timer);timer=0;raceDemo=null;lesson=null;lessonAward=null;quickPrompt=false;levelUp=null;taskReceipt=null;carsPage=0;detailCarId='';detailReturn='garage';layer?.remove();layer=null;panel=null;mode='';if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;production=null;syncLot();}
  function mount(next,title){
+  addingQuote=null;
   clearLot();production=null;
   if(next!=='spray')sprayDesk=null;
   if(next!=='tasks'){starConfirm=false;taskReceipt=null;}
@@ -382,7 +383,7 @@
    // Never turn a request to use a free space into a swap.
    if(!space?.open||space.instanceId||p.version!==proposal.version||!atBay(id)||
       proposal.jobId!==atBay(id).researchJobId||
-      p.spaces.some(s=>s.instanceId===id)||state.training||state.newCar||state.race?.status==='active'){
+      p.spaces.some(s=>s.instanceId===id)||state.training||state.newCar&&state.incomingPark!==id||state.race?.status==='active'){
     bayNotice='车位或车辆状态已变，请重新选择。';render();return;
    }
    bayPage=Math.floor(ownedCars().filter(c=>c.instanceId!==p.spaces[0].instanceId).findIndex(c=>c.instanceId===id)/3);
@@ -430,6 +431,7 @@
   if(!p||!parallelRoom())return;
   const board=make('div','garage-bays-board'),rack=make('section','garage-bay-spaces'),card=make('section','garage-bay-cars');
   const slot=p.spaces[bayNumber-1],occupied=!!state.training||!!state.newCar||state.race?.status==='active';
+  const incoming=state.newCar&&!state.training&&state.race?.status!=='active'&&state.incomingPark;
   for(const s of p.spaces){
    const row=atBay(s.instanceId),locked=!s.open;
    const tile=button('garage-bay-slot','',()=>{
@@ -465,7 +467,7 @@
   const cars=make('div','garage-bay-choices');
   for(const row of choices.slice(bayPage*3,bayPage*3+3)){
    const id=row.instanceId,where=p.spaces.find(s=>s.instanceId===id);
-   const entry=button('garage-bay-pick','',()=>changeBay(id),occupied||id===slot.instanceId);
+   const entry=button('garage-bay-pick','',()=>changeBay(id),occupied&&incoming!==id||id===slot.instanceId);
    entry.append(carImage(row,'garage-bay-choice'),make('b','',bayName(id)),
     make('small','',row.level+' 级 · '+(where?where.id+' 号位':'在库')));
    cars.append(entry);
@@ -477,7 +479,7 @@
    make('span','',(bayPage+1)+'/'+pages),
    button('','下一页',()=>{bayPage++;render();},bayPage+1===pages),
    button('garage-bay-take','收回',()=>changeBay(''),occupied||!slot.instanceId));
-  const tip=make('p','garage-bay-notice',bayNotice||(state.newCar?'请先在右下角「新车」收车。':occupied?'训练或比赛结束后可调整。':'收回车库会保留经验和装饰。'));
+  const tip=make('p','garage-bay-notice',bayNotice||(incoming?'还有车在研发，可先安放刚收取的新车。':state.newCar?'请先在右下角「新车」收车。':occupied?'训练或比赛结束后可调整。':'收回车库会保留经验和装饰。'));
   tip.setAttribute('role','status');card.append(tools,tip);
  }
  let production=null,lot=null,lotTimer=0;
@@ -1047,6 +1049,25 @@
  }
  // A visit never enables the owner's workshop. The quote below is personal,
  // and only the dedicated action can submit a pair of cars from this room.
+ // An additional research job always starts with a new choice of cars.
+ // Reopening the view, or receiving a different quote, clears that choice.
+ let addingQuote=null;
+ function canAppend(q){
+  const rows=q?.researchQueue;
+  return q?.researchLimit===6&&Array.isArray(rows)&&rows.length>0&&rows.length<6&&
+   JSON.stringify(rows[0])===JSON.stringify(q.activeResearch)&&!q.full&&
+   rows.every(j=>j?.jobId&&(j.pair||j.friend))&&new Set(rows.map(j=>j.jobId)).size===rows.length;
+ }
+ function appendJobButton(feet,q){
+  if(!canAppend(q))return;
+  feet.append(button('garage-joint-more','再研一辆',()=>{
+   if(!canAppend(q)||busy)return;
+   addingQuote=q;pairSelection=q.selectedCarId;showModels=false;render();
+  }));
+ }
+ const orderLabel=q=>q.researchQueue?.length?'第 '+(q.researchQueue.length+1)+' 辆 · 核对材料':'';
+ const progressLabel=q=>q.researchQueue?.length===6?'六辆已满 · 回车库收车':
+  q.researchQueue?.length?q.researchQueue.length+'/6 辆在研':'';
  function validQuote(quote=state?.friendResearch){
   return readOnly()&&root.BoxScenes?.current==='garage'&&quote?.owner===targetOwner()&&quote.owner!==profile.account&&
    quote.account===profile.account&&quote.server===profile.server&&quote.recipeId==='local-apple-car'&&
@@ -1095,7 +1116,7 @@
   header('双车研发');
   const row=detailCar(),q=state?.pairResearch;
   const card=make('div','garage-joint-card garage-pair-card'),feet=make('div','garage-joint-actions');
-  const valid=!!row&&validPair(q),job=valid&&q.activeResearch;
+  const valid=!!row&&validPair(q),adding=valid&&addingQuote===q&&canAppend(q),job=valid&&!adding&&q.activeResearch;
   const book=valid&&showModels&&catalog?.classicCars?.length===13&&catalog?.starter?.car;
   if(book)modelShelf(card,feet);
   else if(!valid){
@@ -1106,7 +1127,7 @@
    const mine=q.cars[index],friend=job?.pair?ownedCars().find(c=>c.instanceId===job.pair.hostCarId):row;
    const move=step=>{pairSelection=q.cars[(index+step+q.cars.length)%q.cars.length].instanceId;render();};
    const reason=!q.starter||!mine?'请先回车库领取赛车':q.full?'自己的车库已满':q.energy<q.cost.energy?'能量不足，请先回车库补给':'';
-   card.append(make('h3','',job?job.pair?'双车研发已开工':'已有其他研发进行中':'挑选我的赛车 · 双方原车保留'));
+   card.append(make('h3','',adding?orderLabel(q):job?(job.pair?'双车研发已开工':'其他研发进行中')+'　'+progressLabel(q):'挑选我的赛车 · 双方原车保留'));
    const stand=make('div','garage-pair-stand');
    function place(car,side,which){
     const cell=make('div','garage-pair-seat '+which);
@@ -1121,7 +1142,11 @@
     step.setAttribute('aria-label',label);left.append(step);
    }
    stand.append(make('b','garage-pair-plus','＋'));place(friend,'好友的赛车','garage-pair-host');
-   if(job&&!job.pair)stand.replaceChildren(make('strong','',job.output.name+' · 请先回车库收车'));
+   if(job)appendJobButton(feet,q);
+   if(job&&(!job.pair||!friend)){
+    const label=job.pair?'已有双车研发':job.output.name+'研发中';
+    stand.replaceChildren(make('strong','',label+(canAppend(q)?' · 可再选一辆':' · 请先回车库收车')));
+   }
    card.append(stand);
    const same=mine&&friend&&mine.id===(friend.id==='41000001'?'appleCar':friend.id);
    const fee=q.cost.energy+' 能量 · 现有 '+q.energy;
@@ -1139,7 +1164,7 @@
  }
  async function submitFriend(quote,instanceId,dual=false){
   const check=dual?validPair:validQuote,key=dual?'pairResearch':'friendResearch';
-  if(busy||!check(quote)||quote!==state[key]||quote.activeResearch||!quote.cars.some(c=>c.instanceId===instanceId))return;
+  if(busy||!check(quote)||quote!==state[key]||quote.activeResearch&&!(addingQuote===quote&&canAppend(quote))||!quote.cars.some(c=>c.instanceId===instanceId))return;
   const {account,owner,server,week,recipeId,version:expectedVersion}=quote,hostCarId=detailCarId;
   const token=++writeVersion,view=revision,hostToken=ownerVersion;
   const current=()=>token===writeVersion&&view===revision&&hostToken===ownerVersion&&mode===(dual?'pair':'joint')&&
@@ -1149,15 +1174,22 @@
    await root.BoxOnline?.ensureSceneProfile?.({isCurrent:current});
    if(!current())return;
    const requestId=root.crypto?.randomUUID?.()||('joint-'+Date.now()+'-'+Math.random().toString(36).slice(2));
-   const body={action:dual?'startPair':'startFriendResearch',requestId,expectedVersion,recipeId,...(!dual&&{week}),owner,server,instanceId,hostCarId};
+   const count=quote.researchQueue?.length||0;
+   const body={action:dual?'startPair':'startFriendResearch',requestId,expectedVersion,recipeId,
+    ...(!dual&&{week}),owner,server,instanceId,hostCarId,...(count&&{expectedActive:count})};
    const result=await root.BoxAPI.request('/api/garage/workshop/action',{method:'POST',body,adoptProfile:false});
    if(!current())return;
    const next=result[key],source=next?.activeResearch?.[dual?'pair':'friend'];
    if(!check(next)||next.version!==expectedVersion+1||source?.owner!==owner||!dual&&source.week!==week||
+      next.energy!==quote.energy-quote.cost.energy||
+      (count||next.researchQueue!==undefined)&&(!Array.isArray(next.researchQueue)||
+       next.researchQueue.length!==count+1||next.researchQueue[0]?.jobId!==next.activeResearch?.jobId||
+       next.researchQueue.slice(1).some((j,i)=>j?.jobId!==quote.researchQueue[i].jobId))||
       source.hostCarId!==hostCarId||source.instanceId!==instanceId||!adoptProfile(result))throw Error('请重新读取研发记录');
-   state[key]=next;
+   addingQuote=null;state[key]=next;
    const alternate=dual?'friendResearch':'pairResearch';
-   if(state[alternate])state[alternate]={...state[alternate],energy:next.energy,version:next.version,activeResearch:next.activeResearch};
+   if(state[alternate])state[alternate]={...state[alternate],energy:next.energy,version:next.version,
+    full:next.full,activeResearch:next.activeResearch,researchQueue:next.researchQueue,researchLimit:next.researchLimit};
    clockOffset=result.serverTime-Date.now();
   }catch(err){
    if(current()){errorText=err.message||'未收到开工回执';state[key]=null;}
@@ -1170,9 +1202,11 @@
   const row=detailCar(),quote=state?.friendResearch;
   const card=make('div','garage-joint-card'),feet=make('div','garage-joint-actions');
   const ready=row&&validQuote(quote);
-  card.append(make('h3','',ready&&quote.activeResearch?'我的研发进度':'选择我的参赛车辆'));
+  const adding=ready&&addingQuote===quote&&canAppend(quote);
+  card.append(make('h3','',adding?orderLabel(quote):ready&&quote.activeResearch?progressLabel(quote)||'我的研发进度':'选择我的参赛车辆'));
   if(ready){
-   const job=quote.activeResearch;
+   const job=adding?null:quote.activeResearch;
+   if(job)appendJobButton(feet,quote);
    card.append(carImage(row,'garage-joint-car',row.name));
    const terms=make('div','garage-joint-terms');
    if(job){
@@ -1198,7 +1232,7 @@
    }
    card.append(terms,make('p','garage-joint-help',job?job.friend?'回库收车时仍是好友，对方可领研发能量的 1/3。':'回自己车库收车，好友的车辆与材料保持不变。':
     '只扣自己的材料，'+quote.durationMs/1000+' 秒后回自己车库收车。双方原车保留。'),
-    make('p','garage-joint-rule',job&&!job.friend?'自家研发不计分，请先回车库收车。':'本地规则 · 周四零点前收车且仍为好友，快乐之心 +'+quote.points));
+    make('p','garage-joint-rule',job?.pair?'双车研发请回车库收车。':job&&!job.friend?'自家研发不计分，请先回车库收车。':'本地规则 · 周四零点前收车且仍为好友，快乐之心 +'+quote.points));
   }else{
    card.append(make('p','garage-joint-help','请重新核对好友、赛期与研发进度。'));
    feet.append(button('garage-joint-refresh','重新读取',()=>{errorText='';reload();}));

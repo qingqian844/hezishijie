@@ -2460,3 +2460,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 到访时 `viewerResources.visitSun` 带 `owner`、`server` 和专属 `drops`。自家原有掉落保留，额外的 `farm_visit_sunlight` 表关联本次访问。
 - `POST /api/farm/action` 自家沿用 `collectSun`，到好友家用 `collectVisitSun` 携带 `owner`、`server` 和 `dropId`。核对本人的位置、访问关系、有效期和容量，重查原球不重复发放。
+
+### 好友车库同时研发六辆（第 739 批）
+
+- `GET /api/garage/workshop` 返回 `workshop.researchQueue`、`researchLimit`，旧字段 `activeResearch` 保留。未收的订单预留车库容量。
+- `POST /api/garage/workshop/action` 的 `startPair` 和 `startFriendResearch` 追加时校验 `expectedActive`。`finishResearch` 指定 `jobId`。在研数变化、装满六辆或提前领取时不扣新料，不重复入库。

@@ -37,7 +37,7 @@ export function createRetirements(db){
   // The workshop schema is installed after the garage store.
   newest??=db.prepare("SELECT j.job_id,c.output_instance_id,c.detail FROM garage_workshop_jobs j "+
    "LEFT JOIN garage_workshop_completions c ON c.account=j.account AND c.job_id=j.job_id "+
-   "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,j.rowid DESC LIMIT 1");
+   "WHERE j.account=? AND j.status='completed' ORDER BY j.completed_at DESC,c.rowid DESC LIMIT 1");
   const job=newest.get(account);
   if(job?.output_instance_id!==id)return;
   const receipt=JSON.parse(job.detail),car=data.cars.find(c=>c.instanceId===id);

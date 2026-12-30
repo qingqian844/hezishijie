@@ -591,3 +591,25 @@ test('雪小鸭 · 任务 1010 核实购车入库和能量变化，重传不再�
  assert.equal(x.rows('garage_market_purchases').length,1);
  assert.equal(x.rows('mission_receipts').filter(row=>row.kind==='carMarket').length,1);
 });
+test('六车研发 · 加速只收所选订单，保留另一辆的时钟、任务和合作份额',t=>{
+ const x=fixture(t),first=startDuo(x);
+ x.advance(1000);
+ const more=x.body({action:'startPair',recipeId:'garage-pair-v1',server:1,owner:x.b,
+  hostCarId:first.pair.hostCarId,instanceId:first.pair.instanceId,expectedActive:1});
+ x.room(x.a,x.b);
+ const second=payWings(x,more).pairResearch.activeResearch;
+ x.room();x.advance(18*60000);crystals(x,3);
+ const order=rushOrder(x,first),result=payWings(x,order);
+ assert.equal(result.researchCompletion.jobId,first.jobId);
+ assert.equal(result.researchCompletion.rush.price,2);
+ assert.equal(result.boxCrystals.balance,1);assert.equal(payWings(x,order).replayed,true);
+ assert.equal(result.workshop.activeResearch.jobId,second.jobId);
+ assert.equal(result.garage.newCar.readyAt,second.readyAt);
+ assert.equal(result.workshop.researchQueue.length,1);
+ assert.equal(x.store.getMissions(x.a).missions.active.step,4);
+ x.advance(120000);
+ const next=payWings(x,x.body({action:'finishResearch',jobId:second.jobId}));
+ assert.equal(next.researchCompletion.jobId,second.jobId);assert.equal(next.boxCrystals.balance,1);
+ assert.equal(next.workshop.researchQueue.length,0);assert.equal(next.workshop.researchHistory.length,2);
+ assert.equal(x.current(x.b).workshop.partnerEnergy.pending,2);
+});

@@ -6,6 +6,67 @@
  let config={},initialized=false,actorProfile={},bound=null,ownerOverride='',leaving=false,opened=false,mode='',layer=null,panel=null,focusBefore=null;
  let scopeGeneration=0,viewGeneration=0,renderGeneration=0,readSerial=0,acceptedSerial=0,versionFloor=-1,floorActor='',acceptedTime=-1;
  let readController=null,writeController=null,readTask=null,writeBusy=false,frameTimer=0,data=null,garage=null,catalog=null,clockAt=0,clockTick=0;
+ // Newest first for saved starts. The owner sees numbered buttons in start
+ // order. Opening the panel defaults to the next car that can be collected.
+ let selectedJob='',showArrival=false;
+ const queueOf=state=>state?.researchQueue??(state?.activeResearch?[state.activeResearch]:[]);
+ function currentJob(){
+  if(showArrival)return null;
+  const rows=queueOf(data);
+  return rows.find(job=>job.jobId===selectedJob)||rows.reduceRight(
+   (next,j)=>!next||j.readyAt<next.readyAt?j:next,null);
+ }
+ function checkQueue(state,cat){
+  const rows=queueOf(state);
+  if(!Array.isArray(rows)||rows.length>6||state.researchQueue!==undefined&&state.researchLimit!==6||
+     JSON.stringify(rows[0]??null)!==JSON.stringify(state.activeResearch??null)||
+     new Set(rows.map(j=>j?.jobId)).size!==rows.length||
+     rows.some(job=>!job||typeof job.jobId!=='string'||!job.jobId||!['active','ready'].includes(job.status)||
+      !knownRecipe(job,cat)||!Number.isFinite(job.readyAt)||!Number.isFinite(job.startedAt)||
+      job.readyAt<=job.startedAt||job.rulesVersion!==RULES||rows.length>1&&!job.pair&&!job.friend||
+      state.researchHistory.some(row=>row.jobId===job.jobId)))
+   throw Error('研发记录无效，请重新读取');
+  return rows;
+ }
+ function checkCollected(body,result){
+  const rows=queueOf(data),rest=queueOf(result?.workshop);
+  const ids=rows.map(row=>row.jobId).filter(id=>id!==body.jobId);
+  if(result?.researchCompletion?.jobId!==body.jobId||result.workshop?.version!==body.expectedVersion+1||
+     ids.length+1!==rows.length||!Array.isArray(rest)||rest.length!==ids.length||
+     rest.some((row,i)=>row?.jobId!==ids[i]))throw Error('请重新读取新车和剩余研发记录');
+ }
+ function selectJob(job){
+  if(writeBusy||confirmation||exchanging)return;
+  selectedJob=job.jobId;showArrival=false;render();
+ }
+ function slotText(job,i){
+  const left=Math.max(0,Math.ceil((job.readyAt-serverTime())/1000));
+  return (i+1)+' · '+(left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'可收');
+ }
+ function showQueue(current){
+  const rows=queueOf(data).slice().reverse();
+  if(!rows.length||rows.length===1&&!showArrival)return;
+  const bar=node('div','garage-queue');
+  bar.setAttribute('role','group');bar.setAttribute('aria-label','选择一辆在研新车');
+  bar.append(node('b','','新车 '+rows.length+'/6'));
+  rows.forEach((row,i)=>{
+   const sel=button('garage-queue-job',slotText(row,i),()=>selectJob(row),!!confirmation||exchanging);
+   sel.setAttribute('aria-pressed',String(row.jobId===current?.jobId));
+   sel.dataset.ready=String(row.readyAt<=serverTime());
+   sel.title='第 '+(i+1)+' 辆 · '+(row.pair?'双车研发':'好友苹果车');
+   bar.append(sel);
+  });
+  panel.append(bar);
+ }
+ function tickQueue(){
+  const rows=queueOf(data).slice().reverse();
+  if(rows.length<2&&!showArrival)return;
+  panel.querySelectorAll('.garage-queue-job').forEach((btn,i)=>{
+   const row=rows[i];if(!row)return;
+   const label=slotText(row,i);if(btn.textContent!==label)btn.textContent=label;
+   btn.dataset.ready=String(row.readyAt<=serverTime());
+  });
+ }
  let dismissedPair='',partnerOpen=false,marketTab='tools',exchanging=false,showcaseId='42000032';
  const exchangeOwner={};
  let notice='',failed=false,selectedOffer='',quantity='1',confirmation=null,marketOpened=false,marketYear=0,expired=false,completion=null,purchase=null;
@@ -23,7 +84,7 @@
  function abortRead(){readSerial++;readController?.abort();readController=null;readTask=null;}
  function close(){
   const pending=exchanging;
-  exchanging=false;marketTab='tools';showcaseId='42000032';partnerOpen=false;viewGeneration++;renderGeneration++;opened=false;stopClock();abortRead();writeController?.abort();writeController=null;writeBusy=false;layer?.remove();layer=null;panel=null;data=null;garage=null;catalog=null;mode='';confirmation=null;marketOpened=false;marketYear=0;expired=false;completion=null;purchase=null;notice='';failed=false;if(pending)root.BoxCrystals?.close?.({owner:exchangeOwner});if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
+  selectedJob='';showArrival=false;exchanging=false;marketTab='tools';showcaseId='42000032';partnerOpen=false;viewGeneration++;renderGeneration++;opened=false;stopClock();abortRead();writeController?.abort();writeController=null;writeBusy=false;layer?.remove();layer=null;panel=null;data=null;garage=null;catalog=null;mode='';confirmation=null;marketOpened=false;marketYear=0;expired=false;completion=null;purchase=null;notice='';failed=false;if(pending)root.BoxCrystals?.close?.({owner:exchangeOwner});if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;}
  function reconcile(){const next=scope();if(equal(bound,next)&&!leaving)return;if(next.actor!==floorActor){versionFloor=-1;acceptedTime=-1;acceptedSerial=0;floorActor=next.actor;}close();scopeGeneration++;bound=next;}
  function setOwner(value){ownerOverride=String(value||profile()?.account||'');reconcile();}
  const expoPrices={'local-wrench':1,'local-energy':20,'local-egg-crystal':20,'parking-green':2000,'parking-red':3000,
@@ -109,7 +170,7 @@
   const bill=row?.researchCompletion?.rush,wallet=result?.boxCrystals;
   if(!row||row.jobId!==body.jobId||row.researchCompletion?.receiptId!==done?.receiptId||!validRush(row)||
    done.jobId!==body.jobId||done.outputInstanceId!==row.researchCompletion.outputInstanceId||
-   result.workshop.version!==body.expectedVersion+1||result.workshop.activeResearch||
+   result.workshop.version!==body.expectedVersion+1||
    bill.requestId!==body.requestId||bill.price!==body.price||bill.walletRevision!==body.walletRevision+1||
    wallet?.balance!==bill.balanceAfter||wallet.revision!==bill.walletRevision||
    !Object.keys(bill).every(k=>done.rush?.[k]===bill[k]))throw Error('未能核对快速完成收据');
@@ -120,7 +181,7 @@
   return w?.canTrade&&w.scope?.account===bound.actor&&w.scope.scene==='garage'&&w.scope.server===bound.server?w.boxCrystals:null;
  }
  async function buyRush(q){
-  const wallet=root.BoxCrystals,scope=wallet?.capture?.(),view=viewGeneration,job=data?.activeResearch;
+  const wallet=root.BoxCrystals,scope=wallet?.capture?.(),view=viewGeneration,job=currentJob();
   if(!job||job.jobId!==q.jobId||!scope||scope.account!==bound.actor||scope.scene!=='garage'||scope.server!==bound.server||
      rushFunds()?.revision!==q.walletRevision||minutesLeft(job)!==q.price){
    confirmation=null;fail(Error('费用或余额已变化，请重新核对'));await refresh();return;
@@ -192,7 +253,7 @@
   if(state.version<versionFloor||(state.version===versionFloor&&(result.serverTime<acceptedTime||serial<acceptedSerial)))return false;
   if(value?.account!==bound.actor||value.scene!=='garage'||(value.visitOwner&&value.visitOwner!==bound.actor)||!Number.isSafeInteger(value.revision)||value.revision<latestFloor)return false;
   if(!validPartner(state.partnerEnergy))throw Error('合作能量资料无效，请重新读取');
-  const job=state.activeResearch;if(job&&(!['active','ready'].includes(job.status)||!knownRecipe(job,result.catalog)||typeof job.jobId!=='string'||!Number.isFinite(job.readyAt)||!Number.isFinite(job.startedAt)||job.readyAt<=job.startedAt||job.rulesVersion!==RULES))throw Error('研发记录无效，请重新读取');
+  const remaining=checkQueue(state,result.catalog);
   const validOutput=row=>{
    const {researchCompletion:done,retired}=row;
    const owned=result.garage.cars.some(car=>car.instanceId===done.outputInstanceId);
@@ -204,14 +265,24 @@
   if(result.researchCompletion&&(result.researchCompletion.account!==bound.actor||result.researchCompletion.rulesVersion!==RULES||typeof result.researchCompletion.outputInstanceId!=='string'||!result.garage.cars.some(car=>car.instanceId===result.researchCompletion.outputInstanceId)))throw Error('研发结果无效，请重新读取');
   if(result.researchCompletion){
    const done=result.researchCompletion,record=state.researchHistory[0]?.researchCompletion;
-   if(!record||job||done.receiptId!==record.receiptId||done.jobId!==record.jobId||
+   if(!record||remaining.some(j=>j.jobId===done.jobId)||done.receiptId!==record.receiptId||done.jobId!==record.jobId||
       done.outputInstanceId!==record.outputInstanceId||!result.garage.cars.some(car=>
         car.instanceId===done.outputInstanceId&&car.researchJobId===done.jobId))
     throw Error('研发收据与新车不符，请重新读取');
   }
   if(result.purchase&&(result.purchase.account!==bound.actor||result.purchase.rulesVersion!==RULES||!state.marketPurchases.some(row=>row.receiptId===result.purchase.receiptId)))throw Error('市场购买记录无效，请重新读取');
   data=state;garage=result.garage;catalog=result.catalog;versionFloor=state.version;acceptedTime=result.serverTime;acceptedSerial=serial;clockAt=result.serverTime;clockTick=localClock();actorProfile=value;
-  if(result.researchCompletion)completion=result.researchCompletion;if(result.purchase)purchase=result.purchase;
+  if(result.researchCompletion){
+   completion=result.researchCompletion;
+   showArrival=remaining.length>0;selectedJob='';
+  }else if(selectedJob&&!remaining.some(j=>j.jobId===selectedJob)){
+   completion=state.researchHistory[0]?.researchCompletion;
+   showArrival=!!completion&&completion.jobId===selectedJob&&remaining.length>0;
+   selectedJob='';
+  }else if(completion&&state.researchHistory[0]?.jobId!==completion.jobId){
+   completion=null;showArrival=false;
+  }
+  if(result.purchase)purchase=result.purchase;
   if(!catalog.offers.some(offer=>offer.id===selectedOffer))selectedOffer=catalog.offers[0].id;
   if(result.boxCrystals)root.BoxCrystals?.accept?.({boxCrystals:result.boxCrystals});
   root.BoxAPI?.adopt?.(value);root.BoxGarageGrowth?.onWorkshopUpdate?.(result);failed=false;notice='';if(confirmation&&confirmation.version!==state.version)confirmation=null;render();return true;
@@ -230,6 +301,7 @@
   try{const result=await request(PATH+'/action',{method:'POST',body},controller);if(controller.signal.aborted||!valid(token,view))return null;
    if(['buyMarket','buySnow','buyShowcase','buyParkingCard'].includes(action))checkExpoOrder(body,result,prior);
    if(action==='rushPair')checkRush(body,result);
+   if(action==='rushPair'||action==='finishResearch')checkCollected(body,result);
    if(action==='claimPartnerEnergy')checkPartnerReceipt(body,result);
    if(action==='buySnow')checkSnowOrder(body,result);
    if(action==='buyParkingCard')checkSpaceOrder(body,result);
@@ -291,7 +363,8 @@
   if(!p||!root.BoxGarageGrowth?.openParking)return;
   if(!garage.cars.some(c=>c.instanceId===id&&c.researchJobId===finished.jobId))return;
   const current=p.spaces.find(s=>s.instanceId===id);
-  const idle=!garage.training&&!garage.newCar&&garage.race?.status!=='active';
+  const arrived=garage.retirement?.discardable;
+  const idle=!garage.training&&(!garage.newCar||garage.incomingPark===id&&arrived?.instanceId===id&&arrived.jobId===finished.jobId)&&garage.race?.status!=='active';
   const free=p.spaces.find(s=>s.id>1&&s.open&&!s.instanceId);
   const label=current?'已停 '+current.id+' 号位':!free?'车位已满':!idle?'车库忙碌中':'放入车位';
   const jump=button('garage-new-parking',label,()=>{
@@ -300,7 +373,7 @@
   if(free&&!current&&idle)jump.title='核对 '+free.id+' 号空车位';
   panel.append(jump);
   const fresh=garage.retirement?.discardable;
-  if(current||!idle||fresh?.instanceId!==id||fresh.jobId!==finished.jobId||!root.BoxGarageGrowth.openNewDiscard)return;
+  if(garage.newCar||current||!idle||fresh?.instanceId!==id||fresh.jobId!==finished.jobId||!root.BoxGarageGrowth.openNewDiscard)return;
   const ticket=garage.retirement.tickets[garage.cars.findIndex(row=>row.instanceId===id)];
   const proposal={...fresh,ticket,version:p.version,account:bound.actor,server:bound.server};
   panel.append(button('garage-new-discard','丢弃新车',()=>{
@@ -312,7 +385,9 @@
  function research(){
   if(partnerOpen&&data?.partnerEnergy)return partnerSheet();
   partnerTabs();header('赛车研发');resources();
-  const job=data?.activeResearch,recipe=job?.pair?catalog.pair:catalog?.recipes[0];
+  const job=currentJob(),recipe=job?.pair?catalog.pair:catalog?.recipes[0];
+  if(job)selectedJob=job.jobId;
+  showQueue(job);
   const latest=completion||data?.researchHistory[0]?.researchCompletion,output=job?.output||recipe?.output;
   const finished=latest?.jobId===dismissedPair?null:latest;
   const retired=finished&&data?.researchHistory.find(row=>row.jobId===finished.jobId)?.retired;
@@ -347,6 +422,14 @@
     }else if(finished.noScore)result.textContent=finished.output.name+'已入库 · '+(finished.noScore==='closed'?'已过赛期':'好友关系已变')+'，未计分';
     if(retired)result.textContent='上次研发的'+finished.output.name+(retired.discarded?'已丢弃':'已退役')+
      (scored?' · 保留快乐之心 +'+score.amount:'，保留研发记录。');
+   }
+   if(showArrival&&queueOf(data).length){
+    const next=()=>{showArrival=false;selectedJob='';render();};
+    panel.append(message,button('garage-workshop-back','返回我的赛车',back),
+     button('garage-workshop-finish garage-workshop-pair-view','查看新车',()=>{
+      close();root.BoxGarageGrowth?.openCarDetails?.(finished.outputInstanceId,'cars');
+     }),button('garage-workshop-open-market garage-queue-next','下一辆',next));
+    frameTimer=setInterval(tickQueue,500);return;
    }
    if(pairReceipt){
     panel.append(message,button('garage-workshop-back','返回我的赛车',back),
@@ -817,7 +900,7 @@
   if(confirmation){const quote=confirmation,sheet=node('section','garage-workshop-confirmation');sheet.setAttribute('aria-label','确认市场购买');sheet.append(node('h3','','确认购买'),node('p','garage-workshop-confirm-copy',quote.name+' × '+quote.quantity+' 份\n获得 '+quote.amount+' '+quote.name+'\n'+(quote.expoYear?'原价 '+quote.original+' 盒币 · 车展':'')+'合计 '+quote.totalPrice+' 盒币'),button('garage-workshop-confirm-buy','确认购买',()=>act('buyMarket',{offerId:quote.offerId,quantity:quote.quantity,marketReceiptId:quote.marketReceiptId,
     ...(quote.expoYear&&{expoYear:quote.expoYear,totalPrice:quote.totalPrice,confirmed:true,server:bound.server,requestId:quote.requestId})},quote.version)),button('garage-workshop-confirm-cancel','取消',()=>{confirmation=null;render();}));panel.append(sheet);}
  }
- function tick(){if(!panel||!valid()||mode!=='research'||!data?.activeResearch)return;const job=data.activeResearch,remaining=Math.max(0,Math.ceil((job.readyAt-serverTime())/1000)),text=panel.querySelector('.garage-workshop-countdown'),finish=panel.querySelector('.garage-workshop-finish'),fill=panel.querySelector('.garage-workshop-progress-fill');if(text)text.textContent=remaining?'研发剩余 '+(job.pair?Math.floor(remaining/60)+' 分 '+String(remaining%60).padStart(2,'0'):remaining)+' 秒':'研发已完成，可以收取';if(finish)finish.disabled=writeBusy||remaining>0||exchanging||!!confirmation;if(job.pair)rushClock(job);if(fill)fill.style.width=String(Math.max(0,Math.min(1,(serverTime()-job.startedAt)/(job.readyAt-job.startedAt)))*100)+'%';}
+ function tick(){if(!panel||!valid()||mode!=='research'||!data?.activeResearch)return;tickQueue();const job=currentJob();if(!job)return;const remaining=Math.max(0,Math.ceil((job.readyAt-serverTime())/1000)),text=panel.querySelector('.garage-workshop-countdown'),finish=panel.querySelector('.garage-workshop-finish'),fill=panel.querySelector('.garage-workshop-progress-fill');if(text)text.textContent=remaining?'研发剩余 '+(job.pair?Math.floor(remaining/60)+' 分 '+String(remaining%60).padStart(2,'0'):remaining)+' 秒':'研发已完成，可以收取';if(finish)finish.disabled=writeBusy||remaining>0||exchanging||!!confirmation;if(job.pair)rushClock(job);if(fill)fill.style.width=String(Math.max(0,Math.min(1,(serverTime()-job.startedAt)/(job.readyAt-job.startedAt)))*100)+'%';}
  function render(){if(!panel||!valid())return;stopClock();renderGeneration++;panel.replaceChildren();panel.className='garage-workshop-panel garage-workshop-'+mode;panel.dataset.version=String(data?.version??'');if(mode==='research')research();else if(mode==='machines')machines();else market();status();}
  function onProfile(value){if(!value?.account)return;if(value.account===actorProfile.account&&Number.isSafeInteger(actorProfile.revision)&&(!Number.isSafeInteger(value.revision)||value.revision<actorProfile.revision))return;actorProfile=value;reconcile();if(opened)render();}
  function init(options={}){config={...config,...options};actorProfile=options.profile||profile()||{};if(!initialized){initialized=true;root.addEventListener('box:profile',event=>onProfile(event.detail?.profile||event.detail));root.addEventListener('box:scenechange',()=>{leaving=true;close();scopeGeneration++;bound=null;});root.addEventListener('box:scenechanged',()=>{leaving=false;reconcile();});root.addEventListener('box:social',reconcile);root.addEventListener('box:logout',()=>{leaving=true;close();scopeGeneration++;bound=null;});root.addEventListener('pagehide',()=>{leaving=true;close();scopeGeneration++;bound=null;});}reconcile();return api;}

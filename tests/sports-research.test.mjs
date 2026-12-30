@@ -391,3 +391,173 @@ test('双车 · 访客切换第二辆车，图鉴和左右翻车均不消耗，�
  assert.match(get('.garage-pair-card').textContent,/双车研发已开工/);
  assert.equal(ui.api.state.pairResearch.energy,4500);assert.equal(ui.api.state.energy,5000);
 });
+// 7k7k 178950. Local rules allow reuse of the two templates, but each
+// additional job has a separate confirmation, fee and receipt.
+const nextResearch=(base,n,version=n)=>({...base,requestId:randomUUID(),expectedVersion:version,...(n?{expectedActive:n}:{})});
+
+test('六车研发 · 旧单保留，六次独立扣款，第七笔和过时确认均不写库，乱序收车按实物结算',t=>{
+ const g=pairSetup(t),{a,b,pair,peek,send,room,store,tick,snapshot,finish,points}=g;
+ const original=snapshot(b),ids=[];
+ for(let n=0;n<6;n++){
+  const body=nextResearch(pair,n);
+  const result=send(body),q=result.pairResearch;
+  assert.equal(result.workshop,undefined);
+  ids.push(q.activeResearch.jobId);
+  assert.equal(q.researchLimit,6);
+  assert.deepEqual(q.researchQueue.map(j=>j.jobId),ids.slice().reverse());
+  assert.ok(q.researchQueue.every(j=>j.output.name==='待揭晓的新车'&&!j.output.id));
+  assert.deepEqual(q,peek());assert.equal(q.energy,5000-500*(n+1));
+  assert.equal(send(body).replayed,true);
+  assert.throws(()=>send({...body,requestId:randomUUID()}),{code:'GARAGE_WORKSHOP_STALE'});
+  tick(1000);
+ }
+ const full=snapshot(a);
+ assert.throws(()=>send(nextResearch(pair,6)),{code:'GARAGE_QUEUE_FULL'});
+ assert.throws(()=>send(nextResearch(pair,4,6)),{code:'GARAGE_QUEUE_CHANGED'});
+ assert.deepEqual(snapshot(a),full);assert.deepEqual(snapshot(b),original);
+ room(a);
+ const board=()=>store.getGarageWorkshop(a.account),queue=board().workshop.researchQueue;
+ assert.equal(board().garage.newCar.readyAt,queue.at(-1).readyAt);
+ tick(PAIR.durationMs-6000);
+ const restart=createStore({filename:g.filename,now:g.now});
+ try{assert.deepEqual(restart.getGarageWorkshop(a.account).workshop,board().workshop);}finally{restart.close();}
+ const receive=i=>({...finish(ids[i]),expectedVersion:board().workshop.version});
+ assert.throws(()=>send(receive(5)),{code:'GARAGE_WORKSHOP_NOT_READY'});
+ tick(5000);
+ const collected=new Set();
+ for(const i of [5,1,4,0,2,3]){
+  const body=receive(i),result=send(body),r=result.researchCompletion;
+  assert.equal(result.workshop.researchHistory[0].jobId,ids[i]);
+  assert.equal(result.garage.retirement.discardable.jobId,ids[i]);
+  assert.equal(r.jobId,ids[i]);collected.add(r.outputInstanceId);
+  assert.equal(send(body).replayed,true);
+  assert.equal(board().garage.cars.length,1+collected.size);
+  assert.equal(board().workshop.researchQueue.length,6-collected.size);
+  assert.equal(points().plays,collected.size);
+  assert.equal(store.getGarageWorkshop(b.account).workshop.partnerEnergy.pending,collected.size);
+ }
+ assert.equal(collected.size,6);assert.equal(board().garage.newCar,undefined);
+ assert.equal(board().workshop.activeResearch,null);assert.deepEqual(snapshot(b),original);
+});
+
+test('六车研发 · 普通配方依旧独占，新字段需明确确认，旧访客只读不追加',t=>{
+ const {a,b,pair,send,room,snapshot}=pairSetup(t);
+ for(const n of [false,null,'1',0,-1,1.5,7])
+  assert.throws(()=>send({...pair,expectedActive:n}),{code:'GARAGE_QUEUE_FIELDS'});
+ assert.throws(()=>send(nextResearch(pair,1,0)),{code:'GARAGE_QUEUE_CHANGED'});
+ room(a);
+ const solo={action:'startResearch',recipeId:'local-apple-car',requestId:randomUUID(),expectedVersion:0};
+ assert.throws(()=>send({...solo,expectedActive:1}),{code:'GARAGE_WORKSHOP_FIELDS'});
+ send(solo);room(a,b);const before=snapshot(a);
+ for(const body of [nextResearch(pair,0,1),nextResearch(pair,1)])
+  assert.throws(()=>send(body),{code:'GARAGE_WORKSHOP_BUSY'});
+ assert.deepEqual(snapshot(a),before);
+});
+
+test('六车研发 · 苹果车和双车时钟各自走，第二笔先到时仍能选收，其他方式不能越过在研限制',t=>{
+ const {a,b,pair,send,room,start,tick,finish,store,points}=pairSetup(t);
+ const first=send(pair).pairResearch.activeResearch;
+ tick(1000);
+ const q=send(nextResearch(start,1)).friendResearch,second=q.activeResearch;
+ assert.equal(q.wrenches,0);assert.equal(q.energy,4000);
+ room(a);
+ const state=()=>store.getGarageWorkshop(a.account);
+ assert.equal(state().garage.newCar.readyAt,second.readyAt);
+ tick(60000);
+ const r=send({...finish(second.jobId),expectedVersion:2});
+ assert.equal(r.researchCompletion.sports.amount,10);
+ assert.equal(r.garage.newCar.readyAt,first.readyAt);
+ assert.equal(r.workshop.activeResearch.jobId,first.jobId);
+ assert.throws(()=>send({action:'startResearch',recipeId:'local-apple-car',requestId:randomUUID(),expectedVersion:3}),
+  {code:'GARAGE_WORKSHOP_BUSY'});
+ room(a,b);const next=send(nextResearch(pair,1,3));
+ assert.equal(next.pairResearch.researchQueue.length,2);
+ assert.equal(next.pairResearch.energy,3500);assert.equal(points().plays,1);
+});
+
+
+test('六车研发 · 已有一笔的旧表升级保留原单、领取和重放能力',t=>{
+ const g=pairSetup(t),{pair,db,send,a,room,tick,finish,snapshot}=g;
+ const job=send(pair).pairResearch.activeResearch;
+ room(a);
+ db.exec("DROP TRIGGER garage_workshop_queue_limit; DROP INDEX garage_workshop_queue; "+
+  "CREATE UNIQUE INDEX garage_workshop_active ON garage_workshop_jobs(account) WHERE status='active'");
+ const before=snapshot(a);
+ const restart=createStore({filename:g.filename,now:g.now});
+ try{assert.deepEqual(restart.getGarageWorkshop(a.account).workshop.researchQueue,[job]);}finally{restart.close();}
+ assert.deepEqual(snapshot(a),before);
+ assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='garage_workshop_active'").get(),undefined);
+ tick(PAIR.durationMs);
+ const cmd=finish(job.jobId);
+ const result=send(cmd);assert.equal(result.researchCompletion.jobId,job.jobId);
+ assert.equal(send(cmd).replayed,true);
+});
+
+test('六车研发 · 临近车库上限预留容量，满库不吞收车单',t=>{
+ const {a,db,pair,send,room,tick,finish,peek,snapshot}=pairSetup(t);
+ const data=JSON.parse(snapshot(a).garage.data);
+ function fill(n){
+  const cars=Array.from({length:n},(_,i)=>i?{...data.cars[0],instanceId:'parked-'+i}:data.cars[0]);
+  db.prepare("UPDATE garage_state SET data=json_set(data,'$.cars',json(?)) WHERE account=?").run(JSON.stringify(cars),a.account);
+ }
+ fill(59);assert.equal(peek().full,false);
+ const job=send(pair).pairResearch.activeResearch;
+ assert.equal(peek().full,true);
+ const reserved=snapshot(a);
+ assert.throws(()=>send(nextResearch(pair,1)),{code:'GARAGE_WORKSHOP_CAPACITY'});
+ assert.deepEqual(snapshot(a),reserved);
+ room(a);tick(PAIR.durationMs);fill(60);
+ const before=snapshot(a),cmd=finish(job.jobId);
+ assert.throws(()=>send(cmd),{code:'GARAGE_WORKSHOP_CAPACITY'});assert.deepEqual(snapshot(a),before);
+ fill(59);assert.equal(send(cmd).garage.cars.length,60);
+});
+
+test('六车研发 · 允许新到的车先停，原车、其他调整和训练依然需等剩余订单',t=>{
+ const {a,db,pair,send,room,tick,finish,store}=pairSetup(t);
+ db.prepare("UPDATE garage_state SET data=json_set(data,'$.xp',?) WHERE account=?").run(garageXpForLevel(10),a.account);
+ const first=send(pair).pairResearch.activeResearch;
+ const other=send(nextResearch(pair,1)).pairResearch.activeResearch;
+ room(a);tick(PAIR.durationMs);
+ const result=send({...finish(first.jobId),expectedVersion:2});
+ const {parking:p}=result.garage,id=result.researchCompletion.outputInstanceId;
+ const move=instanceId=>store.garageAction(a.account,{action:'parkCar',space:2,instanceId,
+  version:p.version,previousId:p.spaces[1].instanceId,requestId:randomUUID()},a.context);
+ assert.equal(p.spaces[1].open,true);
+ const parked=move(id).garage;assert.equal(parked.parking.spaces[1].instanceId,id);
+ assert.throws(()=>store.garageAction(a.account,{action:'selectCar',instanceId:id},a.context),{code:'GARAGE_WORKSHOP_BUSY'});
+ assert.throws(()=>store.garageAction(a.account,{action:'train',instanceId:id,mode:'basic'},a.context),{code:'GARAGE_WORKSHOP_BUSY'});
+ const last=send({...finish(other.jobId),expectedVersion:3});
+ assert.equal(last.garage.parking.spaces[1].instanceId,id);assert.equal(last.garage.cars.length,3);
+});
+
+test('六车研发 · 访客逐单确认，选择下一辆不扣费，第六笔后只提供回库入口',async t=>{
+ const {a,b,store,send,now,peek}=pairSetup(t,{joined:false});
+ const owner=b.account,posts=[];
+ const ui=garageClient.createGarageHarness({profile:a.profile(),now,request(url,{body}){
+  if(!body)return store.getGarage(a.account,owner);
+  posts.push(body);return send(body);
+ }});
+ const {context,events,get}=ui;
+ context.BoxScenes={current:'garage'};context.BoxGarageWorkshop={openResearch(){}};
+ context.BoxSocial={owner:{account:owner},ownerForScene:()=>owner,goHome(){}};
+ await events['box:scenechanged']({detail:{id:'garage'}});
+ get('.garage-floor-apple').click();get('.garage-car-detail-pair').click();
+ for(let i=0;i<6;i++){
+  if(i){
+   const more=get('.garage-joint-more');
+   assert.ok(more);assert.equal(get('.garage-pair-start'),null);
+   more.click();await garageClient.settle();
+   assert.equal(get('.garage-joint-more'),null);
+   assert.match(get('.garage-pair-card').textContent,/核对材料/);
+  }
+  assert.equal(posts.length,i);assert.equal(peek().energy,5000-500*i);
+  const button=get('.garage-pair-start');
+  button.click();button.click();await garageClient.settle();
+  assert.equal(posts.length,i+1);
+  assert.equal(posts[i].expectedVersion,i);assert.equal(posts[i].expectedActive,i||undefined);
+  assert.equal(peek().researchQueue.length,i+1);
+ }
+ assert.equal(get('.garage-joint-more'),null);assert.equal(get('.garage-pair-start'),null);
+ assert.match(get('.garage-pair-card').textContent,/六辆已满/);assert.ok(get('.garage-joint-return'));
+ assert.equal(peek().energy,2000);
+});

@@ -830,7 +830,7 @@
 /* Friend research uses a visitor's own materials. Keep the destination and
    the two independent car inventories visible while confirming a quote. */
 #garageGrowthLayer .garage-growth-carDetails .garage-growth-owner{top:8px;max-width:265px;margin:0;padding:3px 13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#garageGrowthLayer .garage-growth-carDetails .garage-car-detail-research[data-joint=yes]{background:linear-gradient(#ffe57f,#ffab2e);border:2px solid #95420c;border-radius:19px;box-shadow:inset 0 2px #fff5af,0 2px #934c16;color:#6a3107;text-shadow:none}
+#garageGrowthLayer .garage-growth-carDetails .garage-car-detail-research[data-joint=yes]{font-size:15px;white-space:nowrap;line-height:1.1;background:linear-gradient(#ffe57f,#ffab2e);border:2px solid #95420c;border-radius:19px;box-shadow:inset 0 2px #fff5af,0 2px #934c16;color:#6a3107;text-shadow:none}
 #garageGrowthLayer .garage-growth-joint{background-image:linear-gradient(#123c57a8,#123c573f),url('UI/garage/growth/garage-stage-v1.png')}
 #garageGrowthLayer .garage-growth-joint .garage-growth-title{left:0;width:100%;top:13px;color:#fff186;font-size:25px}
 #garageGrowthLayer .garage-growth-joint .garage-growth-owner{top:52px;margin:0}
