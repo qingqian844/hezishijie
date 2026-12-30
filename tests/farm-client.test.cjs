@@ -1807,12 +1807,16 @@ test('麋鹿的心愿 · 不完整的配方、日期、库存或期限不显示�
  }
 });
 
-async function enterForCare({water=1,sun=0,live=true,yam,saving}={}){
+async function enterForCare({water=1,sun=0,live=true,yam,saving,visitorDrop}={}){
   const e=setup(),host='TEST-2',owner={account:host,name:'小农夫'},server=20;
   const room={scene:'farm',owner:host,server};
   const bag={water,sun,magicCrystals:2,butterflies:[],...(yam?{yam}:{})};
   e.context.BoxOnline={ready:live,room};Object.assign(e.profile,{server,visitOwner:host});
   const field={...makeFarm(),owner,magicCrystals:777};
+  if(visitorDrop){
+    bag.visitSun={owner:host,server,drops:[visitorDrop]};
+    field.sun=99;field.sunDrops=[{...visitorDrop,id:'host-private'}];
+  }
   if(saving){bag.waterSaving=saving;field.tap={leaking:true,totalClosed:0};}
   const cropId='22000002',plantedAt=99000,readyAt=144000;
   Object.assign(field.plots[0],{cropId,plantedAt,readyAt,needsWater:true,needsSun:true});
@@ -2505,4 +2509,58 @@ test('访友节水 · 错站、错数量、错主人不能显示成功，掉线�
   }
   const x=await helpTap();x.room.owner='TEST-3';x.tap().click();assert.equal(x.posts().length,0);
   const y=await helpTap({live:false});y.tap().click();assert.equal(y.posts().length,0);
+});
+async function meetSun({sun=1,ready=true}={}){
+  const drop={id:'2bb45c90-a4bb-4670-b875-8d3dd764875a',x:682,y:435,expiresAt:220000};
+  const {e,host,room,bag,posts,field}=await enterForCare({sun,live:ready,visitorDrop:drop});
+  const moves=[],acks=[];
+  e.context.BoxGame={moveTo(x,y,instant,options){moves.push({x,y,instant,...options});},cancelMove(){}};
+  e.context.BoxOnline.flushMovement=options=>new Promise(resolve=>acks.push({resolve,wait:options?.wait}));
+  const answer=(replayed=false)=>({targetFarm:structuredClone(field),farm:{...makeFarm(),sun:sun+1},
+    viewerResources:{...bag,sun:sun+1,visitSun:{owner:host,server:20,drops:[]}},
+    profile:{...e.profile},receiptId:'friend-sun-1',sunPickup:{id:drop.id,quantity:1,owner:host,server:20,createdAt:100008},
+    replayed,serverTime:100008,message:replayed?'这份已领过':'在好友农场拾取了 1 点阳光'});
+  const control=()=>e.get('.farm-sun-drop');
+  const reach=async()=>{control().click();const p=moves[0].onArrival();acks[0].resolve(true);await settle();return {p};};
+  return {e,host,room,posts,drop,moves,acks,control,reach,answer};
+}
+
+test('访友阳光 · 只画自己的球，走到再等位置回执，确认后加在自己名下',async()=>{
+  const {e,control,posts,moves,acks,drop,answer}=await meetSun();
+  assert.equal(control().dataset.dropId,drop.id);
+  control().click();assert.equal(moves.length,1);
+  const m=moves[0];assert.deepEqual([m.x,m.y,m.instant],[657,370,false]);
+  const done=m.onArrival();assert.equal(acks[0].wait,true);assert.equal(posts().length,0);
+  acks[0].resolve(true);await settle();const req=posts()[0];
+  assert.deepEqual({...req.options.body},{action:'collectVisitSun',owner:'TEST-2',dropId:drop.id,server:20});
+  assert.equal(e.get('.farm-sun').textContent,'1');
+  req.resolve(answer());await done;await settle();
+  assert.equal(e.get('.farm-sun').textContent,'2');assert.equal(control(),null);
+  assert.equal(e.get('.farm-owner').textContent,'小农夫的农场');
+});
+test('访友阳光 · 位置没保存、取消走路、换站和阳光已满均不拾取',async()=>{
+  for(const kind of ['cancel','server','failed']){
+    const {e,control,room,posts,moves,acks}=await meetSun();control().click();
+    if(kind==='cancel')e.get('.farm-sun-cancel').click();
+    const p=moves[0].onArrival();
+    if(kind==='server')room.server=1;
+    if(acks[0])acks[0].resolve(kind!=='failed');
+    await p;await settle();assert.equal(posts().length,0);assert.equal(e.get('.farm-sun').textContent,'1');
+  }
+  const full=await meetSun({sun:99});full.control().click();assert.equal(full.moves.length,0);
+  const joining=await meetSun({ready:false});assert.equal(joining.control(),null);
+});
+test('访友阳光 · 失联只重试同一球，错主人或回执仍有原球不认账',async()=>{
+  const x=await meetSun(),{p}=await x.reach();x.posts()[0].reject(new Error('模拟中断'));await settle();
+  assert.equal(x.posts().length,2);assert.deepEqual(x.posts()[0].options.body,x.posts()[1].options.body);
+  x.posts()[1].resolve(x.answer(true));await p;await settle();
+  assert.equal(x.e.get('.farm-sun').textContent,'2');assert.equal(x.control(),null);
+  for(const alter of [r=>r.sunPickup.owner='TEST-3',r=>r.viewerResources.visitSun.drops=[x.drop],
+    r=>r.sunPickup.server=1,r=>r.farm.sun=21,r=>r.sunPickup.quantity=9]){
+    const y=await meetSun(),wait=await y.reach(),response=y.answer();alter(response);
+    y.posts()[0].resolve(response);await wait.p;await settle();
+    assert.equal(y.posts().length,1);assert.equal(y.e.get('.farm-sun').textContent,'1');
+    assert.equal(y.e.requests.at(-1).url,'/api/farm?owner=TEST-2');
+    assert.match(y.e.get('.farm-notice').textContent,/还没核实/);
+  }
 });

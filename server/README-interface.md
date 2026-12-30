@@ -2455,3 +2455,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 好友农场的 `viewerResources.waterSaving` 提供当前访客的累计数、上限及该主人是否领过。水量来自访客自己的仓库。
 - `POST /api/farm/action` 的 `closeWater` 携带 `owner`、`server`、`round`、`requestId`。`savedDrop` 标明本次增量、原因、领水前后数量和累计数。旧版不带访友单号的请求不追发。
+
+### 访友抵达和每分钟落阳光（第 738 批）
+
+- 到访时 `viewerResources.visitSun` 带 `owner`、`server` 和专属 `drops`。自家原有掉落保留，额外的 `farm_visit_sunlight` 表关联本次访问。
+- `POST /api/farm/action` 自家沿用 `collectSun`，到好友家用 `collectVisitSun` 携带 `owner`、`server` 和 `dropId`。核对本人的位置、访问关系、有效期和容量，重查原球不重复发放。

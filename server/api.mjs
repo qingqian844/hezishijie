@@ -871,7 +871,7 @@ export function createApi({store,gameAi,drawGuessRooms,captchaVerifier=unavailab
       }
       if(path==='/api/friends/search'){throttle(`friend-search:${account}`,{limit:60,windowMs:60000});const result=store.searchFriends(account,new URL(req.url,'http://local').searchParams.get('q')||'');result.users=withPresence(result.users);json(res,200,result);return true;}
       if(path==='/api/friends/visit'){const query=new URL(req.url,'http://local').searchParams;const result=store.resolveVisit(account,query.get('owner')||account,query.get('scene')||'home');json(res,200,{...result,presence:getPresence(result.ownerAccount)});return true;}
-      if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;if(path==='/api/farm')store.resolveVisit(account,owner,'farm');json(res,200,path==='/api/farm'?store.getFarm(account,owner):store.getHome(account,owner));return true;}
+      if(path==='/api/farm'||path==='/api/home'){const owner=new URL(req.url,'http://local').searchParams.get('owner')||account;if(path==='/api/farm')store.resolveVisit(account,owner,'farm');json(res,200,path==='/api/farm'?store.getFarm(account,owner,{sessionId:session.sessionId}):store.getHome(account,owner));return true;}
       if(path==='/api/life/users'){throttle(`life-lookup:${account}`,{limit:60,windowMs:60000});const user=new URL(req.url,'http://local').searchParams.get('account');json(res,200,store.lookupLifeUser(user));return true;}
       if(path==='/api/home/model-set'){
         const query=new URL(req.url,'http://local').searchParams;

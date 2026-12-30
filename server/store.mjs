@@ -254,6 +254,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     // Cosmetic/coordinate writes in the same server and scene keep it active.
     oasis?.onOasisScopeChanged(p,saved);
     scores.depart(p,saved);
+    if(saved?.scene==='farm'&&saved.visitOwner&&saved.visitOwner!==p.account&&
+       (p.scene!=='farm'||p.visitOwner!==saved.visitOwner||p.server!==saved.server||p.visitTeamId!=null))
+      leaveFarmVisit(p.account);
     if(saved?.scene==='garage'&&(p.scene!=='garage'||p.visitOwner!==p.account||p.server!==saved.server||p.visitTeamId!=null))
       garageNeighbors.garageNeighborLeft(p.account);
     kunta?.onKuntaScopeChanged(p,saved);antguard?.onAntguardScopeChanged(p);gomokuRooms?.onGomokuRoomsScopeChanged(p);rafts?.depart(p,saved);puzzle?.depart(p,saved);return presentTransportProfile(p);
@@ -510,7 +513,7 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     db,now,transaction,requireProfile,persist,getLiveActor,activeTrial,isDeploymentDraining,
     hasKunta:account=>!!one('SELECT 1 FROM kunta_state WHERE account=?',account)});
   const {advanceSprintFive,...sprintFive}=createSprintFive({db,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
-  const {iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSeedPack,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,buySaleTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({advanceSprintFive,talent,isDeploymentDraining,rescueHarvest,activeTrial,season,getLiveActor,
+  const {leaveFarmVisit,iceCreamStock,partyProduce,grantGrowth,buySaleGrowth,grantSeedPack,grantSignInSeeds,grantDreamMaterials,grantSportsTheme,buySaleTheme,farmDeliveryAction:recordDelivery,...life}=createLifeStore({advanceSprintFive,talent,isDeploymentDraining,rescueHarvest,activeTrial,season,getLiveActor,
     grantPrinceEgg:(...args)=>grantPrinceEgg(...args),princeEggStatus:(...args)=>princeEggStatus(...args),homeMarket,db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,purchaseBoxCrystalItem:(...args)=>boxCrystals.purchaseBoxCrystalItem(...args),getBoxCrystals:(...args)=>boxCrystals.getBoxCrystals(...args),resolveVisit:(...args)=>social.resolveVisit(...args)});
   function farmDeliveryAction(account,body,context) {
     return transaction(()=>{

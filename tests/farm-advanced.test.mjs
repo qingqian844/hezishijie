@@ -1533,3 +1533,98 @@ test('访友节水 · 回自家用掉领到的水，再访读原单只显示当�
   assert.equal(again.body.replayed,true);assert.equal(again.body.savedDrop.after,1);assert.equal(again.body.viewerResources.water,0);
   assert.equal(again.body.farm.water,0);assert.equal(again.body.receiptId,r.body.receiptId);
 });
+function stopAtSun(x,a,b,drop){
+  x.store.savePosition(a.account,{scene:'farm',x:drop.x,y:drop.y,visitOwner:b.account});
+  return {action:'collectVisitSun',owner:b.account,server:x.live.get(a.account).server,dropId:drop.id};
+}
+test('访友阳光 · 两名访客各见自己的球，刚到即有，刷新不叠，满一分钟再掉一份',async t=>{
+  const x=await fixture(t),a=x.user('观星'),b=x.user('屋主'),c=x.user('白露');
+  x.friends(a,b);x.friends(c,b);for(const u of [a,b,c])atFarm(x,u,b);
+  const read=async u=>(await x.request(u,undefined,'/api/farm?owner='+b.account)).body;
+  const host=(await read(b)).farm.sunDrops[0];
+  const first=await read(a),visit=first.viewerResources.visitSun;
+  assert.deepEqual(first.farm.sunDrops,[]);assert.equal(visit.owner,b.account);assert.equal(visit.drops.length,1);
+  const drop=visit.drops[0],ownC=(await read(c)).viewerResources.visitSun.drops[0];
+  assert.equal(new Set([drop.id,ownC.id,host.id]).size,3);
+  assert.deepEqual((await read(a)).viewerResources.visitSun,visit);
+  assert.equal(first.viewerResources.sun,8);
+  const order=stopAtSun(x,a,b,drop);
+  const snap=x.snapshot();
+  for(const other of [ownC,host])assert.equal((await x.request(a,{...order,dropId:other.id})).body.code,'SUNLIGHT_NOT_FOUND');
+  assert.equal(x.snapshot(),snap);
+  const pair=await Promise.all([x.request(a,order),x.request(c,stopAtSun(x,c,b,ownC))]);
+  for(const response of pair){
+    assert.equal(response.status,200);const r=response.body;
+    assert.equal(r.farm.sun,9);assert.equal(r.viewerResources.sun,9);assert.equal(r.targetFarm.sun,8);
+    assert.equal(r.sunPickup.owner,b.account);assert.equal(r.replayed,false);
+    assert.equal(r.viewerResources.visitSun.drops.length,0);
+  }
+  const replay=await x.request(a,order);
+  assert.equal(replay.body.replayed,true);assert.equal(replay.body.receiptId,pair[0].body.receiptId);
+  assert.equal(replay.body.viewerResources.sun,9);
+  assert.equal((await read(b)).farm.sunDrops[0].id,host.id);
+  x.advance(59999);assert.deepEqual((await read(a)).viewerResources.visitSun.drops,[]);
+  x.advance(1);const next=(await read(a)).viewerResources.visitSun.drops;
+  assert.equal(next.length,1);assert.notEqual(next[0].id,drop.id);assert.notEqual(next[0].x,drop.x);
+  assert.equal(x.reopen().getFarm(a.account,b.account,a.context).viewerResources.visitSun.drops[0].id,next[0].id);
+});
+
+test('访友阳光 · 不到场没有球，离场重来换一份，迟到的拾取不能带去新房间',async t=>{
+  const x=await fixture(t),a=x.user('朝阳'),b=x.user('月半');
+  x.friends(a,b);atFarm(x,a,b);const active=x.live.get(a.account);
+  const look=()=>x.store.getFarm(a.account,b.account,a.context).viewerResources.visitSun.drops;
+  x.live.delete(a.account);assert.deepEqual(look(),[]);
+  x.live.set(a.account,active);const first=look()[0];
+  const body={action:'collectVisitSun',owner:b.account,server:active.server,dropId:first.id};
+  assert.equal((await x.request(a,body)).body.code,'SUNLIGHT_TOO_FAR');
+  stopAtSun(x,a,b,first);
+  assert.equal((await x.request(a,{...body,server:active.server+1})).body.code,'SUNLIGHT_VISIT');
+  x.live.set(a.account,{...active,sessionId:'different'});assert.equal((await x.request(a,body)).body.code,'SUNLIGHT_VISIT');
+  atFarm(x,a);assert.equal((await x.request(a,body)).body.code,'SUNLIGHT_VISIT');
+  assert.equal((await x.request(a,{action:'collectSun',dropId:first.id})).body.code,'SUNLIGHT_NOT_FOUND');
+  atFarm(x,a,b);const fresh=look()[0];
+  assert.notEqual(fresh.id,first.id);assert.equal((await x.request(a,body)).body.code,'SUNLIGHT_NOT_FOUND');
+  const order=stopAtSun(x,a,b,fresh);
+  x.advance(60000);assert.equal(look().length,2);
+  x.advance(60000);assert.equal((await x.request(a,order)).body.code,'SUNLIGHT_EXPIRED');
+  assert.equal(look().length,2);
+});
+test('访友阳光 · 满仓和写入失败都不消耗，回家后沿用原日限，访问记录不计入自家任务',async t=>{
+  const x=await fixture(t),a=x.user('摘星'),b=x.user('海潮');
+  x.friends(a,b);atFarm(x,a,b);
+  const view=()=>x.store.getFarm(a.account,b.account,a.context).viewerResources.visitSun;
+  const first=view().drops[0],order=stopAtSun(x,a,b,first);
+  x.patchFarm(a,{sun:99});assert.equal((await x.request(a,order)).body.code,'SUNLIGHT_CAPACITY');
+  assert.equal(view().drops[0].id,first.id);
+  x.patchFarm(a,{sun:0});const before=x.snapshot();
+  x.db.exec("CREATE TRIGGER deny_visit BEFORE UPDATE OF claimed_at ON farm_sunlight_drops BEGIN SELECT RAISE(ABORT,'pickup interrupted'); END");
+  assert.throws(()=>x.store.farmAction(a.account,order,a.context),/pickup interrupted/);
+  x.db.exec('DROP TRIGGER deny_visit');
+  assert.equal(x.snapshot(),before);assert.equal(view().drops[0].id,first.id);
+  for(let i=0;i<20;i++){
+    if(i)x.advance(60000);
+    const drop=view().drops[0],cmd=stopAtSun(x,a,b,drop);
+    const r=await x.request(a,cmd);assert.equal(r.status,200);
+    assert.equal(r.body.replayed,false);assert.equal(r.body.sunPickup.id,drop.id);
+  }
+  assert.equal(x.db.prepare("SELECT count(*) AS n FROM farm_receipts WHERE actor=? AND owner=? AND action='collectSun'").get(a.account,b.account).n,20);
+  x.advance(60000);assert.deepEqual(view().drops,[]);
+  atFarm(x,a);assert.deepEqual(x.store.getFarm(a.account).farm.sunDrops,[]);
+  assert.equal(x.db.prepare("SELECT count(*) AS n FROM farm_task_events WHERE receipt_id IN(SELECT id FROM farm_receipts WHERE action='collectSun')").get().n,0);
+  x.advance(86400000);assert.equal(x.store.getFarm(a.account).farm.sunDrops.length,1);
+  assert.deepEqual(x.db.prepare('PRAGMA foreign_key_check').all(),[]);
+});
+test('访友阳光 · 老存档自己的球保留，回家 59 秒不补，60 秒可拾下一份',async t=>{
+  const x=await fixture(t),a=x.user('玉兰'),b=x.user('清溪');
+  x.friends(a,b);atFarm(x,a);
+  const first=x.store.getFarm(a.account).farm.sunDrops[0];
+  x.db.exec('DROP TABLE farm_visit_sunlight');
+  const resumed=x.reopen();assert.equal(resumed.getFarm(a.account).farm.sunDrops[0].id,first.id);
+  resumed.savePosition(a.account,{scene:'farm',visitOwner:'',x:first.x,y:first.y});
+  const receipt=resumed.farmAction(a.account,{action:'collectSun',dropId:first.id});
+  x.advance(59999);assert.equal(resumed.getFarm(a.account).farm.sunDrops.length,0);
+  x.advance(1);const drops=resumed.getFarm(a.account).farm.sunDrops;
+  assert.equal(drops.length,1);assert.notEqual(drops[0].id,first.id);
+  assert.equal(resumed.farmAction(a.account,{action:'collectSun',dropId:first.id}).receiptId,receipt.receiptId);
+  assert.equal(x.db.prepare('SELECT count(*) AS n FROM farm_visit_sunlight').get().n,0);
+});

@@ -81,7 +81,10 @@ test('parallel farm board is linked to the authenticated farm and its real picku
     if(i===1)assert.equal((await post(b,body)).body.code,'SUNLIGHT_NOT_FOUND');
     const ack=await post(a,body);assert.equal(ack.status,200);assert.equal(ack.body.farm.challengeTasks[0].current,i);
     assert.equal(ack.body.farm.tasks[0].status,'active');visits.push(ack.body.receiptId);
-    x.advance(45000);
+    x.advance(59999);
+    assert.deepEqual((await get(a)).body.farm.sunDrops,[]);
+    x.advance(1);
+    assert.equal((await get(a)).body.farm.sunDrops.length,1);
   }
   assert.equal(new Set(visits).size,10);
   const replay=await post(a,claim);assert.equal(replay.status,200);
