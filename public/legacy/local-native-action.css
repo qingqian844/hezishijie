@@ -19,6 +19,39 @@
 #actionPanel #actionGreet:is(:hover, :focus-visible),
 #actionPanel #actionDance:is(:hover, :focus-visible) { background-position: 0 -60px; }
 
+/* 盒报 103。只跟随本次跳舞的本人或同场角色，不叠到试衣和名片上。 */
+#mapContainer:has(> #move .wearBox[data-local-hat="10358"]) ~ #menu #actionPanel::before {
+  content: "✦  戴好摩羯座，点「跳舞」看星图";
+  position: absolute; top: -29px; left: 25px; width: 246px; border-radius: 15px;
+  font: bold 14px/26px sans-serif; text-align: center; pointer-events: none;
+  color: #fff7bc; background: #29205d; box-shadow: inset 0 0 0 2px #b2deff, 0 2px 4px #17215570;
+}
+.capricorn-chart { display: none; }
+/* 帐篷等热区会挡住星图。仅在显图时高于场景物件，收图后沿用脚下的行走深度。 */
+#mapContainer > :is(#move,.remote-avatar).dancing:has(> .capricorn-chart) {
+  z-index: 191 !important;
+}
+#mapContainer > :is(#move,.remote-avatar).dancing > .capricorn-chart {
+  display: flex; align-items: end; justify-content: center; position: absolute;
+  width: 220px; height: 150px; box-sizing: border-box; padding: 0 0 9px;
+  background: center / contain no-repeat url('./UI/native-action/capricorn-chart-v1.svg');
+  color: #fff4be; font: bold 14px/18px sans-serif; white-space: nowrap;
+  text-shadow: 0 1px 2px #2c135c; filter: drop-shadow(0 4px 3px #27195370);
+  pointer-events: none; user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .capricorn-chart { animation: capricorn-dawn var(--chart-time) ease-in-out both; }
+  .capricorn-chart::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 71px 26px,#fff9bc 1px,transparent 11px),
+      radial-gradient(circle at 121px 108px,#fff7ad 1px,transparent 11px),
+      radial-gradient(circle at 185px 28px,#b6ffff 1px,transparent 11px);
+    animation: capricorn-shine 1440ms ease-in-out infinite alternate;
+  }
+}
+@keyframes capricorn-dawn { 0%,100% { opacity: 0; } 6%,92% { opacity: 1; } }
+@keyframes capricorn-shine { from { opacity: .1; } to { opacity: .92; } }
+
 #actionPanel .actionSit {
   background-image: url('./UI/native-action/sit-states.svg');
   background-repeat: no-repeat;

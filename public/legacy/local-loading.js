@@ -10,9 +10,9 @@
   // Entry waits for executable code and styles, not every shop/map/minigame
   // image in the world. Keep queries identical to the actual game document.
   const gameEntry=local([
-    'game.html','local-game.js?v=video-730','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-730','script/lib/sweetalert.js',
+    'game.html','local-game.js?v=video-730','local-bootstrap.js?v=video-713','local-audio.js','local-mobile.js?v=video-613','local-loading.js?v=video-731','script/lib/sweetalert.js',
     'local-scene-loading.js?v=video-729','canvas/looking-glass/chapters.js?v=video-477','local-scenes.js?v=video-709','local-quay.js','local-inventory.js?v=video-727','local-backpack.js?v=video-397','local-navigation.js','local-api.js',
-    'local-avatar-geometry.js?v=video-718','local-avatar-actions.js?v=video-49','local-online.js?v=video-727','local-companions.js?v=video-710','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
+    'local-avatar-geometry.js?v=video-718','local-avatar-actions.js?v=video-731','local-online.js?v=video-727','local-companions.js?v=video-710','local-spirit-pairs.js?v=video-420','local-spirit-learning.js?v=video-67','local-spirit-chat.js?v=video-279',
     'local-scene-companions.js?v=video-576','local-appearance.js?v=video-148','local-scene-decorations.js?v=video-688','local-travel.js','local-travel-routes.js?v=video-247','local-farm-art.js?v=video-536',
     'local-home.js?v=video-671','local-missions.js?v=video-696','local-kunta-appearance.js?v=video-61','local-kunta-card.js?v=video-598','local-kunta-card.css?v=video-224',
     'local-social.js?v=video-727','local-private-chat.js?v=video-42','local-garage-entry.js?v=video-687',
@@ -26,7 +26,7 @@
     'local-theater.css?v=video-635','local-theater-avatar.css?v=video-11',
     'local-teams.css?v=video-717','local-citizen.css','css/swal-heziify.css?v=video-174','local-game.css?v=video-721','local-inventory.css?v=video-227','local-backpack.css?v=video-727','local-online.css?v=video-447',
     'local-companions.css?v=video-666','local-spirit-pairs.css?v=video-386','local-spirit-learning.css?v=video-67','local-spirit-chat.css?v=video-11','local-scene-companions.css','local-appearance.css','local-scene-decorations.css?v=video-688',
-    'local-travel.css?v=video-544','local-native-action.css','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-283','local-box-crystals.css',
+    'local-travel.css?v=video-544','local-native-action.css?v=video-731','local-updated-scenes.css?v=video-153','local-world-atlas.css?v=video-283','local-box-crystals.css',
     'local-crystal-wearables.js?v=video-616','local-hat-directions.js?v=video-172','local-box-crystals.js','local-world-atlas.js?v=video-283','local-audio-controls.js','local-music-week.css?v=video-155',
     'local-music-week.js?v=video-249'
   ]);
@@ -94,11 +94,11 @@
       'local-dream-places.js?v=video-695',
       'local-station-interactions.js?v=video-729','local-station-interactions.css?v=video-729',
       'local-scene-loading.js?v=video-729','local-kunta-appearance.js?v=video-61',
-      'local-avatar-actions.js?v=video-49',
+      'local-avatar-actions.js?v=video-731',
       ...inFolder('wear/avatar/gifAni',['stroke_dance.gif','color_dance.gif','foot_dance.gif','stroke_greet.gif','color_greet.gif','foot_greet.gif']),
       'local-native-common.css','UI/native-common/player-bubble.svg','UI/native-common/magic-tray.svg',
-      'local-native-action.css',
-      ...inFolder('UI/native-action',['panel.svg','greet-states.svg','dance-states.svg','sit-states.svg',
+      'local-native-action.css?v=video-731',
+      ...inFolder('UI/native-action',['panel.svg','greet-states.svg','dance-states.svg','sit-states.svg','capricorn-chart-v1.svg',
         ...Array.from({length:10},(_,i)=>[1,2].map(frame=>'emoji-'+(i+1)+'-state-'+frame+'.svg')).flat()]),
       'local-birth-certificate.js?v=video-212','local-birth-certificate.css?v=video-84',
       'local-craft.js?v=video-704','local-craft.css?v=video-157','local-home-visitors.js?v=video-219',

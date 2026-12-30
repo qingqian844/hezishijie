@@ -2420,3 +2420,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `POST /api/paint/action` 的 `submit` 使用 `topic: mother`、`forReview: true` 和 `confirmed: true`，沿用笔迹、原单号、每日次数及作品总额。专题 `list` 区分本人和匿名墙，`view`、`withdraw` 按画稿编号处理。
 - 本机审稿沿用 `scripts/review-studio.mjs`。公开响应只展示匿名作品，不返回昵称或盒号。待审、退回与撤回均不进匿名展。
+
+### 摩羯座盒帽跳舞看星图（第 731 批）
+
+- 沿用现有同场动作和穿戴资料。`local-avatar-actions.js` 仅在新一段舞蹈开始时按帽号 10358 决定是否显示星图，不额外广播状态。
+- `UI/native-action/capricorn-chart-v1.svg` 在普通游戏阶段载入，装饰不接收指针操作。服务端、物品归属与存档不变。

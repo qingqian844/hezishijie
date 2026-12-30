@@ -416,6 +416,151 @@ test('greet flushes the stopped position before sending its multiplayer action',
   assert.equal(action.type, 'action'); assert.equal(action.kind, 'greet'); h.online.close(); await tick();
 });
 
+function capricornHarness(online = false) {
+  const h = online ? nativeGreetOnlineHarness() : harness();
+  for (const file of ['canvas/mall/cap-packs.js','local-crystal-wearables.js','local-inventory.js']) {
+    vm.runInContext(fs.readFileSync(path.join(legacy,file),'utf8'),h.context,{filename:file});
+  }
+  if (!online) { h.mine = h.sprite(); h.mine.id = 'move'; }
+  h.wear = (id='10358',sprite=h.mine) => h.context.BoxInventory.applyHat(sprite,id,0);
+  h.chart = (sprite=h.mine) => sprite.querySelector('.capricorn-chart');
+  h.act = async (kind='dance',sprite=h.mine) => {
+    const play = h.api[kind](sprite,'#eef');
+    h.finishImages(); assert.equal(await play,true);
+    return h.api.getHeadPose(sprite).startedAt;
+  };
+  return h;
+}
+
+test('摩羯座 10358 穿戴后点跳舞才显星图，原舞点、换色和十分钟时限保留', async () => {
+  const h = capricornHarness(), mine = h.mine;
+  assert.equal(h.wear().id,'10358'); assert.equal(h.chart(),null);
+  const views = JSON.parse(fs.readFileSync(path.join(legacy,'data/hat-directions-r28.json'),'utf8')).hats['10358'].directions;
+  assert.equal(views.length,8);
+  assert.equal(h.wear().src,views[0].src); assert.ok(views.every(view=>fs.existsSync(path.join(legacy,view.src))));
+  const start = await h.act(), chart = h.chart();
+  assert.equal(chart.getAttribute('role'),'img');
+  assert.match(chart.getAttribute('aria-label'),/羊头鱼尾.*本机示意/);
+  assert.match(chart.textContent,/摩羯座星图.*本机示意/);
+  assert.equal(chart.style.getPropertyValue('--chart-time'),'7680ms');
+  h.wear('10358'); h.api.tint(mine,'pink');
+  assert.equal(h.api.getHeadPose(mine,start+7679).frameIndex,95);
+  assert.equal(h.chart(),chart);
+  assert.equal(h.api.getHeadPose(mine,start+7680).frameIndex,96);
+  assert.equal(h.chart(),null); assert.equal(skin(mine).style.fill,'pink');
+  assert.equal(h.api.getHeadPose(mine,start+246*80).frameIndex,0);
+  assert.equal(h.chart(),null,'原舞循环不重复生成星图');
+  h.runTimer([...h.timers].find(([,row])=>row.ms===600000)[0]);
+  assert.equal(mine.classList.contains('dancing'),false); assert.equal(h.timers.size,0);
+});
+
+test('异帽、晚戴、打招呼和试衣不显星图，换帽后戴回须重新跳舞', async () => {
+  const h = capricornHarness(), mine = h.mine;
+  assert.equal(h.wear('10354').id,'10354'); await h.act(); assert.equal(h.chart(),null);
+  h.wear(); h.api.getHeadPose(mine); assert.equal(h.chart(),null);
+  await h.act('greet'); assert.equal(h.chart(),null);
+  const preview = h.sprite(); preview.id='bpAvatar';
+  h.wear('10358',preview); await h.act('dance',preview); assert.equal(h.chart(preview),null);
+  h.api.stop(preview);
+  await h.act(); assert.ok(h.chart()); h.wear('default'); h.api.getHeadPose(mine);
+  assert.equal(h.chart(),null); assert.equal(h.api.getHeadPose(mine).kind,'dance');
+  h.wear(); h.api.getHeadPose(mine); assert.equal(h.chart(),null);
+  await h.act(); assert.ok(h.chart());
+  const timer = [...h.timers.values()].find(r=>r.ms===7680);
+  await h.act(); timer.fn(); assert.ok(h.chart());
+  h.runTimer([...h.timers].find(([,r])=>r.ms===7680)[0]);
+  assert.equal(h.chart(),null); h.api.stop(mine); assert.equal(h.timers.size,0);
+});
+
+test('摩羯星图沿用同场 dance，复制人偶、移动、换房和换帽不残留', async () => {
+  const h = capricornHarness(true); h.wear(); await h.act(); assert.ok(h.chart());
+  h.context.BoxGame.profile.outfit={hat:'10358'};
+  h.peer.outfit={hat:'10358'}; h.presence();
+  const remote = h.container.children.find(el=>el.classList.contains('remote-avatar'));
+  assert.ok(remote); assert.equal(h.chart(remote),null);
+  assert.equal(h.online.action('dance'),true);
+  assert.deepEqual(h.sockets[0].sent.at(-1),{type:'action',kind:'dance'});
+  const dance={type:'action',kind:'dance',account:h.peer.account,scene:'coffee2',server:1};
+  const enter=async packet=>{h.send(packet); h.finishImages(); await tick();};
+  await enter({...dance,account:'absent'}); assert.equal(h.chart(remote),null);
+  await enter({...dance,scene:'coffee'}); assert.equal(h.chart(remote),null);
+  await enter({...dance,server:2}); assert.equal(h.chart(remote),null);
+  await enter(dance); assert.ok(h.chart(remote));
+  h.send({type:'profile',player:{...h.peer,outfit:{hat:'10354'}}});
+  h.api.getHeadPose(remote); assert.equal(h.chart(remote),null);
+  h.send({type:'profile',player:h.peer}); await enter(dance); assert.ok(h.chart(remote));
+  h.send({type:'move',account:'other',x:120,y:200,moving:true,direction:5});
+  assert.equal(h.chart(remote),null);
+  await enter(dance); assert.ok(h.chart(remote));
+  h.send({type:'left',account:'other'}); assert.equal(h.chart(remote),null);
+  h.send({type:'joined',player:h.peer}); h.send(dance);
+  assert.ok(h.chart());
+  h.context.BoxGame.currentScene='coffee'; h.online.rejoin(); h.finishImages(); await tick();
+  h.api.getHeadPose(h.mine); assert.equal(h.chart(),null);
+  assert.equal(h.container.querySelector('.capricorn-chart'),null);
+  h.online.close(); h.api.stop(h.mine);
+});
+
+test('切场、退出、失败和动作未载完换帽均不会迟挂星图', async () => {
+  const h=capricornHarness(); h.wear();
+  const start=()=>h.api.dance(h.mine,'red');
+  const failed=start(); h.images.at(-1).fail(); assert.equal(await failed,false);
+  assert.equal(h.chart(),null);
+  const pending=start(); h.wear('default'); h.finishImages(); await pending;
+  assert.equal(h.chart(),null);
+  h.wear(); const interrupted=start(); h.api.stop(h.mine); h.finishImages();
+  assert.equal(await interrupted,false); assert.equal(h.chart(),null);
+  for (const name of ['box:scenechanged','box:logout']) {
+    const perform=start(); h.listeners.get(name)[0](); h.finishImages(); await perform;
+    assert.equal(h.chart(),null);
+    await h.act(); assert.ok(h.chart()); h.listeners.get(name)[0](); assert.equal(h.chart(),null);
+  }
+  await h.act(); assert.ok(h.chart()); h.listeners.get('pagehide')[0]();
+  assert.equal(h.chart(),null); assert.equal(h.timers.size,0);
+});
+
+test('同帧卸下再戴回也清掉旧星图，同帽刷新保留，动作停止注销观察', async () => {
+  const h=capricornHarness(), watchers=[];
+  h.context.MutationObserver=class {
+    constructor(callback){this.callback=callback;}
+    observe(el,options){if(options.attributes){this.el=el; this.options=options; watchers.push(this);}}
+    disconnect(){this.disconnected=true;}
+  };
+  h.wear(); await h.act();
+  const watch=watchers[0];
+  assert.equal(watch.el,h.mine.querySelector('.wearBox'));
+  assert.deepEqual([...watch.options.attributeFilter],['data-local-hat']);
+  assert.equal(watch.options.attributeOldValue,true);
+  watch.callback([{oldValue:'10358'}]); assert.ok(h.chart());
+  h.wear('default'); h.wear(); watch.callback([{oldValue:'10358'},{oldValue:null}]);
+  assert.equal(h.chart(),null); assert.ok(watch.disconnected);
+  await h.act(); h.api.stop(h.mine); assert.ok(watchers[1].disconnected);
+});
+
+test('摩羯星图适应后排与左右边缘，透传点击，减少动态时保持静态', async () => {
+  const h=capricornHarness(); h.wear();
+  for (const [x,y] of [[0,0],[974,133],[400,269],[0,270],[487,400],[974,490]]) {
+    h.mine.style.left=x+'px'; h.mine.style.top=y+'px';
+    await h.act();
+    const rect=h.chart().style, k=.86+.28*Math.max(0,Math.min(1,(y-90)/485));
+    const left=x+25+k*(parseFloat(rect.left)-25), top=y+65+k*(parseFloat(rect.top)-65);
+    assert.ok(left>=0&&left+220*k<=1024&&top>=60&&top+150*k<=555);
+    assert.ok(top+150*k<y-20||left>x+68||left+220*k<x-20);
+  }
+  h.api.stop(h.mine);
+  const read=name=>fs.readFileSync(path.join(legacy,name),'utf8');
+  const css=read('local-native-action.css'), file='UI/native-action/capricorn-chart-v1.svg';
+  assert.match(css,/#move \.wearBox\[data-local-hat="10358"\].*#actionPanel::before/);
+  assert.match(css,/\.dancing > \.capricorn-chart\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css,/\.dancing:has\(> \.capricorn-chart\)\s*\{[^}]*z-index:\s*191\s*!important/);
+  assert.match(css,/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.capricorn-chart\s*\{\s*animation: capricorn-dawn/);
+  assert.ok(css.includes(file)); assert.match(read(file),/羊头鱼尾.*本机示意/);
+  assert.doesNotMatch(read(file),/<(?:image|script|audio|animate|foreignObject)\b/i);
+  const loading={}; vm.runInNewContext(read('local-loading.js'),loading);
+  assert.ok(loading.BoxLoading.assetGroups.game.includes('/legacy/'+file));
+  assert.ok(!loading.BoxLoading.assetGroups.gameEntry.includes('/legacy/'+file));
+});
+
 test('local greet calls the native controller and the source GIF bytes and registration remain intact', () => {
   const game = fs.readFileSync(path.join(legacy, 'local-game.js'), 'utf8');
   const click = game.slice(game.indexOf("$('#actionGreet').onclick"), game.indexOf("$('#actionDance').onclick"));

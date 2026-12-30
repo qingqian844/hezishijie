@@ -6,17 +6,54 @@
   const parts=['stroke','color','foot'];
   const sitParts=['foot','color','out'],svgNS='http://www.w3.org/2000/svg';
   let sequence=Date.now(),sitBankPromise=null,poseBankPromise=null,sitObserver=null;
+  // 盒报 103 提到摩羯座的舞蹈星图。沿用原舞点，星图及 96 帧时长为本机示意。
+  function hideChart(state){
+    const chart=state?.chart;if(!chart)return;
+    state.chart=null;chart.observer?.disconnect();clearTimeout(chart.timer);chart.node?.remove();
+  }
+  function prepareChart(sprite,state){
+    if(state.kind!=='dance'||(sprite.id!=='move'&&!sprite.classList.contains('remote-avatar')))return;
+    const wear=sprite.querySelector('.wearBox');
+    if(wear?.dataset.localHat!=='10358')return;
+    const chart=state.chart={wear,epoch:root.BoxOnline?.sceneEpoch};
+    // Repainting the same hat is harmless, but removing and re-donning it
+    // between two animation frames still ends this particular performance.
+    if(root.MutationObserver){
+      chart.observer=new root.MutationObserver(changes=>{
+        if(wear.dataset.localHat!=='10358'||changes.some(row=>row.oldValue!=='10358'))hideChart(state);
+      });
+      chart.observer.observe(wear,{attributes:true,attributeOldValue:true,attributeFilter:['data-local-hat']});
+    }
+  }
+  function showChart(sprite,state){
+    const chart=state.chart;if(!chart)return;
+    const node=chart.node=document.createElement('span'),pos=root.getComputedStyle(sprite);
+    node.className='capricorn-chart';node.setAttribute('role','img');
+    node.setAttribute('aria-label','摩羯座 · 羊头鱼尾星图（本机示意）');
+    node.textContent='摩羯座星图 · 本机示意';
+    // The 1024 × 630 stage scales around the feet (25,65). In the back
+    // row place the sky beside the dancer, clear of the hat and top HUD.
+    const x=parseFloat(pos.left),y=parseFloat(pos.top),beside=y<270;
+    node.style.left=(beside?(x<487?93:-263):Math.max(40-x,Math.min(-85,764-x)))+'px';
+    node.style.top=(beside?Math.max(75-y,-60):-214)+'px';
+    node.style.setProperty('--chart-time',chart.duration+'ms');
+    sprite.appendChild(node);
+    chart.timer=setTimeout(()=>hideChart(state),chart.duration);
+  }
+  for(const event of ['box:scenechanged','box:logout']){
+    root.addEventListener(event,()=>{for(const sprite of active)hideChart(states.get(sprite));});
+  }
   function stop(sprite){
     if(!sprite)return;
     const state=states.get(sprite);
     if(state){
-      states.delete(sprite);clearTimeout(state.timer);
+      states.delete(sprite);clearTimeout(state.timer);hideChart(state);
       if(state.raf)root.cancelAnimationFrame(state.raf);
       for(const cancel of state.cancelLoads)cancel();
       state.cancelLoads.length=0;
     }
     active.delete(sprite);
-    sprite.querySelectorAll('.native-dance-animation,.native-greet-animation,.native-action-body-animation,.native-sit-body-animation,.native-sit-foot-animation').forEach(node=>node.remove());
+    sprite.querySelectorAll('.native-dance-animation,.native-greet-animation,.native-action-body-animation,.native-sit-body-animation,.native-sit-foot-animation,.capricorn-chart').forEach(node=>node.remove());
     sprite.classList.remove('dancing','greeting','sitting');
   }
   function tint(sprite,skin){
@@ -78,6 +115,10 @@
   function drawAction(sprite,state,time=Date.now()){
     if(states.get(sprite)!==state)return false;
     if(!sprite.isConnected||!mountAction(sprite,state)){stop(sprite);return false;}
+    const chart=state.chart;
+    if(chart&&(!chart.wear.isConnected||chart.wear.dataset.localHat!=='10358'||
+        chart.epoch!==root.BoxOnline?.sceneEpoch||sprite.classList.contains('moving')||
+        time-state.startedAt>=chart.duration))hideChart(state);
     const index=Math.floor(Math.max(0,time-state.startedAt)/state.entry.frameMs)%state.entry.frames.length;
     if(state.frameIndex!==index){
       const frame=state.entry.frames[index];
@@ -93,13 +134,15 @@
   async function play(sprite,skin,kind){
     if(!sprite)return false;stop(sprite);
     const state={kind,direction:3,skin:skin||'lightblue',cancelLoads:[],timer:null,raf:0,bank:null,nodes:null,frameIndex:-1};
+    prepareChart(sprite,state);
     state.footUrl='/legacy/wear/avatar/gifAni/foot_'+kind+'.gif?'+kind+'='+ ++sequence;
     states.set(sprite,state);active.add(sprite);watchSits();
     const [bank,footReady]=await Promise.all([cancellable(loadPoseBank(),state),load(state.footUrl,state)]);
     if(states.get(sprite)!==state)return false;state.cancelLoads.length=0;
     if(!bank||!footReady||!sprite.isConnected){stop(sprite);return false;}
     state.bank=bank;state.entry=bank.actions[kind];state.startedAt=Date.now();
-    if(!drawAction(sprite,state))return false;animateAction(sprite,state);
+    if(state.chart)state.chart.duration=96*state.entry.frameMs;
+    if(!drawAction(sprite,state))return false;showChart(sprite,state);animateAction(sprite,state);
     state.timer=setTimeout(()=>{if(states.get(sprite)===state)stop(sprite);},600000);return true;
   }
   function dance(sprite,skin){return play(sprite,skin,'dance');}
