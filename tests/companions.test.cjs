@@ -1368,12 +1368,13 @@ test('夏日赠礼 · 十四种精灵药品可跨页定位与使用，战斗第�
   assert.equal(e.api.state.medicines.find(r=>r.id==='summerNutrition').count,1);
 });
 
-test('营救米诺 · 战前恢复确认重绘后仍核对费用和体力，依照服务端目标出战并回宫',async()=>{
+for(const legacy of [true,false])test('营救米诺 · '+(legacy?'旧局':'四守卫')+'战前恢复确认重绘后仍核对费用和体力，依照服务端目标出战并回宫',async()=>{
  const e=await setup({scene:'trialCave',server:1,visitOwner:'1000001'});
  try{
   const pet=await e.born('numbMonkey');
   const book=e.store.getSpirits(e.state.account).spirits.mino;
   const {spirits}=e.store.spiritAction(e.state.account,{action:'startMino',server:1,day:book.day,used:0,previous:null,confirmed:true});
+  if(legacy)e.db.prepare("UPDATE spirit_state SET data=json_remove(data,'$.mino.revision') WHERE account=?").run(e.state.account);
   const moved={...e.saved,scene:'trialWater'};
   const row=moved.inventory.spirits[0];row.hp=0;row.mp=2;
   e.db.prepare('UPDATE users SET profile=? WHERE account=?').run(JSON.stringify(moved),moved.account);
@@ -1381,6 +1382,7 @@ test('营救米诺 · 战前恢复确认重绘后仍核对费用和体力，依�
   e.adopt(moved);
   await e.api.openTrial();await settle();
   assert.match(e.get('.storage-count').textContent,/水神的小喽喽甲/);
+  assert.ok(e.get('.storage-count').textContent.includes(legacy?'1/3':'1/5'));
   e.label('选择试炼精灵 '+pet.name+' LV1').click();
   assert.equal(e.label('开始精灵试炼').disabled,true);
   e.get('.mino-rest').click();e.label('再想想').click();
@@ -1395,7 +1397,7 @@ test('营救米诺 · 战前恢复确认重绘后仍核对费用和体力，依�
   assert.equal(e.api.mode,'fight');assert.equal(e.api.state.fight.enemy.name,'水神的小喽喽甲');
   for(let i=0;i<8&&e.api.state.fight.status==='active';i++){e.label('使用火焰冲击').click();await settle();}
   assert.equal(e.api.state.fight.status,'won');
-  assert.match(e.get('.fight-result').textContent,/本宫 1 \/ 3/);
+  assert.match(e.get('.fight-result').textContent,legacy?/本宫 1 \/ 3/:/本宫 1 \/ 5/);
   e.get('.fight-action-done').click();await settle();
   await e.api.openTrial();assert.match(e.get('.storage-count').textContent,/水神的小喽喽乙/);
  }finally{e.db.close();}

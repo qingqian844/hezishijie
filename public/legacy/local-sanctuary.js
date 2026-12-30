@@ -22,15 +22,19 @@
   // only in the player's own cave, with the server's current day and count.
   const order=['trialFire','trialWater','trialWood','trialThunder'];
   const labels={numbMonkey:'火',dropBaby:'水',seedBaby:'木',thunderMice:'雷'};
+  const gateSize=g=>g.total??3;
   function validJourney(book){
-    return !!book&&['ready','active','paused','chest','escort','home'].includes(book.state)&&
+    const size=book?.revision===2?5:3;
+    return !!book&&[1,2].includes(book.revision??1)&&['ready','active','paused','chest','escort','home'].includes(book.state)&&
       Number.isInteger(book.used)&&book.used>=0&&book.used<=3&&book.remaining===3-book.used&&
       Number.isSafeInteger(book.day)&&Array.isArray(book.gates)&&book.gates.length===4&&
-      book.gates.every((g,i)=>g?.scene===order[i]&&Number.isInteger(g.count)&&g.count>=0&&g.count<=3&&
+      book.gates.every((g,i)=>g?.scene===order[i]&&Number.isInteger(g.count)&&gateSize(g)===size&&g.count>=0&&g.count<=size&&
         Object.hasOwn(labels,g.id)&&Object.hasOwn(labels,g.weak)&&
-        (g.count===3?g.next===null:typeof g.next?.title==='string'&&
+        (g.count===size?g.next===null:typeof g.next?.title==='string'&&
+          (g.total===undefined||g.next.leader===(g.count===size-1))&&
+          (size!==5||!g.next.leader||g.next.level===20)&&
           (book.state!=='active'||typeof g.next.ticket==='string')))&&
-      book.cleared===book.gates.filter(g=>g.count===3).length&&
+      book.cleared===book.gates.filter(g=>g.count===size).length&&
       (book.state==='ready'?book.id===null:typeof book.id==='string')&&
       (!['chest','escort','home'].includes(book.state)||book.cleared===4);
   }
@@ -113,21 +117,24 @@
     note.setAttribute('role','status');
     const row=el('div','mino-gates');
     for(const gate of book.gates){
-      const {scene,name,label,weak,mark,count,id}=gate,win=count===3;
+      const {scene,name,label,weak,mark,count,id}=gate,size=gateSize(gate),win=count===size;
       const card=button('',()=>enterDoor(v,v.gates.get(scene)),'mino-card'+(win?' won':''));
       card.dataset.realm=scene;card.disabled=retry||state!=='active'||win;
-      card.setAttribute('aria-label',label+(win?' 已获胜':' 挑战'+name));
+      card.setAttribute('aria-label',label+(win?' 已获胜':' 挑战'+name+' · 已胜 '+count+' / '+size));
       const portrait=el('div','mino-portrait'),image=el('img','');
       image.alt='';image.src='/legacy/map/spirit/'+id+'.png';image.draggable=false;
       const steps=el('div','mino-steps');
-      for(const [i,key] of ['甲','乙','王'].entries())steps.append(el('i',i<count?'lit':i===count?'go':'',i<count?'✓':key));
+      const order=size===5?'甲乙丙丁王':'甲乙王';
+      steps.dataset.total=String(size);
+      for(const [i,key] of [...order].entries())steps.append(el('i',i<count?'lit':i===count?'go':'',i<count?'✓':key));
       portrait.append(image,el('b','',mark));
       card.append(el('strong','',label),portrait,el('span','','推荐'+labels[weak]+'系精灵'),steps,
-        el('small','',win?name+'已败':count===2?'对决'+name:name+' · 喽喽'+'甲乙'[count]));
+        el('small','',win?name+'已败':count===size-1?(size===5?'20 级 · ':'对决')+name:name+' · 喽喽'+order[count]));
       row.append(card);
     }
     const footer=el('div','mino-actions'),hint=el('p','mino-rule',
-      '本机重温 · 每宫两名小喽喽。败退、逃跑或超时会中断本次营救。每天零点恢复三次机会。');
+      (book.revision===2?'每宫四名守卫，最后挑战 20 级头领。':'旧局每宫两名守卫，救出米诺后新局为四名。')+
+      '败退、逃跑或超时会中断。每天零点恢复三次机会。');
     const back=()=>enterDoor(v,document.getElementById('trialCaveHome'));
     if(!retry){
       if(['ready','paused','home'].includes(state)){
@@ -168,7 +175,7 @@
       for(const g of r.gates){
         const node=v.gates.get(g.scene);
         if(!node)continue;
-        const win=g.count===3;
+        const win=g.count===gateSize(g);
         node.classList.toggle('lit',win);
         node.setAttribute('aria-label',g.label+(win?' · 已获胜':''));
       }
@@ -189,7 +196,7 @@
       }
       if(enemy){
         v.hint.textContent='营救米诺 · '+enemy+'　推荐'+labels[gate.weak]+'系精灵';
-        v.sub.textContent='本宫已胜 '+gate.count+' / 3　·　属性克制时攻击技能威力 +25%';
+        v.sub.textContent='本宫已胜 '+gate.count+' / '+gateSize(gate)+(gate.next.level?'　·　头领 20 级':'')+'　·　属性克制时攻击技能威力 +25%';
       }else if(r.state==='paused')v.hint.textContent='营救中断，请回山洞继续。这里仍可以练习。';
       else if(r.state==='chest'||r.state==='escort')v.hint.textContent='四位头领都打败了，快回神秘山洞找米诺！';
       else if(active)v.hint.textContent=gate.name+'已败！回神秘山洞去下一个宫殿。';

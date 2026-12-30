@@ -2480,3 +2480,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `catalog.showcase` 增加 `41000056` 至 `41000060`。`buyShowcase` 核对本人市场、报价、币种和余额，按所选车辆单独入库。
 - `makeTransport` 仅认 `41000056` 的本人实例、`charmId` 为 `42000031`、`vehicleId` 为 `40031` 的组合。`checkTransport` 同时兼容玲珑蛇和搞怪系列两条路线。
+
+### 营救米诺的四宫挑战（第 743 批）
+
+- `GET /api/spirits` 的营救视图按本局 `revision` 给出各宫 `count`、`total` 和 `next`。无版本的旧进度保持三战，新建局每宫五战。
+- `POST /api/spirits/action` 使用 `startMino`、`startFight` 的 `trial` 和 `mino` 凭据、`openMinoChest`、`escortMino`。头领等级、胜局推进、四宫完成和奖励均核对本局记录。

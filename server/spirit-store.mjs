@@ -367,9 +367,10 @@ export function createSpiritStore({talent,drawSpiritAura,drawGrowthStar,isDeploy
     if(shrine)requireShrine(profile,getLiveActor(profile.account,session),profile.scene,profile.server);
     const special=mode==='tower'||mode==='boss',course=mode==='course';
     const foe=shrine&&trialGuardian(profile.scene),id=foe?.id||'seedBaby';
-    const mission=mode==='trial'&&minoEnemy(data,profile.scene,body.mino);
-    const factor=mode==='tutorial'?.55:mission?.scale??1,base=(special||course||mode==='mirror'||mode==='friendship')?null:spiritStats(id,row.level,0);
-    const enemy=base&&{id,name:mode==='tutorial'?'教学种子娃娃':mission?.name||foe?.name||'试炼种子娃娃',level:row.level,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
+    const mission=mode==='trial'&&minoEnemy(data,profile.scene,body.mino,row.level);
+    const enemyLevel=mission?.level??row.level;
+    const factor=mode==='tutorial'?.55:mission?.scale??1,base=(special||course||mode==='mirror'||mode==='friendship')?null:spiritStats(id,enemyLevel,0);
+    const enemy=base&&{id,name:mode==='tutorial'?'教学种子娃娃':mission?.name||foe?.name||'试炼种子娃娃',level:enemyLevel,stats:{...base,maxHp:Math.floor(base.maxHp*factor),attack:Math.max(1,Math.floor(base.attack*factor)),defense:Math.floor(base.defense*factor)},hp:Math.floor(base.maxHp*factor),mp:base.maxMp};
     // The persisted trial receipt validates this interval exactly, even if
     // a clock tick lands between constructing the two properties.
     const startedAt=now();

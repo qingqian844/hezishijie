@@ -13,7 +13,7 @@
   const groups=[
     {rooms:['4','5','square'],id:'starRain',title:'星星雨',files:['local-star-rain.css?v=video-503']},
     {rooms:fieldRooms,id:'field',title:'物件互动',files:['local-station-interactions.css?v=video-729']},
-    {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-710']},
+    {rooms:['spiritRoom',...shrines],id:'sanctuary',title:'精灵试炼',files:['local-sanctuary.css?v=video-743']},
     {rooms:mirrorRooms,id:'mirror',title:'反转世界',files:['local-mirror.css?v=video-282']},
     {rooms:['towerHall',...Array.from({length:8},(_,i)=>'tower'+(2+i)+'F')],id:'tower',title:'使命之塔',files:['local-tower.css?v=video-362']},
     {rooms:marketRooms,id:'flea',title:'跳蚤市场',files:['local-flea.css?v=video-229']},
@@ -49,7 +49,7 @@
   // A scene module only registers its mount function. It cannot start an
   // activity until applyScene commits the destination (which may be cancelled).
   const activities=new Map([
-    ...shrines.map(id=>[id,['local-sanctuary.js?v=video-575','BoxSanctuary','精灵试炼']]),
+    ...shrines.map(id=>[id,['local-sanctuary.js?v=video-743','BoxSanctuary','精灵试炼']]),
     ...mirrorRooms.map(id=>[id,['local-mirror.js?v=video-282','BoxMirror','精灵回声']]),
     ['oasis',['local-oasis-finds.js?v=video-708','BoxOasisFinds','绿洲拾旧货']],
     ['lightyear',['local-lightyear.js?v=video-225','BoxLightyear','星印册']],

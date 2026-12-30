@@ -121,6 +121,9 @@ dialog.mino-sheet{
   background:var(--edge);box-shadow:0 0 0 2px var(--edge)}
 .mino-card span{font-size:16px}
 .mino-steps{gap:9px;height:43px}
+.mino-steps[data-total="5"]{gap:5px}
+.mino-steps[data-total="5"] i{width:27px}
+.mino-steps[data-total="5"] i:last-child:not(.go):not(.lit){background:#ffdc73;color:#743515;border-color:#bc6121}
 .mino-steps i{font:700 14px/24px 'PingFang SC','Microsoft YaHei',sans-serif;border-radius:50%;width:29px;border:2px solid #987f8b;background:#eee4dd;color:#654957}
 .mino-steps .go{color:white;background:var(--edge);border-color:var(--edge);box-shadow:0 0 0 2px #f8cc58}
 .mino-steps .lit{background:#227347;color:#ffffa4;border-color:#54ae55}

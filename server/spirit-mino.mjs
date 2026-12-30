@@ -2,13 +2,17 @@ import {ApiError} from './auth.mjs';
 import {trialGuardian,requireShrine} from './spirit-sanctuary.mjs';
 import {grantMedicines,TASK_KIT} from './spirit-medicines.mjs';
 
-// 5068 110782 describes three rescue attempts daily, four leaders, minions
-// before each leader, a chest, then the way home. Two sentries, their stats,
-// the carry-over after a loss, and the item in the chest are local rules.
+// 5068 110782: four leaders, three attempts per day, chest and escort.
+// Box News 61 (2012-12-05) gives four guards and a level 20 leader.
+// Scale factors, progress after a loss and the chest item are local rules.
+// A rescue in progress keeps its original format until Mino is home.
 const dayMs=86400000,shift=28800000;
 const dayOf=time=>Math.floor((time+shift)/dayMs)*dayMs-shift;
 const halls=['trialFire','trialWater','trialWood','trialThunder'];
-const phases=['小喽喽甲','小喽喽乙','头领'];
+const revision=save=>save?save.revision??1:2;
+const guards=['小喽喽甲','小喽喽乙','小喽喽丙','小喽喽丁'];
+const scales={1:[.55,.75,1],2:[.55,.75,.82,.90,1]};
+const total=save=>scales[revision(save)].length;
 const leaders=['炎王','水神','木皇','雷神'];
 const fail=(code,message)=>{throw new ApiError(409,'MINO_'+code,message);};
 const current=(save,time)=>({day:dayOf(time),used:save?.day===dayOf(time)?save.used:0});
@@ -20,9 +24,10 @@ const priorReward=data=>!data.rescue?.receiptId&&(data.mino?.priorReward??
 const phase=(save,scene)=>save?.path?.[scene]?.length??0;
 function next(save,scene){
   const step=phase(save,scene),index=halls.indexOf(scene);
-  if(step>=phases.length)return null;
-  const boss=leaders[index],leader=step===2;
-  return {title:leader?boss:boss+'的'+phases[step],leader,
+  if(step>=total(save))return null;
+  const boss=leaders[index],leader=step===total(save)-1;
+  return {title:leader?boss:boss+'的'+guards[step],leader,
+    ...(leader&&revision(save)===2&&{level:20}),
     ...(save?.state==='active'&&{ticket:save.id+'/'+scene+'/'+step})};
 }
 
@@ -32,9 +37,9 @@ export function minoView(data,scene,time){
   const gates=halls.map(key=>{
     const {label,id,mark,weak}=trialGuardian(key);
     return {scene:key,label,id,mark,weak,name:leaders[halls.indexOf(key)],
-      count:phase(save,key),next:next(save,key)};
+      count:phase(save,key),total:total(save),next:next(save,key)};
   });
-  return {day,used,remaining:3-used,resetAt:day+dayMs,id:save?.id??null,state:save?.state??'ready',
+  return {revision:revision(save),day,used,remaining:3-used,resetAt:day+dayMs,id:save?.id??null,state:save?.state??'ready',
     gates,priorReward:priorReward(data),cleared:gates.filter(g=>!g.next).length,saved:save?.rescues??0,
     ...(save?.chest&&{chest:save.chest})};
 }
@@ -54,13 +59,14 @@ export function minoAction(p,data,body,live,time,uuid,available){
     if(data.fight?.status==='active')fail('FIGHT','还有一场精灵战斗没有结束。');
     if(!p.inventory.spirits.some(available))fail('SPIRIT','先准备一只有体力、可以出战的精灵吧。');
     data.mino={id:uuid(),previous:prior,priorReward:priorReward(data),day,used:used+1,state:'active',startedAt:time,
+      revision:save?.state==='paused'?revision(save):2,
       path:save?.state==='paused'?save.path:{},rescues:save?.rescues??0};
     return {message:save?.state==='paused'?'接着上次的进度出发！':'营救开始，任选一位头领。'};
   }
   if(!save||prior!==body.id)fail('STALE','请查看这次营救的记录。');
   if(body.action==='openMinoChest'){
     if(save.chest)return {replayed:true,message:'大宝箱已经打开，精灵活力瓶已领过。'};
-    if(save.state!=='chest'||halls.some(scene=>phase(save,scene)!==3))
+    if(save.state!=='chest'||halls.some(scene=>phase(save,scene)!==total(save)))
       fail('LOCKED','四位头领还没有全部打败。');
     const medicinesGranted=grantMedicines(data,TASK_KIT);
     save.state='escort';save.chest={id:save.id,openedAt:time,item:'vitality',quantity:1};
@@ -77,7 +83,7 @@ export function minoAction(p,data,body,live,time,uuid,available){
   return {message:'米诺获救！一起回精灵小屋吧。'};
 }
 
-export function minoEnemy(data,scene,ticket){
+export function minoEnemy(data,scene,ticket,playerLevel){
   const save=data.mino;
   const entry=save?.state==='active'&&halls.includes(scene)&&next(save,scene);
   if(!entry){
@@ -86,7 +92,10 @@ export function minoEnemy(data,scene,ticket){
   }
   if(ticket!==entry.ticket)fail('ORDER','请按顺序挑战当前的敌人。');
   const index=phase(save,scene);
-  return {name:entry.title,scale:[.55,.75,1][index],encounter:{id:save.id,index,leader:entry.leader}};
+  const rule=revision(save);
+  return {name:entry.title,scale:scales[rule][index],
+    ...(rule===2&&{level:entry.leader?20:Math.min(playerLevel,20)}),
+    encounter:{id:save.id,index,leader:entry.leader}};
 }
 
 // Only the stored fight can advance a gate. Expiry, retreat and defeat each
@@ -96,11 +105,13 @@ export function settleMino(data,fight){
   if(!mino)return;
   const save=data.mino;
   if(save?.state!=='active'||save.id!==mino.id||mino.index!==phase(save,scene)||
-     fight.mode!=='trial'||trialGuardian(scene)?.id!==fight.enemy.id)
+     fight.mode!=='trial'||!halls.includes(scene)||trialGuardian(scene)?.id!==fight.enemy.id||
+     mino.index>=total(save)||mino.leader!==(mino.index===total(save)-1)||
+     (revision(save)===2&&mino.leader&&fight.enemy.level!==20))
     fail('ORDER','营救进度与当前战斗不一致。');
   if(fight.status!=='won'){
     save.state='paused';return;
   }
   (save.path[scene]??=[]).push(fight.fightId);
-  if(halls.every(hall=>phase(save,hall)===3))save.state='chest';
+  if(halls.every(hall=>phase(save,hall)===total(save)))save.state='chest';
 }

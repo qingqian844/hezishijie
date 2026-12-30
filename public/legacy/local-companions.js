@@ -2084,6 +2084,7 @@
     const last=spiritState?.mino?.gates?.find(g=>g.scene===context.scene);
     return !!gate&&fight.shrine.scene===context.scene&&gate.index===last?.count&&
       fight.enemy?.id===last?.id&&last?.next?.ticket===body.mino&&
+      gate.leader===last.next.leader&&(!last.next.level||fight.enemy.level===last.next.level)&&
       gate.id+'/'+context.scene+'/'+gate.index===body.mino;
   }
   function renderTrial(){
@@ -2097,7 +2098,7 @@
     const mino=spiritState?.mino,gate=mino?.state==='active'&&mino.gates.find(g=>g.scene===context.scene);
     const target=gate?.next?.ticket?gate.next:null;
     const rows=ownedSpirits().filter(row=>typeof row.instanceId==='string'&&row.instanceId),pages=Math.max(1,Math.ceil(rows.length/9));trialPage=Math.max(1,Math.min(trialPage,pages));if(!rows.some(row=>row.instanceId===trialSelected))trialSelected='';const selected=rows.find(row=>row.instanceId===trialSelected),usable=()=>context===trialContext&&view===revision&&renderGuard===trialRender&&kind==='trial'&&trialHere(context)&&!busy&&!trialLoading&&trialReady;
-    panel.append(make('div','storage-count',target?'营救米诺 · '+target.title+'（'+(gate.count+1)+'/3）':'本人共有 '+rows.length+' 只精灵'));
+    panel.append(make('div','storage-count',target?'营救米诺 · '+target.title+(target.level?' · 20 级':'')+'（'+(gate.count+1)+'/'+(gate.total??3)+'）':'本人共有 '+rows.length+' 只精灵'));
     if(selected){panel.append(make('div','storage-name',selected.name),bagPicture(selected,'storage-picture'),rating(selected),details(selected));const start=button('storage-cultivate','开始精灵试炼',()=>{if(usable()&&trialSelected===selected.instanceId&&ownedSpirits().some(row=>row.instanceId===selected.instanceId)&&!spiritLocked(selected)&&spiritState?.fight?.status!=='active'&&knownNumber(selected.hp)>0)startBattle(selected.instanceId,'trial',target?{mino:target.ticket}:{});});actionContents(start,target?'出战':'试炼','UI/bb_button/spirit.png');start.disabled=!usable()||spiritLocked(selected)||spiritState?.fight?.status==='active'||!(knownNumber(selected.hp)>0);panel.append(start);}else panel.append(make('p','storage-empty-bag',active?'有未完成的战斗，请点击上方的继续按钮。':rows.length?'请选择一只本人精灵，再开始试炼。':'还没有精灵，请先在精灵小屋孵化。'));
     const grid=make('div','storage-grid');for(const row of rows.slice((trialPage-1)*9,trialPage*9)){const pick=button('storage-slot','选择试炼精灵 '+row.name+' LV'+levelText(row),()=>{if(usable()&&ownedSpirits().some(item=>item.instanceId===row.instanceId)){trialSelected=row.instanceId;errorText='';renderTrial();}});pick.disabled=!usable();pick.dataset.instance=row.instanceId;pick.setAttribute('aria-pressed',String(trialSelected===row.instanceId));pick.append(battlePortrait(row,'storage-slot-picture'));markPreferred(pick,row);grid.append(pick);}panel.append(grid);
     const previous=button('storage-previous','上一页试炼精灵',()=>{if(usable()){trialPage--;renderTrial();}}),next=button('storage-next','下一页试炼精灵',()=>{if(usable()){trialPage++;renderTrial();}});previous.disabled=!usable()||trialPage<=1;next.disabled=!usable()||trialPage>=pages;panel.append(previous,next,make('div','storage-page',trialPage+'/'+pages));
@@ -2622,7 +2623,7 @@
       const seal=fight.shrine?.acquired,minoFight=fight.shrine?.mino;
       const progress=!minoFight?'':fight.status!=='won'?'回山洞继续营救':
         minoFight.leader?(spiritState?.mino?.state==='chest'?'回山洞开启大宝箱':'头领已败，回山洞选宫殿'):
-        '本宫 '+(minoFight.index+1)+' / 3 · 再点守卫继续';
+        '本宫 '+(minoFight.index+1)+' / '+(spiritState?.mino?.revision===2?5:3)+' · 再点守卫继续';
       if(fight.party&&['lost','won'].includes(fight.status))partySummary(fight,text);
       else fightBar.append(make('div','fight-result',text+((reward?.xp===30&&fight.trialOrigin?.xpRate===2)||(fight.mirror?.xpRate===2&&reward?.xpRate===2&&reward.xp>0)?' · 双倍经验':'')+detail+(progress?'\n'+progress:seal?'\n获得「'+seal+'」印记':'')));
       const award=reward?.growth,start=fight.growthStart;
