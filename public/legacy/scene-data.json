@@ -2676,6 +2676,11 @@
         "label": "客栈收套餐"
       },
       {
+        "id": "innCashier",
+        "type": 0,
+        "label": "住店柜台"
+      },
+      {
         "id": "glassClue",
         "type": 0,
         "label": "魔镜 · 潜水客栈"
@@ -2701,6 +2706,11 @@
         "id": "droomBed",
         "type": 0,
         "label": "贝壳床 · 坐下休息"
+      },
+      {
+        "id": "droomBill",
+        "type": 0,
+        "label": "住宿单"
       }
     ],
     "doors": [

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=1024">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
+ <title>潜水客栈 · 住宿单</title>
+ <link rel="stylesheet" href="inn.css?v=video-787">
+ <script defer src="../../local-api.js"></script>
+ <script type="module" src="inn.mjs?v=video-787"></script>
+</head>
+<body>
+ <main id="desk">
+  <header>
+   <h1>潜水<span>客栈</span></h1>
+   <strong id="place">马里亚纳</strong>
+   <b id="wallet">读取随身盒币…</b>
+   <button class="foam" id="refresh">重看订单</button>
+   <button class="gold" id="dismiss">合上账本</button>
+  </header>
+  <section>
+   <aside>
+    <div class="porthole"><img src="reef.svg?v=video-787" alt="海马和海底贝壳床"></div>
+    <b id="guest">欢迎光临</b>
+    <div class="age"><b id="age">盒龄</b><span id="extra"></span></div>
+    <progress class="meter" id="water" aria-label="本岁累计时长" max="36000000" value="0"></progress>
+    <span id="credit">每满 10 小时长 1 岁</span>
+   </aside>
+   <article>
+    <div class="mast"><h2 id="title">正在取住宿单</h2><b id="tag">本机重温</b></div>
+    <div id="paper" role="region" aria-labelledby="title"></div>
+    <nav id="actions" aria-label="柜台操作"></nav>
+   </article>
+  </section>
+  <footer>
+   <b>本机规则</b>
+   <span id="note" role="status" aria-live="polite">免费体验保留。只有进客房再次确认才会扣盒币。</span>
+   <button id="retry" class="gold" hidden>重查原单</button>
+  </footer>
+ </main>
+</body>
+</html>

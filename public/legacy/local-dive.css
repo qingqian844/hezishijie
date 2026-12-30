@@ -110,6 +110,17 @@
  left:355px;top:290px;width:86px;height:76px;
  background-image:url("canvas/mall/assets/wear/ghost.png")
 }
+#mapContainer>:is(#innCashier,#droomBill){
+ position:absolute;z-index:205;display:flex;align-items:center;justify-content:center;
+ width:142px;height:43px;box-sizing:border-box;cursor:pointer;
+ border:3px solid #73392d;border-radius:16px;box-shadow:0 3px 0 #582b22,inset 0 0 0 2px #fff6c6;
+ background:linear-gradient(#fff9ce,#ffc068 65%,#ffa04d);color:#5a271b;
+ font:bold 19px/1.15 "Microsoft Yahei","PingFang SC",sans-serif;text-align:center;text-shadow:0 1px #fff7d2;
+}
+#mapContainer>#innCashier{left:467px;top:calc(var(--dive-origin,0px) + 111px)}
+#mapContainer>#droomBill{left:588px;top:calc(var(--dive-origin,0px) + 280px);width:115px}
+#mapContainer>:is(#innCashier,#droomBill)::before{content:"";width:8px;height:8px;margin-right:8px;border-radius:50%;background:#fff5d5;border:2px solid #b47445}
+#mapContainer>:is(#innCashier,#droomBill):is(:hover,:focus-visible){outline:3px solid #fff9a4;filter:brightness(1.08)}
 #mapContainer>#xiaoma{
  left:555px;top:213px;width:52px;height:99px;
  background-image:url("world-atlas/assets/characters/qiangqiang-classic.png")

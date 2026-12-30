@@ -44,11 +44,13 @@ function give(bag,id,name){
 
 // The time bonus never touches the lease, daily gift counters, birth date or
 // offline clock. Public cards still expose only the two pre-existing values.
+export function growthTime(one,account){return progress(one,account);}
 function progress(one,account){
   const online=one('SELECT coalesce(sum(online_ms),0) AS ms FROM online_gift_days WHERE account=?',account).ms;
   const saved=one('SELECT bonus_ms,issued_at FROM citizen_growth WHERE account=?',account);
-  const credit=saved?.bonus_ms||0,ms=online+credit;
-  return {online,credit,total:ms,issuedAt:saved?.issued_at??null,
+  const inn=one('SELECT coalesce(sum(credit_ms),0) AS ms FROM diving_inn_credits WHERE account=?',account).ms;
+  const credit=saved?.bonus_ms||0,ms=online+credit+inn;
+  return {online,credit,...inn?{inn}:{},total:ms,issuedAt:saved?.issued_at??null,
     level:Math.floor(ms/YEAR),remainingHours:Math.floor((YEAR-ms%YEAR)/HOUR),
     nextDose:Math.max(0,Math.min(DOSE,GOAL-ms))};
 }
@@ -58,7 +60,12 @@ export function playAge(one,account){
 }
 
 export function createGrowthStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor}){
-  db.exec(`CREATE TABLE IF NOT EXISTS citizen_growth(
+  db.exec(`CREATE TABLE IF NOT EXISTS diving_inn_credits(
+    stay TEXT PRIMARY KEY,account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
+    credit_ms INTEGER NOT NULL CHECK(credit_ms BETWEEN 0 AND 302400000),
+    settled_at INTEGER NOT NULL CHECK(settled_at>=0)) STRICT;
+    CREATE INDEX IF NOT EXISTS diving_inn_credits_by_account ON diving_inn_credits(account);
+    CREATE TABLE IF NOT EXISTS citizen_growth(
     account TEXT PRIMARY KEY REFERENCES users(account) ON DELETE CASCADE,
     bonus_ms INTEGER NOT NULL DEFAULT 0 CHECK(bonus_ms BETWEEN 0 AND 576000000),
     issued_at INTEGER CHECK(issued_at>=0)) STRICT;

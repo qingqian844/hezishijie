@@ -2702,3 +2702,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/moon-race` 取 `moon` 个人赛程、场次和猜中次数。重看结果不用再次提交。
 - `POST /api/moon-race/action` 的 `start` 要求 `confirmed`、`choice`、`owner`、`server`、`previous` 和 `requestId`。赛程在发令时保存，原请求重放不会另开一场。
+
+### 潜水客栈住宿与离线盒龄（第 787 批）
+
+- `GET /api/diving-inn` 返回本人当前报价、待退住宿和上一单。`POST /api/diving-inn/action` 的 `offer` 在柜台读完须知后生成十分钟报价。`cancel` 只撤销未付款报价。
+- `pay` 在客房核对本人、站台、帽子、套餐、天数和余额。`checkout` 核实住宿单并一次结算。同一 `requestId` 重发只回原单和当前资料。

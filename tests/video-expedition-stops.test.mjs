@@ -190,6 +190,18 @@ test('underwater art follows the real picture origin at half scale, including la
  load('ditch');top=80;pic.emit('load');assert.equal(root.style['--dive-origin'],'-15px');
 });
 
+test('潜水客栈 · 大厅柜台、客房住宿单可点击和键盘进入，离场后旧按钮失效',()=>{
+ const {load,get,opened}=world();
+ load('inn');const counter=get('innCashier');
+ assert.equal(counter.getAttribute('aria-label'),'住店柜台');assert.equal(counter.tabIndex,0);
+ counter.emit('keydown',{key:' '});assert.deepEqual(opened.at(-1).slice(0,3),['innCashier','住店柜台','inn']);
+ counter.click();assert.equal(opened.length,2);
+ load('divingroom');const bill=get('droomBill');
+ bill.emit('keydown',{key:'Enter'});assert.deepEqual(opened.at(-1).slice(0,3),['droomBill','住宿单','divingroom']);
+ bill.click();assert.equal(opened.length,4);counter.click();assert.equal(opened.length,4);
+ load('inn');bill.click();assert.equal(opened.length,4);
+});
+
 test('the guest cabin can only be reached from reception; door and bed are separate keyboard targets',async()=>{
  const {load,get,api,opened,exits}=world();
  assert.equal(api.load('divingroom'),false);

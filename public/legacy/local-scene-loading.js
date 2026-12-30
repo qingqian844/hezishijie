@@ -33,7 +33,7 @@
     {rooms:['matou','dada'],id:'voyage',title:'航海',files:['local-voyage.css?v=video-98']},
     {rooms:['8','6','beach','snowMount','tribe','volcano','dinosaur','ditch','stonehenge','boomzone','hmos','mosNest',...Array.from({length:12},(_,i)=>'mos'+String(i+1).padStart(2,'0'))],id:'worldBattle',title:'场景活动',files:['local-world-battles.css?v=video-542']},
     {rooms:['7','square','volcano','ditch','beach','blackHole','boxSchool','illusionSwamp','gravelDesert','deepSea','lightyear','midao','meditationRoom','leitai','jurassicForest','6','pyramid','termitarium'],id:'expeditions',title:'隐卫探险',files:['local-expeditions.css?v=video-431']},
-    {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-697']},
+    {rooms:['8','ditch','inn','divingroom','colaShip','ballRoom'],id:'dive',title:'海底世界',files:['local-dive.css?v=video-787']},
     {rooms:['5'],id:'birth',title:'出生证',files:['local-birth-certificate.css?v=video-84']},
     {rooms:['oasis'],id:'oasisFinds',title:'绿洲拾旧货',files:['local-oasis-finds.css?v=video-709']},
     {rooms:galaxyRooms,id:'galaxyParts',title:'银河七号',files:['local-galaxy-parts.css?v=video-52']},

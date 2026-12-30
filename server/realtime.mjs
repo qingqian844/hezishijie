@@ -486,13 +486,13 @@ export function attachRealtime({server,store,sceneIds,sceneStops,origin,now:game
     try{store.recordOnlinePresence?.(c.account,true);}catch{}
     try{const result=store.recordTeamOnlinePresence?.(c.account,true);if(result?.notifyAccounts?.length)void notifyTeamChat(result.notifyAccounts);}catch{}
   }
-  function remove(c,{persist=true}={}){
+  function remove(c,{persist=true,replaced=false}={}){
     if(c.removed)return;
     if(c.room)observeDrive(c,false);
     if(persist)void save(c,true);
-    c.delivered?.clear();c.removed=true;leave(c,persist);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false);}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
+    c.delivered?.clear();c.removed=true;leave(c,persist);clients.delete(c.ws);if(accounts.get(c.account)===c){accounts.delete(c.account);try{store.recordPresence?.(c.account,false);}catch{}try{store.recordOnlinePresence?.(c.account,false,{replaced});}catch{}try{store.recordTeamOnlinePresence?.(c.account,false);}catch{}duelPresenceChanged(c.account);activityPresenceChanged(c.account,{connected:false});}counts();notifyPresence(c.account);
   }
-  function kick(c,code,reason){remove(c,{persist:false});if(c.ws.readyState===WebSocket.OPEN)c.ws.close(code,reason);}
+  function kick(c,code,reason){remove(c,{persist:false,replaced:code===4009});if(c.ws.readyState===WebSocket.OPEN)c.ws.close(code,reason);}
   async function authenticated(c){
     if(c.removed)return false;
     try{store.assertIpAllowed?.(c.ip);}catch(value){error(c,value.code,value.message);kick(c,4003,'Network temporarily banned');return false;}

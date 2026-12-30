@@ -16,7 +16,7 @@
     const a=g?.age,rules=g?.rules,bag=p.inventory.items;
     if(!same(g)||!whole(p.coins)||typeof p.name!=='string'||rules?.id!=='local-growth-v1'||rules.perBottle!==5||
        rules.hoursPerBottle!==5||rules.perYear!==10||rules.price!==10||rules.required!==16||
-       !whole(a?.online)||!whole(a.credit)||a.credit>limit||a.total!==a.online+a.credit||
+       !whole(a?.online)||!whole(a.credit)||a.credit>limit||a.inn!==undefined&&!whole(a.inn)||a.total!==a.online+a.credit+(a.inn||0)||
        a.level!==Math.floor(a.total/(10*hour))||a.nextDose!==Math.max(0,Math.min(5*hour,limit-a.total))||
        a.issuedAt!==null&&(!whole(a.issuedAt)||a.issuedAt>8.64e15)||g.hasCard!==(count(bag,'12052')>0)||
        !Array.isArray(g.kinds)||g.kinds.length!==4||
@@ -213,6 +213,10 @@
       link('blackHole','去捕捉','catch');
       link(g.hasCard?null:'townHall',g.hasCard?'看身份证':'去领证','card');
       if(brew)link(null,'神叨叨测试','quiz');
+      if(mode==='book'){
+        if(a.inn)hint='住宿累计增加 '+moment(a.inn)+' 盒龄时长，已计入总进度。在线 10 小时增加一岁。';
+        button(nav,'住宿单',()=>root.parent.BoxGame?.openYinweiFrame?.('canvas/diving-inn/index.html?v=video-787#book','潜水客栈 · 住宿单',scene),'quiet');
+      }
     }
     if(body){
       if(body.action==='brew')hint='合成成功！已放入背包：'+kinds.find(k=>k.potion===r.reward).label+' × 1。';

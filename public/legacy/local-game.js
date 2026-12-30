@@ -218,6 +218,7 @@
     moveTo(event.clientX-25,event.pageY-65,false,{exit:true,doorId:door.id,onArrival:()=>{
       if(scene!==origin||!door.isConnected||!permit())return;
       if(scene==='divingroom'&&!window.BoxOnline?.ready){modal('系统提示','客栈正在重新连接，请稍后退房。');return;}
+      if(scene==='divingroom'&&destination==='inn'&&$('#droomBill'))return divingRoomDoor(door);
       if(origin==='towerHall'&&/^tower[1-9]F$/.test(destination)&&window.BoxSceneDecorations?.enterTower){
         return window.BoxSceneDecorations.enterTower(Number(destination[5]),()=>{
           if(scene===origin&&door.isConnected)window.BoxScenes?.load(destination);
@@ -2487,7 +2488,7 @@
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||scene!=='treeHouse'||actor.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        !/^canvas\/growth\/index\.html\?v=video-782(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
+        !from.startsWith(growthPage)||!/^(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from.slice(growthPage.length)))return;
       const places={pitch:'7',park:'2',wetland:'7',library:'book',thanks:'paintingRoom'};
       if(!Object.hasOwn(places,v))return;
       closeFrame();stop();
@@ -2860,7 +2861,7 @@
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
         url='canvas/bhcatch/index.html';title='捕捉成长剂';
       }else if(v==='treeHouse'||v==='coffee2'||v==='townHall'){
-        url='canvas/growth/index.html?v=video-782';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
+        url=growthPage;title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
       }else return;
     }else if(rule==='pearl'){
       if(!framePath()?.startsWith('canvas/pearls/index.html'))return;
@@ -3399,7 +3400,7 @@
     if(bidding)return topTrip(place,()=>window.onSceneHotspot('auctionHall'));
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
-      ?openYinweiFrame('canvas/growth/index.html?v=video-782#paper-'+issue,'神叨叨研究所',place)
+      ?openYinweiFrame(growthPage+'#paper-'+issue,'神叨叨研究所',place)
       :openYinweiFrame('canvas/paint/story.html?v=video-777#'+(reading?'read-':'')+topic,reading?'故事泡泡机':'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
@@ -4040,6 +4041,20 @@
       }
       openFrame(url,title);
     };if(prompt){const pending=modal('小游戏',prompt,true).then(v=>{if(v)open()});if(guard)return pending;}else open();}
+  function openDivingInn(mode='desk'){
+    stop();return openYinweiFrame('canvas/diving-inn/index.html?v=video-787#'+mode,'潜水客栈 · 住宿单',scene);
+  }
+  async function divingRoomDoor(door){
+    const owner=window.BoxAPI?.getProfile?.(),epoch=window.BoxOnline?.sceneEpoch,turn=frameEpoch;
+    const here=()=>scene==='divingroom'&&door.isConnected&&epoch===window.BoxOnline?.sceneEpoch&&
+      window.BoxAPI?.getProfile?.()?.account===owner?.account&&owner?.server===window.BoxOnline?.room?.server&&turn===frameEpoch;
+    // Free guests still leave with one click. A bill lookup never locks the door.
+    let bill;
+    try{bill=(await window.BoxAPI.request('/api/diving-inn',{adoptProfile:false})).inn;}catch{}
+    if(!here())return;
+    if(bill?.account===owner?.account&&bill?.stay&&bill.server===owner.server)return openDivingInn('door');
+    window.BoxScenes?.load('inn',{beforeCommit:here});
+  }
   function openRaft(key){
     stop();return openYinweiFrame('canvas/rafts/index.html#'+key,key==='stall'?'路易88 · 海滩补给':'你来划我来砸',scene);
   }
@@ -4050,9 +4065,10 @@
   function openCrystalBall(){
     stop();return openYinweiFrame('canvas/crystal/index.html','个性精灵 · 魔法水晶球',scene);
   }
+  const growthPage='canvas/growth/index.html?v=video-787';
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
-    stop();return openYinweiFrame('canvas/growth/index.html?v=video-782#'+encodeURIComponent(key||'book'),name,scene);
+    stop();return openYinweiFrame(growthPage+'#'+encodeURIComponent(key||'book'),name,scene);
   }
   const memoryStops=['1','square','coffee','7','6'];
   function openMemory(){
@@ -4760,6 +4776,8 @@
     if(id==='egg1'&&scene==='forest'){
       stop();modal('你找到了一个彩蛋','“超级小玉”在《登上龙嘴》挑战中以 98940 分获得第一名！谢谢这位小盒子的坚持与努力。');return;
     }
+    if(id==='innCashier'&&scene==='inn')return openDivingInn();
+    if(id==='droomBill'&&scene==='divingroom')return openDivingInn('bill');
     if(id==='droomBed'&&scene==='divingroom'){
       const [x,y]=window.BoxScenes.scenes.divingroom.ops.find(op=>op.id===id).doorway.foot;
       moveTo(x-25,y-65,false,{exit:true,onArrival:()=>{if(scene==='divingroom')sitDown(2);}});return;
