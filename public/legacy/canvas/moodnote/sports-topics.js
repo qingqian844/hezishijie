@@ -173,6 +173,24 @@ function create({page,notice,profile,nonce,request,make,button,valid,dragon}){
    },'tsDedication');
    card.title='推推点歌台 · 为好友写一张文字祝福卡';head.append(card);
   }
+  const taleStyle=page.ownerDocument?.getElementById?.('ttTaleStyle');
+  if(taleStyle?.sheet&&taleStyle.getAttribute('href')==='tale-topic.css?v=video-772'){
+   const book=btn('分享秘密',async()=>{
+    const n=generation;
+    book.disabled=true;notice.textContent='正在翻开小盒子的趣事簿…';
+    try{
+     const module=await import('./tale-topic.mjs?v=video-772');
+     if(!here(n)||!book.isConnected||child)return;
+     if(module.theme!=='secret-tales'||typeof module.create!=='function')throw Error();
+     openTopic(module);
+    }catch{
+     if(here(n)&&book.isConnected&&!child)notice.textContent='趣事簿暂未载入，请重试。';
+    }finally{
+     if(here(n)&&book.isConnected&&!child)book.disabled=false;
+    }
+   },'tsTale');
+   book.title='分享你的秘密 · 小盒子的虚构趣事';head.append(book);
+  }
   if(root.BoxTuituiThemes)head.append(btn('主题推推',()=>openTopic(root.BoxTuituiThemes),'tsThemes'));
   if(root.BoxArtistTalk){
    const invite=btn('推推访谈室',()=>openTopic(root.BoxArtistTalk),'tsArtist');

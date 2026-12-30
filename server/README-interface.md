@@ -2627,3 +2627,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 - `farm.ricePrice` 列出 `cropId`、`unitPrice`、`legacyPrice`、`legacyQuantity`。旧株另带 `riceLegacy`，旧株和新株共用产品编号 `22000025`。不拆分为两种任务物品。
 - `saleAllQuote.items`、`saleAll.items` 的糯米行和单卖 `sale` 保留总数量与实收 `coins`，另列两档单价和旧价成交份数。单卖糯米与批卖均核对原请求号和报价，旧回单按原样查回。
 - `sell` 和 `sellAll` 的核单沿用原请求参数并增加 `checkOnly: true`。仅在本人自家农场读取原单，匹配后返回 `checkOnly: true`、`replayed: true` 以及当前库存。无单返回 `409 FARM_SALE_NOT_FOUND`，无需出售、扣库、增币或计入任务。
+
+### 分享你的秘密趣事簿（第 772 批）
+
+- `GET /api/tuitui/tales` 读取本期和本人的往期索引，`POST /api/tuitui/tales/action` 只提交选项键。过期后首次查看固定结果。
+- 权杖 `16049` 与聚光灯 `16003` 直接按件入包。本人本期只保留一笔领取回单，查单不重复发放。
