@@ -2,7 +2,10 @@ import {ANGLES,ITEMS,CAMPS,RACE,canRow,tile,gap,lands,exitStage} from './course.
 import {turns,attacker,acting,jobAt} from './turns.mjs?v=video-789';
 import {matches,command,orderKey} from './duel-state.mjs?v=video-789';
 import {prizeAction} from './loot.mjs?v=video-791';
-import {validSpoils,bagAgrees} from './spoils-state.mjs?v=video-791';
+import {bagAgrees} from './spoils-state.mjs?v=video-791';
+import {trade} from './shells.mjs?v=video-792';
+import {validExchange,query} from './exchange-state.mjs?v=video-792';
+import {marketPanel} from './exchange-desk.mjs?v=video-792';
 import {boardingNote,lootReport,cargoDesk} from './spoils-desk.mjs?v=video-791';
 import {seaPainter} from './duel-paint.mjs?v=video-789';
 
@@ -15,13 +18,14 @@ const box=id=>document.createElement(id);
 const campNames=['恐龙','土著'],supply=['螃蟹','冰西瓜','发酵粉'];
 const names=Object.fromEntries(ITEMS.map((id,i)=>[id,supply[i]]));
 const phases=['splash','lobby','boarding','controls','watching','outcome'];
-const actions={create:'开房',join:'上筏',ready:'准备',row:'划船',aim:'瞄准',leave:'离席',resign:'认输',checkSpoils:'战利品入包'};
+const actions={create:'开房',join:'上筏',ready:'准备',row:'划船',aim:'瞄准',leave:'离席',resign:'认输',checkSpoils:'战利品入包',readSwap:'交换记录',checkSwap:'换物'};
 const campLabel=index=>campNames[index]+'队';
 const say=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
 let data=null,closed=false,epoch=0,syncing=false,busy=false,pending=null;
 let item=ITEMS[0],angle=null,step=null,clockBase=0,paintStart=0,lastSync='',cards='';
 let frame=0,timer,warning='',until=0,askFor=null,foldFor=null,info='';
-let spoils=null;
+let spoils=null,exchange=null;
+const market=marketPanel({state:()=>({exchange,spoils,busy,pending}),free:()=>free(),post,time:()=>time()});
 const desk=cargoDesk({state:()=>({spoils,duel:data,busy}),free:()=>free(),post,pending:()=>pending,host});
 const time=()=>clockBase+performance.now();
 const free=()=>!busy&&!pending&&!closed&&data&&here();
@@ -30,7 +34,7 @@ function here(){
 }
 function close(){
   if(closed)return;
-  closed=true;epoch++;clearTimeout(timer);clearTimeout(frame);controller.abort();
+  closed=true;epoch++;market.close();clearTimeout(timer);clearTimeout(frame);controller.abort();
   for(const event of ['box:logout','box:scenechanged'])host.removeEventListener(event,close);
   host.removeEventListener('box:profile',checkScope);
 }
@@ -250,7 +254,11 @@ function render(){
   else if(r.phase==='result'){panel('outcome');outcome(r);}
   else if(!acting(r,r.seat)){panel('watching');watch(r);}
   else{panel('controls');panelState(r);}
-  desk.draw();status();animate();
+  desk.draw();market.draw();
+  if(exchange?.current)info=exchange.current.stage==='asked'&&exchange.current.hosting?
+    '有人接下你的换物牌！打开海滩换物，核对双方条件，再决定是否交换。':
+    '换物牌仍在海滩。交换或撤牌以后才能上筏。';
+  status();animate();
 }
 function animate(){
   clearTimeout(frame);
@@ -282,20 +290,20 @@ function apply(next){
   if(orderKey(next.duel)!==orderKey(data)){step=null;item=ITEMS[0];angle=null;}
   if(next.duel.room?.id!==data?.room?.id)paintStart=0;
   else if(next.duel.room?.last&&next.duel.room.last.round!==data?.room?.last?.round)paintStart=performance.now();
-  clockBase=next.serverTime-performance.now();data=next.duel;spoils=next.spoils;
+  clockBase=next.serverTime-performance.now();data=next.duel;spoils=next.spoils;exchange=next.exchange;
   render();
 }
 function schedule(delay){
   clearTimeout(timer);if(!here())return;
   const phase=data?.room?.phase;
-  const ms=delay??(phase==='countdown'?320:phase==='orders'?840:phase==='board'?1050:1900);
+  const ms=delay??(phase==='countdown'?320:phase==='orders'?840:phase==='board'?1050:exchange?.current||$('shellDesk').open?850:1900);
   timer=setTimeout(refresh,ms);
 }
 async function request(body){
   const opts={adoptProfile:false,signal};
   if(body)Object.assign(opts,{method:'POST',body});
   const response=await window.BoxAPI.request('/api/raft-duel'+(body?'/action':''),opts);
-  if(!validSpoils(response,owner,body))throw Error('木筏回信不完整，请重新核对。');
+  if(!validExchange(response,owner,body))throw Error('木筏回信不完整，请重新核对。');
   const known=data?.room,current=response.duel.room;
   if(known&&current?.id===known.id&&(current.mode!==known.mode||current.first!==known.first))
     throw Error('木筏回信中的进攻顺序有变化，请重新核对。');
@@ -311,7 +319,7 @@ async function refresh(){
       // If the window closed before a successful reply, refresh this
       // player's actual bag after a return to the same beach.
       const known=host.BoxAPI.getProfile()?.revision??0;
-      const last=next.spoils.latest?.revision??0;
+      const last=Math.max(next.spoils.latest?.revision??0,next.exchange?.last?.revision??0);
       if(!pending&&last>known){
         const {profile}=await window.BoxAPI.request('/api/session',{adoptProfile:false,signal});
         if(here()&&epoch===stamp&&matches(owner,profile)&&bagAgrees(profile,next.spoils))
@@ -328,17 +336,18 @@ async function post(body){
   try{
     const response=await request(body);
     if(!here())return;
-    if(prizeAction(body)){
+    if(prizeAction(body)||trade(body)){
       host.BoxAPI.adopt(response.profile);
       if(!here())return;
-      desk.result(response);
+      if(trade(body))market.result(response);else desk.result(response);
     }
     pending=null;warning='';apply(response);
     if(response.replayed)warn('已核对原单，这一步没有重复执行。');
   }catch(e){
     if(!here())return;
     if(prizeAction(body))desk.error(e.message||'请再核对战利品。');
-    if(!e.status||e.status>=500)pending=prizeAction(body)?{...body,action:'checkSpoils'}:body;
+    if(trade(body))market.error(e.message||'请重新查看换物牌。');
+    if(!e.status||e.status>=500)pending=prizeAction(body)?{...body,action:'checkSpoils'}:query(body);
     else{pending=null;warn(e.message||'请按现在的船位重新选择。');}
   }finally{busy=false;if(here()){render();schedule(180);}}
 }
@@ -356,7 +365,7 @@ function chooseAngle(a){
   angle=a;render();
 }
 function wire(){
-  desk.bind();
+  desk.bind();market.wire();
   for(const id of ITEMS){
     const b=box('button'),art=box('img');art.src='../../UI/item/'+id+'.svg';art.alt='';
     b.id='ammo'+id;b.append(art,box('span'));b.onclick=()=>{if(free()&&data.items[id]&&data.room&&acting(data.room,data.room.seat)&&!b.disabled){item=id;render();}};
@@ -412,7 +421,7 @@ function wire(){
   $('again').onclick=()=>{if(data?.room?.phase==='result')send('leave');};
   $('retry').onclick=()=>{if(pending)post(pending);};
   window.addEventListener('keydown',e=>{
-    if(!here()||$('rules').open||$('ask').open||$('foldAsk').open||$('cargo').open||busy||e.repeat)return;
+    if(!here()||$('rules').open||$('ask').open||$('foldAsk').open||$('cargo').open||$('shellDesk').open||busy||e.repeat)return;
     if(e.key==='Escape'){host.postMessage({type:'box-world-close-game'},location.origin);return;}
     if(!free()||data.room?.phase!=='orders'||!acting(data.room,data.room.seat)||data.room.crew[data.room.seat].locked)return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){

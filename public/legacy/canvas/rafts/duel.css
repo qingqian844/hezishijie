@@ -102,6 +102,50 @@ dialog::backdrop{background:#1539419c}
 dialog h2{font-size:26px;text-align:center}
 dialog h3{font-size:19px;color:#076c76;margin:10px 0 2px}
 dialog p{font-weight:500;font-size:17px;margin-top:6px}
+main[data-page="lobby"] header{gap:8px}
+main[data-page="lobby"] header img{width:43px}
+main[data-page="lobby"] h1{font-size:28px}
+main[data-page="lobby"] header #place{font-size:16px}
+main[data-page="lobby"] header strong{white-space:nowrap;font-size:17px;padding-inline:9px}
+main[data-page="lobby"] header button{font-size:16px;padding-inline:9px;white-space:nowrap}
+#cargo #detours button{padding-inline:10px}
+#swapBtn.live{background:#94f9d8;color:#004e4b;box-shadow:inset 0 -4px #63d7b2,0 3px #063d48}
+#shellDesk{width:894px;padding:14px 21px 16px;background:linear-gradient(#fff9d9,#ffe298)}
+#swapStation{font-size:18px;color:#82481c}
+#putAway{justify-self:end;padding-inline:22px}
+.shellGrid{display:grid;grid-template-columns:42fr 54fr;gap:12px;margin:12px 0 8px}
+.shellGrid section{display:flex;align-items:center;flex-direction:column;height:279px;padding:10px 13px;border-radius:18px;border:2px solid #b0773c}
+.shellGrid h3{font-size:21px;margin:0 0 7px}
+.shellNote{background:#fffbea}
+#terms{display:grid;grid-template-columns:1fr 36px 1fr;align-items:center;width:100%;text-align:center}
+#terms div{border-radius:14px;padding:4px;font-size:17px}
+#terms .shellBefore{background:#ffe2bc;color:#7c3914;border:2px dashed #d09854}
+#terms .shellAfter{background:#cbf3db;color:#074f47;border:2px solid #74be9a}
+#terms .arrowSpan{font-size:32px;color:#a15d22}
+#terms img{display:block;width:63px;height:63px;margin:auto}
+#terms b,#terms small{display:block;white-space:nowrap;line-height:1.35}
+#terms b{font-size:20px}
+#terms small{font-size:15px}
+#swapKit{font-size:16px;margin:5px 0 3px}
+#backCargo{font-size:16px;min-height:34px;padding:3px 19px;margin-top:auto}
+.shellGrid .shellBoard{background:linear-gradient(#138990,#085969);border-color:#084656;color:#fff8d8;box-shadow:inset 0 0 0 3px #6dd7c587}
+.shellTop{display:flex;align-items:baseline;justify-content:space-between;gap:9px;width:100%;border-bottom:2px dotted #76d6c4;margin-bottom:7px}
+.shellTop h3,.shellTop time{color:#fff2ac;font-size:20px}
+#tradeList{width:100%;overflow:auto;max-height:157px;overscroll-behavior:contain}
+#tradeList button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;width:98%;margin:2px auto 9px;min-height:45px;padding:4px 9px;font-size:17px;background:#e8fff5;border-color:#053c46;color:#115e62;box-shadow:0 3px #033b42}
+#tradeList button b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#tradeList button small{color:#8f431d}
+#handshake{flex:1;display:flex;flex-direction:column;max-width:100%;align-items:center;justify-content:center;gap:7px;text-align:center;padding:0 13px}
+#tradePeer{display:block;max-width:100%;overflow-wrap:anywhere;font-size:23px;color:#ffed90;line-height:1.27}
+#tradeHint{line-height:1.38;margin:0;font-size:18px}
+#tradeActions{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;padding:5px 0 3px}
+#tradeActions button{min-height:43px;padding:6px 13px}
+#tradeActions button:focus-visible,#tradeList button:focus-visible{outline:3px solid white;outline-offset:-5px}
+#tradeNotice{font-weight:bold;text-align:center;min-height:24px;color:#904217;margin:0;font-size:17px}
+#lastTrade{min-height:52px;display:flex;justify-content:center;align-items:center;gap:13px;background:#884c2c;border-radius:12px;padding:4px 12px;margin:7px 0 9px}
+#tradeBill{font-size:17px;color:#fff7c9;text-align:center;margin:0}
+#readTrade{white-space:nowrap;font-size:16px;min-height:35px;padding:4px 12px}
+#shellDesk .swapChoice{margin-top:2px;font-size:16px;line-height:1.32}
 #cargo{width:882px;padding:18px 23px 20px}
 #cargoBtn{white-space:nowrap}
 #cargoBtn.full{background:#ffe265;box-shadow:0 3px #a6560d,inset 0 -5px #ffc839}

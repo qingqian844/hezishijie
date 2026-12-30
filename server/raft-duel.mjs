@@ -2,6 +2,8 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
 import {count} from './island-inventory.mjs';
 import {createRaftSpoils} from './raft-spoils.mjs';
+import {createRaftExchange} from './raft-exchange.mjs';
+import {trade} from '../public/legacy/canvas/rafts/shells.mjs';
 import {prizeAction} from '../public/legacy/canvas/rafts/loot.mjs';
 import {ANGLES,CAMPS,ITEMS,RACE,canRow,resolveVolley,exitStage} from '../public/legacy/canvas/rafts/course.mjs';
 import {turns,acting,jobAt,canLaunch,resolveTurn} from '../public/legacy/canvas/rafts/turns.mjs';
@@ -94,6 +96,7 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
   const prune=sql('DELETE FROM raft_duel_receipts WHERE at<?');
   const stale=sql("DELETE FROM raft_duel_rooms WHERE (phase='result' AND due<=?) OR due<=?");
   const camp=a=>(campOf??=sql('SELECT camp FROM world_battle_camps WHERE account=?')).get(a)?.camp||'';
+  const market=createRaftExchange({db,requireProfile,persist,getLiveActor,blocked,camp,mine,legacy,uuid,isDeploymentDraining});
   const save=r=>ensure(write.run(r.phase,r.due,JSON.stringify(r),r.id));
   function code(){
     for(let i=0;i<20;i++){
@@ -208,7 +211,8 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
     const items=Object.fromEntries(ITEMS.map(id=>[id,count(p.inventory.items,id)]));
     const oldBoat=!!legacy(account);
     const side=camp(account);
-    return {serverTime:t,spoils:spoils.view(p,side,r,t),duel:{version:1,account,server,scene,camp:side,items,oldBoat,
+    const exchange=r||oldBoat?null:market.view(p,t);
+    return {serverTime:t,exchange,spoils:spoils.view(p,side,r,t),duel:{version:1,account,server,scene,camp:side,items,oldBoat,
       waiting:r||oldBoat?[]:openings(p,t),room:view(r,account,t)}};
   }
   function checkKit(p,b){
@@ -218,6 +222,7 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
     if(b.item&&!count(p.inventory.items,b.item))reject('ITEM','背包里没有这种投掷物了。');
   }
   function board(p,b,t){
+    if(market.busy(p.account,t))reject('TRADE','请先撤下换物牌再上筏。');
     if(legacy(p.account))reject('OLD','请先回双人码头离开原木筏。');
     checkKit(p,b);
     let r;
@@ -300,9 +305,23 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
     save(r);return r;
   }
   function act(account,body,ctx){
+    if(trade(body)){
+      const reply=transaction(()=>{
+        const p=current(account,ctx),t=now();
+        if(uuid(body.requestId)&&(old.get(account,body.requestId)||spoils.used(account,body.requestId)))
+          reject('REUSE','这张单号已用于别的操作。');
+        const r=sync(account,t),result=market.action(p,body,t);
+        if(result.error)return result;
+        return {...packet(result.profile,t,r),...result};
+      });
+      // An invalidated invitation has to stay cancelled, even when its
+      // owner learns about the departure through the attempted command.
+      if(reply.error)throw reply.error;
+      return reply;
+    }
     if(prizeAction(body))return transaction(()=>{
       const p=current(account,ctx),t=now();
-      if(uuid(body.requestId)&&old.get(account,body.requestId))reject('REUSE','这张单号已用于别的操作。');
+      if(uuid(body.requestId)&&(old.get(account,body.requestId)||market.used(account,body.requestId)))reject('REUSE','这张单号已用于别的操作。');
       const r=sync(account,t),result=spoils.take(p,body,t,r,!!legacy(account));
       return {...packet(p,t,r),...result};
     });
@@ -311,7 +330,7 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
     return transaction(()=>{
       const p=current(account,ctx),t=now();
       if(body.owner!==account||body.station!==p.server)reject('OWNER','角色或站台变了，请重新打开木筏。');
-      if(spoils.used(account,body.requestId))reject('REUSE','这张单号已用于领取战利品。');
+      if(market.used(account,body.requestId)||spoils.used(account,body.requestId))reject('REUSE','这张单号已用于别的操作。');
       const prior=old.get(account,body.requestId);
       if(prior&&prior.signature!==signature)reject('REUSE','原单内容不同，请重新核对。');
       stale.run(t,t-RACE.history);
@@ -332,10 +351,12 @@ export function createRaftDuel({db,now,transaction,persist,requireProfile,getLiv
     });
   }
   function depart(account){
+    market.depart(account);
     const ref=mine.get(account);
     if(ref)leave(JSON.parse(ref.state),account,now());
   }
   const busy=account=>{
+    if(market.busy(account,now()))return true;
     const row=mine.get(account);
     if(!row)return false;
     const r=JSON.parse(row.state);

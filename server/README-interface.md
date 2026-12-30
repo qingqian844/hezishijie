@@ -2727,3 +2727,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 原木筏场况新增本人 `spoils`。开战和判胜均核对任务、本人和当日记录，已在进行的旧局不会补发。
 - `POST /api/raft-duel/action` 的 `claimSpoils` 确认入包。待领取的记录独立于战报保留，按本人、房间和当天类别防止重复领取。
+
+### 海滩换物牌与两族互换材料（第 792 批）
+
+- 沿用 `POST /api/raft-duel/action`，`postSwap` 挂牌，`askSwap` 同意，`sealSwap` 由挂牌人确认，`cancelSwap` 撤销。上筏前须先撤牌或成交。
+- 同一事务内核对两边现场与背包，再交换和记单。`checkSwap` 按原单只查不办，`readSwap` 读取本人一侧成交记录。

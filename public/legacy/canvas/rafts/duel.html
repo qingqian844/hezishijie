@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <title>你来划我来砸 · 四人木筏</title>
-  <link rel="stylesheet" href="duel.css?v=video-791">
+  <link rel="stylesheet" href="duel.css?v=video-792">
   <script defer src="../../local-api.js"></script>
-  <script type="module" src="duel.mjs?v=video-791"></script>
+  <script type="module" src="duel.mjs?v=video-792"></script>
 </head>
 <body>
 <main id="harbor">
@@ -13,6 +13,7 @@
     <img src="../../UI/item/12098.svg" alt="">
     <h1>你来划<span>我来砸</span></h1>
     <strong id="matchType">四人木筏</strong><b id="place">恐龙岛海滩</b>
+    <button id="swapBtn" class="foam" hidden>海滩换物</button>
     <button id="cargoBtn" class="foam" hidden>战利品袋</button>
     <button id="how" class="foam">玩法</button>
     <button id="return" class="amber">回双人码头</button>
@@ -97,6 +98,49 @@
     <span id="note" role="status" aria-live="polite">开局前请确认阵营和螃蟹。</span>
     <button id="retry" class="amber" hidden>重查原单</button>
   </footer>
+  <dialog id="shellDesk" aria-labelledby="swapTitle">
+    <div class="manifest">
+      <span id="swapStation"></span>
+      <h2 id="swapTitle">海滩换物牌</h2>
+      <button id="putAway" class="foam">收好</button>
+    </div>
+    <div class="shellGrid">
+      <section class="shellNote">
+        <h3 id="swapTask"></h3>
+        <div id="terms">
+          <div class="shellBefore">
+            <span id="giveLabel">我交出</span><img id="outShell" alt=""><b id="outName"></b><small id="outCount"></small>
+          </div>
+          <span aria-hidden="true" class="arrowSpan">⇄</span>
+          <div class="shellAfter">
+            <span id="getLabel">我得到</span><img id="inShell" alt=""><b id="inName"></b><small id="inCount"></small>
+          </div>
+        </div>
+        <p id="swapKit"></p>
+        <button id="backCargo">材料与任务路线</button>
+      </section>
+      <section class="shellBoard">
+        <div class="shellTop"><h3 id="boardTitle"></h3><time id="boardClock"></time></div>
+        <div id="tradeList" aria-label="同站另一阵营的换物牌"></div>
+        <div id="handshake">
+          <strong id="tradePeer"></strong>
+          <p id="tradeHint"></p>
+        </div>
+        <div id="tradeActions">
+          <button id="hangOffer" class="amber" hidden>挂出我的换物牌</button>
+          <button id="skipOffer" hidden>再看看</button>
+          <button id="agreeSwap" class="amber" hidden>同意，等对方确认</button>
+          <button id="cancelSwap" hidden>撤牌</button>
+          <button id="sealSwap" class="amber" hidden>同意并交换</button>
+          <button id="traceSwap" class="amber" hidden>只查原单</button>
+        </div>
+      </section>
+    </div>
+    <p id="tradeNotice" role="status"></p>
+    <div id="lastTrade"><p id="tradeBill"></p><button class="foam" id="readTrade" hidden>查成交单</button></div>
+    <p class="swapChoice">旧攻略提到赛后交换海星、海葵。本机要求双方都已接取对应的复活任务，赶海得到的材料也能换。</p>
+    <p class="swapChoice">挂牌 120 秒，接牌后再等 45 秒。收好仍保留，离开海滩、掉线、互相屏蔽或到期就取消。</p>
+  </dialog>
   <dialog id="cargo" aria-labelledby="cargoTitle">
     <div class="manifest">
       <span id="cargoDay"></span>
@@ -126,7 +170,7 @@
           <div><img id="needArt" alt=""><span id="needStock"></span></div>
         </div>
         <div id="detours">
-          <button id="towerWalk">闯灯塔</button><button id="tideWalk">去赶海</button>
+          <button id="swapWalk" class="foam">去换物</button><button id="towerWalk">闯灯塔</button><button id="tideWalk">去赶海</button>
           <button id="fossilWalk" class="amber">去巨石阵</button>
         </div>
         <p id="firstLand">先按「再约一场」退出战报，再从战利品袋出发。</p>

@@ -168,7 +168,7 @@
   const checkPlace=()=>{if(!here())close();};
   root.BoxSceneCounter={close};
   $('cross').onclick=()=>{
-    if(!shop&&free()&&!model.room&&owner.scene==='beach')host.BoxGame?.openYinweiFrame('canvas/rafts/duel.html?v=video-791','恐龙岛 · 四人木筏','beach');
+    if(!shop&&free()&&!model.room&&owner.scene==='beach')host.BoxGame?.openYinweiFrame('canvas/rafts/duel.html?v=video-792','恐龙岛 · 四人木筏','beach');
   };
   $('create').onclick=()=>{if(free()&&!model.room)send({action:'create',solo:false});};
   $('solo').onclick=()=>{if(free()&&!model.room)send({action:'create',solo:true});};
