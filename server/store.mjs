@@ -304,9 +304,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
         // original rows intact and only recognise them in the hat compartment.
         const legacyChefHat=(outfit.hat==='10318'||outfit.hat==='10319')&&
           p.inventory.caps.some(row=>Array.isArray(row)&&row[0]===Number(outfit.hat));
-        // 10373 是成就达人盒帽，旧数字帽号也认。交通工具和普通道具同号不算。
-        const ownsWearable=outfit.hat==='default'||(spaceId(outfit.hat)?canEquipHelmet(p,outfit.hat):outfit.hat==='10373'
-          ?p.inventory.caps.some(row=>Array.isArray(row)&&(row[0]==='10373'||row[0]===10373))
+        // 成就达人和探戈12的旧数字帽号也认。交通工具和普通道具同号不算。
+        const ownsWearable=outfit.hat==='default'||(spaceId(outfit.hat)?canEquipHelmet(p,outfit.hat):['10373','10315'].includes(outfit.hat)
+          ?p.inventory.caps.some(row=>Array.isArray(row)&&(row[0]===outfit.hat||row[0]===Number(outfit.hat)))
           :[...p.inventory.caps,...p.inventory.transports].some(row=>row[0]===outfit.hat));
         if(!ownsWearable&&
            !legacyChefHat&&!legacyClubScarf(p.inventory.caps,outfit.hat))throw new ApiError(403,'ITEM_NOT_OWNED','你还没有获得这件装扮');

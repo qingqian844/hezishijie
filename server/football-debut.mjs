@@ -1,6 +1,11 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {ApiError} from './auth.mjs';
-import {PROFESSION_COURSES} from './profession-catalog.mjs';
+import {PROFESSION_COURSES,PROFESSION_HATS} from './profession-catalog.mjs';
+
+// 盒报 72 记载免费打造，73 记载停球前打造探戈12。四片位置是本机拼图，
+// 与普通领取共用原职业帽及回执，不推断正式配方，也不扣足球或家装材料。
+const tango=PROFESSION_HATS.find(h=>h.id==='10315');
+const pattern=['top','left','right','bottom'];
 
 // 盒报 73（2012-12-06）记载颠球六次和带球门槛。把文中棉布映射至
 // itemList.xml 的足球布料是本机约定，不能动家装的 31000004。
@@ -14,6 +19,11 @@ const course=kind=>PROFESSION_COURSES.find(c=>c.id==='football-'+kind);
 const goal=course('juggle').total;
 // 前三段沿用交接项目里的本机示范，选招由服务器核对。答错保留本次课。
 const exercises={
+  stop:[
+    ['想把来球留在身前的圈里，脚内侧接球后怎么做？',['用力向前踢','向旁边一拨','轻轻往回收'],2,'让脚随球收一点，别把球弹出圆圈。'],
+    ['迎面滚来的球快到脚边了，先用哪里压住它？',['脚底','脚后跟','小腿'],0,'先把鞋底放到球上方，再轻压住球。'],
+    ['要把来球领到身体外侧，怎么接？',['站着不动','脚外侧顺势一领','踢向身后'],1,'先用脚外侧碰球，再顺着来球方向领开。']
+  ],
   dribble:[
     ['想让球始终跟在脚边，第一步怎么做？',['用力踢到远处','轻拨一下，马上跟上','站在原地等待'],1,'球每滚一小段就要跟上，试试缩小步幅。'],
     ['要绕过排成一行的三个路标，该走哪条线？',['从两侧交替绕行','沿一侧冲到底','一直走中线'],0,'先绕第一个，再从另一边绕第二个。'],
@@ -21,8 +31,9 @@ const exercises={
   ]
 };
 const stageOf=(juggles,s)=>juggles<goal?'juggle':!s.unlocked?'collect':
-  s.dribbles<exercises.dribble.length?'dribble':'dribbled';
-const initial=()=>({samples:[0,0,0],unlocked:false,dribbles:0,active:null});
+  s.dribbles<exercises.dribble.length?'dribble':!s.assembled?'assemble':
+  s.stops<exercises.stop.length?'stop':'done';
+const initial=()=>({samples:[0,0,0],unlocked:false,dribbles:0,assembled:false,stops:0,active:null});
 function materials(p,s){
   const counts=new Map();
   for(const item of p.inventory.items||[]){
@@ -59,6 +70,10 @@ function command(body){
       if(!Number.isInteger(choice)||choice<0||choice>2)fields();
       keys.push('choice');
     }
+  }else if(op==='assemble'){
+    if(body.confirmed!==true||body.hatId!==tango.id||!Array.isArray(body.parts)||
+       body.parts.length!==pattern.length||pattern.some((part,i)=>body.parts[i]!==part))fields();
+    keys.push('hatId','parts','confirmed');
   }else if(op==='unlock'){
     if(body.confirmed!==true||!Array.isArray(body.materials)||body.materials.length!==requirements.length||
       !requirements.every(([id,,need],i)=>{
@@ -70,7 +85,7 @@ function command(body){
   if(Object.keys(body).length!==keys.length||!keys.every(k=>Object.hasOwn(body,k)))fields();
   return seal(keys.map(k=>[k,body[k]]));
 }
-export function createFootballDebut({db,progressFor,activeFor,getLiveActor}){
+export function createFootballDebut({db,progressFor,activeFor,getLiveActor,claimHat,hatStatus}){
   // Each accepted operation has one receipt and the resulting training book.
   // Reads and replays never create a lesson, change a timer or move inventory.
   db.exec(`CREATE TABLE IF NOT EXISTS football_debut(
@@ -85,11 +100,13 @@ export function createFootballDebut({db,progressFor,activeFor,getLiveActor}){
     const {account:owner,server,scene}=p,row=latest.get(owner);
     const s=row?{...initial(),...JSON.parse(row.state)}:initial();
     const juggles=progressFor(owner,'football-juggle')?.completed||0,serial=row?.serial||0;
-    const view={version:1,owner,server,scene,public:!p.visitOwner&&p.visitTeamId==null,serial,
+    const view={version:2,owner,server,scene,assembled:s.assembled,stops:s.stops,
+      hatStatus:hatStatus(p,tango,juggles),public:!p.visitOwner&&p.visitTeamId==null,serial,
       juggles,stage:stageOf(juggles,s),unlocked:s.unlocked,dribbles:s.dribbles,
       materials:materials(p,s),active:lesson(s.active),last:row?JSON.parse(row.receipt):null};
     view.ticket=seal(['football-debut',owner,server,scene,view.public,serial,juggles,activeFor(owner)?.id,
-      view.stage==='collect'?view.materials.map(r=>r.bag):null]);
+      view.stage==='collect'?view.materials.map(r=>r.bag):null,
+      ...(view.stage==='assemble'?[view.hatStatus]:[])]);
     return {s,view};
   }
   // Invoked by professionAction within its transaction.
@@ -120,6 +137,17 @@ export function createFootballDebut({db,progressFor,activeFor,getLiveActor}){
     function identify(a){
       Object.assign(receipt,{sessionId:a.id,kind:a.kind,materialId:a.materialId,index:a.index});
     }
+    if(op==='assemble'){
+      if(stage!=='assemble'||s.active)fail('STEP','先完成首发路线的三段带球，再来拼装探戈12。');
+      // claimHat checks previous receipts, ownership, escrow and capacity.
+      // If recording this practice fails, the existing transaction rolls
+      // back the inventory row and the ordinary hat receipt as well.
+      const hat=claimHat(p,tango.id,time);
+      const awarded=!hat.alreadyOwned&&!hat.replayed;
+      Object.assign(receipt,{hatId:tango.id,hatReceiptId:hat.receiptId??null,awarded});
+      s.assembled=true;
+      return save('assembled',awarded?'探戈12已放入背包，可以练停球了。':'拼好了！保留原来的探戈12领取记录，可以练停球了。');
+    }
     if(op==='unlock'){
       if(stage!=='collect'||s.active)fail('STEP','请先核对材料关进度。');
       const short=view.materials.find(row=>row.missing);
@@ -133,7 +161,8 @@ export function createFootballDebut({db,progressFor,activeFor,getLiveActor}){
         if(stage!=='collect')fail('STEP','材料关已经通过，不再发放训练册样本。');
         if(!view.materials.find(m=>m.id===materialId).missing)fail('FULL','这份材料已经够了。');
       }else if(kind!==stage)fail('STEP','请按照训练册上的顺序练习。');
-      const c=course(kind),index=kind==='juggle'?s.samples.reduce((n,v)=>n+v,0)%c.lessons.length:s.dribbles;
+      const c=course(kind),index=kind==='juggle'?s.samples.reduce((n,v)=>n+v,0)%c.lessons.length:
+        kind==='stop'?s.stops:s.dribbles;
       const part=c.lessons[index];
       s.active={id:randomUUID(),kind,index,materialId:materialId??null,startedAt:time,readyAt:time+part.durationMs};
       identify(s.active);
@@ -160,6 +189,10 @@ export function createFootballDebut({db,progressFor,activeFor,getLiveActor}){
     receipt.choice=choice;
     if(choice!==answer)return save('retry',hint);
     s.active=null;
+    if(a.kind==='stop'){
+      s.stops++;
+      return save('correct',s.stops===exercises.stop.length?'停球三招全部完成！首发路线练完啦。':'球稳稳停住啦，来试下一招。');
+    }
     s.dribbles++;
     return save('correct',s.dribbles===exercises.dribble.length?'三招都练成啦，带球完成！':'动作正确，继续下一招吧！');
   }

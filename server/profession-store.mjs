@@ -62,7 +62,7 @@ export function createProfessionStore({db,one,run,transaction,now=Date.now,requi
   });
   const progressFor=(account,id)=>one('SELECT * FROM profession_progress WHERE account=? AND course_id=?',account,id);
   const activeFor=account=>one("SELECT * FROM profession_sessions WHERE account=? AND status='learning'",account);
-  const debut=createFootballDebut({db,progressFor,activeFor,getLiveActor});
+  const debut=createFootballDebut({db,progressFor,activeFor,getLiveActor,claimHat,hatStatus});
   function unlocked(account,course){
     if(!course.prerequisite)return true;
     return progressFor(account,course.prerequisite)?.completed===courseFor(course.prerequisite).total;

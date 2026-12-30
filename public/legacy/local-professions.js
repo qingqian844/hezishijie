@@ -850,7 +850,7 @@
     return JSON.stringify([chefContext(),p.visitOwner||'',p.visitTeamId??null]);
   };
   const hatState=(id,view=state)=>view?.hats?.find(row=>row.id===id)?.status;
-  const hasChefHat=(p,id)=>p?.inventory?.caps?.some(row=>Array.isArray(row)&&String(row[0])===id);
+  const hasCareerHat=(p,id)=>p?.inventory?.caps?.some(row=>Array.isArray(row)&&String(row[0])===id);
   const chefHatKey=id=>'box:chef-hat:'+ownIdentity()+':'+id;
   let hatDesk=null;
   function awaitingHat(id){
@@ -863,8 +863,8 @@
     if(pending)pendingHats.add(key);else pendingHats.delete(key);
     try{root.sessionStorage?.setItem(key,pending?'pending':'');}catch{}
   }
-  function locateChefHat(id){
-    const context=hatContext(),find=()=>chefHatIds.includes(id)&&hatContext()===context&&hasChefHat(root.BoxAPI?.getProfile?.(),id);
+  function locateCareerHat(id){
+    const context=hatContext(),find=()=>(id==='10315'||chefHatIds.includes(id))&&hatContext()===context&&hasCareerHat(root.BoxAPI?.getProfile?.(),id);
     if(!find())return;
     hide();document.querySelector('#backpack')?.click();
     Promise.resolve().then(()=>{if(find()&&!open)root.BoxInventory?.locateHat?.([id]);});
@@ -896,7 +896,7 @@
     if(h?.id!==hat.id||h.name!==hat.name||h.courseId!==hat.courseId||v?.owner?.account!==ownIdentity()||
        p?.account!==ownIdentity()||p.server!==current.server||p.scene!==current.scene||!Array.isArray(v.careers)||!Number.isSafeInteger(data.serverTime)||
        !Array.isArray(p.inventory?.caps)||!Number.isSafeInteger(p.revision)||typeof replayed!=='boolean'||
-       !['owned','claimed','reserved'].includes(status)||(status==='owned')!==hasChefHat(p,hat.id))return false;
+       !['owned','claimed','reserved'].includes(status)||(status==='owned')!==hasCareerHat(p,hat.id))return false;
     const receipt=typeof receiptId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(receiptId);
     if(replayed)return alreadyOwned===true?receiptId===undefined:receipt&&alreadyOwned===undefined;
     return !check&&receipt&&alreadyOwned===undefined&&status==='owned'&&p.revision>before&&
@@ -939,7 +939,7 @@
   function renderChefHat(oldFocus){
     const desk=hatDesk,{hat,chosen,sewn,phase,pending}=desk,id=hat.id,helper=id==='10318',status=hatState(id);
     const target=materialsFor(id),required=course(hat.courseId),mastered=progress(hat.courseId)?.completed||0;
-    const owned=hasChefHat(profile,id);
+    const owned=hasCareerHat(profile,id);
     function control(cls,label,fn,disabled=false){
       const btn=button('prof-atelier-'+cls,label,()=>{
         if(btn.disabled||busy||!open||mode!=='chefHat'||hatDesk!==desk||desk.pending||
@@ -1023,7 +1023,7 @@
         const full=profile.inventory?.caps?.length>=10000;
         primary=control('confirm','确认免费领取',()=>saveChefHat(desk,false),full);
         hint=full?'盒帽背包已满，请先整理。':'与原免费领取共用一次机会。不扣材料或钱，不自动戴，不可转卖。';
-      }else if(owned)primary=control('confirm','去背包找帽子',()=>locateChefHat(id));
+      }else if(owned)primary=control('confirm','去背包找帽子',()=>locateCareerHat(id));
       else if(status==='locked'){
         const next=career('chef').courses.find(k=>progress(k)?.unlocked&&progress(k).completed<totalFor(course(k)));
         if(next)primary=control('confirm','继续学习',()=>{hatDesk=null;showCourse(next);});
@@ -1073,9 +1073,9 @@
         claim.disabled=busy;card.append(claim);
       }else if(kitchen&&checking){
         card.append(make('span','prof-hat-status','结果待核对'));
-      }else if(kitchen&&status==='owned'&&hasChefHat(profile,hat.id)){
+      }else if((kitchen||hat.id==='10315')&&status==='owned'&&hasCareerHat(profile,hat.id)){
         const found=footer(String(profile.outfit?.hat)===hat.id?'已佩戴 · 定位':'已拥有 · 去戴','在背包找'+hat.name,()=>{
-          if(!busy&&open&&mode==='rack'&&panel?.contains(found))locateChefHat(hat.id);
+          if(!busy&&open&&mode==='rack'&&panel?.contains(found))locateCareerHat(hat.id);
         });
         found.disabled=busy;card.append(found);
       }else{
@@ -1253,13 +1253,14 @@
       const valid=()=>here()&&mode==='career'&&selectedCareer==='football'&&panel.contains(link);
       link.disabled=true;
       try{
-        const {createDebut}=await import('./local-football-debut.js?v=video-749');
+        const {createDebut}=await import('./local-football-debut.js?v=video-750');
         if(!valid())return;
         const host={root,panel,make,button,course,footballStage,now:serverTime,profile:()=>profile,current:()=>state,
           live:()=>here()&&mode==='debut'&&desk===debutDesk,
           accept:data=>{if(host.live())accept(data);},
           close:quit,back:()=>showCareer('football'),juggle:()=>showCourse('football-juggle'),
-          station:()=>debutStation(owner,station)};
+          station:()=>debutStation(owner,station),
+          rack:()=>{clearReceipt();notice='';mode='rack';signature='';render();}};
         const desk=createDebut(host);
         clearReceipt();debutDesk=desk;mode='debut';notice='';signature='';render();
       }catch{
@@ -1268,7 +1269,7 @@
     });
     link.className+=' prof-debut-launch';
     link.disabled=busy;
-    link.title=state.debut.active?'继续上次的首发练习':'先学颠球，再集材料练带球';
+    link.title=state.debut.active?'继续上次的首发练习':'学颠球、集材料、练带球、拼探戈12、学停球';
     panel.append(link);
   }
   function debutStation(owner,station){

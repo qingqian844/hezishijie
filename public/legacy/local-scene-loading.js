@@ -323,8 +323,8 @@
   }
   function prepareProfessions(){
     return Promise.all([
-      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-749']}),
-      loadActivity('local-professions.js?v=video-749','BoxProfessions','盒子职业','open')
+      ...loadGroup({id:'profession',title:'盒子职业',files:['local-professions.css?v=video-750']}),
+      loadActivity('local-professions.js?v=video-750','BoxProfessions','盒子职业','open')
     ]);
   }
   function prepareLiveGifts(){

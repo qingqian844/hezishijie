@@ -469,3 +469,25 @@
  color:white;font-size:17px;z-index:5;pointer-events:none}
 .debut-strip{position:absolute;left:0;bottom:0;height:7px;background:#ffdf4b;z-index:6;transition:width .35s linear}
 #professionsLayer .debut-btn.debut-tap{position:absolute;left:15px;bottom:16px;z-index:6}
+
+/* 探戈12首发拼图。每片只取交接包五向帽图中的正面。 */
+.debut-field.tango{display:grid;grid-template-columns:1fr 325px;gap:14px;
+ background:linear-gradient(#9bdef1,#5ebad7)}
+.tango-desk{display:grid;align-items:center;justify-items:center;align-content:space-between;height:100%;
+ padding:13px;border:3px solid #207696;box-shadow:inset 0 0 0 3px #8bedfb,0 2px #22638c;
+ border-radius:15px;background:radial-gradient(ellipse,#f9ffff 20%,#c1f0f7 64%,#67c3e9)}
+.tango-desk h3{font-size:24px;line-height:30px;color:#115c7a}
+.tango-board{position:relative;width:326px;height:225px}
+.tango-guide{color:#135174;line-height:26px;font-size:20px}
+.tango-patch{display:block;position:absolute;inset:0;
+ background:url(assets/wear/video/10315.svg) left top/500% 100% no-repeat}
+.tango-patch[data-part=top]{clip-path:polygon(0 0,100% 0,50% 50.3%)}
+.tango-patch[data-part=left]{clip-path:polygon(0 0,50.3% 50%,0 100%)}
+.tango-patch[data-part=right]{clip-path:polygon(100% 0,49.7% 50%,100% 100%)}
+.tango-patch[data-part=bottom]{clip-path:polygon(0 100%,50% 49.7%,100% 100%)}
+.tango-patch[data-on=false]{filter:brightness(.6) grayscale(1);opacity:.22}
+.tango-tiles{display:grid;grid-template-columns:1fr 1fr;gap:11px 9px}
+#professionsLayer button.debut-btn.tango-piece{position:relative;height:56px;text-align:right;padding:0 13px 0 0}
+.tango-piece .tango-patch{width:68px;height:47px;top:2px;left:5px}
+#professionsLayer button.tango-piece[data-placed=true]{color:#28581c;border-color:#80ad4b;box-shadow:inset 0 1px 4px #6fa742;
+ background:#dcf4bb;opacity:1;filter:none}

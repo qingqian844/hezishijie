@@ -2515,3 +2515,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/professions` 返回 `debut`，列出进度、材料、当前示范与上次收据。`POST /api/professions/action` 用 `action=debut`，按 `op` 区分 `begin`、`finish`、`cancel`、`unlock`。
 - 核对 `owner`、`ticket`、`requestId` 与当前站台。材料按 `71000017`、`71000023`、`71000024` 逐项核对，复练样本只写训练册，解锁不动背包。
+
+### 免费拼装探戈 12 和停球三招（第 750 批）
+
+- `GET /api/professions` 的 `debut` 升为第 2 版，增加 `assembled`、`stops` 与职业帽状态。原有带球记录可继续。
+- `POST /api/professions/action` 使用 `action=debut`、`op=assemble`，核对 `hatId=10315`、四片 `parts` 和 `confirmed`。沿用原帽架回执，`awarded` 区分新领和已有。停球课仍按 `begin`、`finish`、`cancel` 操作。
