@@ -902,3 +902,72 @@ test('感恩征文页面 · 专题列表先核对页码、可见范围和唯一�
  choose();await reply({topic:'gratitude',mine:false,works:[w],page:1,pages:1});
  assert.equal(ids.grid.children.length,1);
 });
+function relayDesk(){
+ const seat=open('','story'),{ids}=seat;
+ ids.relayPicker.showModal=()=>{ids.relayPicker.open=true;};
+ ids.relayPicker.close=()=>{ids.relayPicker.open=false;};
+ function choose(i,panel=ids.pickTopic){
+  panel.children.find(b=>b.attrs['aria-haspopup']==='dialog').click();
+  assert.equal(ids.relayPicker.open,true);assert.equal(ids.relayCards.children.length,4);
+  if(i===-1)ids.relayClose.click();
+  else ids.relayCards.children[i].click();
+  assert.equal(ids.relayPicker.open,false);
+ }
+ return {...seat,choose};
+}
+test('故事接龙 · 选择和取消不写入，四份续文与原稿分开，还原题干不通过',async()=>{
+ const {ids,requests,choose}=relayDesk(),{STORY_OPENINGS}=await import('../server/studio-stories.mjs');
+ ids.heading.value='还在写的稿子';ids.manuscript.value='雨停了，又一场雨正在路上。';
+ choose(-1);assert.equal(ids.heading.value,'还在写的稿子');
+ const starts=Object.values(STORY_OPENINGS);
+ for(let i=0;i<4;i++){
+  choose(i);
+  assert.equal(ids.heading.value,'');assert.equal(ids.manuscript.value,'');
+  assert.equal(ids.relayOpening.textContent,'开头 · '+starts[i]);
+  assert.equal(ids.relayOpening.hidden,false);
+  assert.equal(ids.paper.hasOtherDrafts(),true);
+  ids.heading.value='接龙稿'+i;ids.manuscript.value=starts[i];
+  ids.submit.click();assert.match(ids.notice.textContent,/只写自己的续文/);
+  ids.manuscript.value='从那里走过去，我看到了四棵树。'+i;
+  ids.submit.click();ids.no.click();
+ }
+ ids.pickTopic.children[0].click();
+ assert.equal(ids.relayOpening.hidden,true);
+ assert.equal(ids.paper.hasOtherDrafts(),true);
+ assert.equal(ids.heading.value,'还在写的稿子');assert.equal(ids.manuscript.value,'雨停了，又一场雨正在路上。');
+ for(const i of [2,0,1,3]){
+  choose(i);assert.equal(ids.heading.value,'接龙稿'+i);
+  assert.equal(ids.manuscript.value,'从那里走过去，我看到了四棵树。'+i);
+ }
+ assert.equal(requests.length,0);
+});
+test('故事接龙 · 断线后跨题写稿再回到原题，核实本人原单，阅读按开头过滤',async()=>{
+ const {ids,requests,reply,fail,choose}=relayDesk();
+ const {STORY_OPENINGS}=await import('../server/studio-stories.mjs');
+ const send=()=>{ids.submit.click();ids.yes.click();return requests.at(-1).body;};
+ const draft=i=>{choose(i);ids.heading.value='寄给明天'+i;ids.manuscript.value='车厢外的风车慢慢转了起来。'+i;return send();};
+ const work=(post,i)=>({id:'relay-desk-'+i,state:'pending',mine:true,title:'自己',content:post.content});
+ const one=draft(0);assert.equal(one.content.topic,'relayBell');await fail();
+ assert.match(ids.notice.textContent,/回执未送达/);
+ choose(1);assert.equal(ids.notice.textContent,'');
+ choose(0);assert.match(ids.notice.textContent,/回执未送达/);
+ const two=draft(1);assert.equal(two.content.topic,'relayLetter');
+ assert.notEqual(two.requestId,one.requestId);
+ await reply({work:work(two,1)});
+ ids.back.click();choose(0);const again=send();assert.equal(again.requestId,one.requestId);
+ await reply({work:work(two,1)});
+ assert.equal(ids.heading.value,one.content.title);
+ assert.equal(send().requestId,one.requestId);
+ await reply({work:work(one,0),replayed:true});assert.match(ids.notice.textContent,/查回原投稿/);
+ assert.ok(ids.display.children[2].textContent.includes(STORY_OPENINGS.relayBell));
+ assert.equal(ids.display.children[3].textContent,one.content.text);
+ ids.all.click();await reply({works:[],mine:false,page:1,pages:1});
+ choose(1,ids.topics);assert.equal(requests.at(-1).body.topic,'relayLetter');
+ const letter={...work(two,1),state:'approved',mine:false};
+ await reply({topic:'relayLetter',works:[letter],mine:false,page:1,pages:1});
+ ids.grid.children[0].click();await reply({work:letter});
+ assert.ok(ids.display.children[2].textContent.includes(STORY_OPENINGS.relayLetter));
+ assert.equal(ids.display.children[3].textContent,two.content.text);
+ ids.return.click();assert.equal(requests.at(-1).body.topic,'relayLetter');
+ await reply({topic:'relayLetter',works:[letter],mine:false,page:1,pages:1});
+});

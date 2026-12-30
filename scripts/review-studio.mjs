@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {writeFileSync,statSync,realpathSync} from 'node:fs';
 import {dirname,extname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {checkStory,STORY_TOPICS} from '../server/studio-stories.mjs';
+import {checkStory,STORY_TOPICS,STORY_OPENINGS} from '../server/studio-stories.mjs';
 import {checkDrawing,checkHatName} from '../server/studio-sketches.mjs';
 import {closeThanks,retireThanksPrint} from '../server/studio-thanks.mjs';
 import {reviewHero} from '../server/studio-hero.mjs';
@@ -81,7 +81,9 @@ export function review(filename,command,id,output,clock=Date.now){
     const thanks=!story&&grateful&&db.prepare('SELECT hat_name,period FROM studio_thanks WHERE work_id=?').get(id);
     const contest=!story&&princess&&db.prepare('SELECT period FROM studio_princess WHERE work_id=?').get(id);
     const ext=story?'.txt':'.svg';
-    const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+story.text:previewSvg(JSON.parse(row.content),hat,contest,thanks,row.channel==='mother');
+    const opening=story&&Object.hasOwn(STORY_OPENINGS,story.topic)?STORY_OPENINGS[story.topic]:'';
+    const preview=story?(story.topic?'【'+STORY_TOPICS[story.topic]+'】\n':'')+story.title+'\n\n'+
+      (opening?'开头（本机新写）\n'+opening+'\n\n续文\n':'')+story.text:previewSvg(JSON.parse(row.content),hat,contest,thanks,row.channel==='mother');
     if(command==='princess-award'){
       if(!contest||row.state!=='approved')throw Error('请先审核带【参赛】标记的十月涂鸦。');
       const round=princessRound(contest.period),now=clock();

@@ -420,7 +420,7 @@ if(trigger){
   if(!ready()){$('notice').textContent='请在盒子书屋打开故事泡泡机参加选拔。';return;}
   dialog.showModal();
   app=create({book:true,page,notice,back,profile,nonce,request:root.BoxAPI.request,valid:()=>dialog.open&&ready(),
-   hasStory:()=>!!($('heading').value||$('manuscript').value)});
+   hasStory:()=>!!($('heading').value||$('manuscript').value||$('paper')?.hasOtherDrafts?.())});
   app.open();
  }
  trigger.onclick=open;

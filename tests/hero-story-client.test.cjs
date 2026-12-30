@@ -74,7 +74,9 @@ test('单独的征文纸不动普通稿、不抢小记者或普通确认窗。�
   ids.juniorDialog.open=true;click('heroOpen');ids.juniorDialog.open=false;assert.equal(calls.length,0);
   await open(period-1);assert.match(ids.heroDates.textContent,/2026\.04\.18 再开/);
   preview();assert.ok(!find('同意并投稿'));click('返回修改');assert.equal(by('heroText').value,content.text);
-  click('heroExit');assert.equal(ids.heading.value,'普通稿');assert.equal(ids.pickTopic.children.length,6);
+  click('heroExit');assert.equal(ids.heading.value,'普通稿');assert.deepEqual(
+    Array.from(ids.pickTopic.children,button=>button.textContent),
+    ['自由创作','故事接龙','经典梦话','国庆专题','中秋趣事','新学期','我做的感恩事']);
   await open(end);assert.match(ids.heroDates.textContent,/2027\.04\.18 再开/);
   click('heroExit');await open(end-1);assert.match(ids.heroDates.textContent,/收稿中/);
   click('heroWrite');assert.equal(by('heroText').value,content.text);

@@ -6,18 +6,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>故事泡泡机 · 啾啾的投稿箱</title>
   <link rel="stylesheet" href="studio.css?v=video-110">
-  <link rel="stylesheet" href="story.css?v=video-640">
+  <link rel="stylesheet" href="story.css?v=video-748">
   <link rel="stylesheet" href="junior-press.css?v=video-633">
   <link rel="stylesheet" href="hero-story.css?v=video-705">
   <link rel="stylesheet" href="junior-meeting.css?v=video-634">
   <link rel="stylesheet" href="junior-june.css?v=video-733">
   <script defer src="../../local-api.js"></script>
-  <script defer src="studio.js?v=video-730"></script>
-  <script defer src="story.js?v=video-640"></script>
+  <script defer src="studio.js?v=video-748"></script>
+  <script defer src="story.js?v=video-748"></script>
   <script defer src="hero-story.js?v=video-705"></script>
   <script defer src="junior-meeting.js?v=video-634"></script>
   <script defer src="junior-june.js?v=video-733"></script>
-  <script defer src="junior-press.js?v=video-733"></script>
+  <script defer src="junior-press.js?v=video-748"></script>
 </head>
 <body>
   <h1>故事泡泡机</h1>
@@ -44,6 +44,7 @@
   </div>
   <main id="paper">
     <div id="pickTopic" role="group" aria-label="投稿专题"></div>
+    <div id="relayOpening" hidden></div>
     <label>故事的名字<input id="heading" placeholder="写个题目吧（最多 24 字）" autocomplete="off" maxlength="48"></label>
     <label>我的故事<textarea id="manuscript" maxlength="1600" placeholder="一天，我经过中央车站时……"></textarea></label>
     <output id="count"></output>
@@ -59,6 +60,14 @@
   <div id="check" role="dialog" aria-modal="true" aria-labelledby="checkNote" hidden>
     <div><p id="checkNote"></p><button id="no">取消</button><button id="yes" class="primary"></button></div>
   </div>
+  <dialog id="relayPicker" aria-labelledby="relayTitle" aria-describedby="relayHint">
+    <header>
+      <div><small>故事接龙 · 本机新写</small><h2 id="relayTitle">挑一个故事开头</h2></div>
+      <button type="button" id="relayClose">返回</button>
+    </header>
+    <p id="relayHint"></p>
+    <div id="relayCards"></div>
+  </dialog>
   <dialog id="heroDialog" aria-labelledby="heroTitle">
     <header>
       <h2 id="heroTitle">我的英雄梦</h2>

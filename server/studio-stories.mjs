@@ -4,8 +4,23 @@ import {ApiError} from './auth.mjs';
 
 // 专题见第 45、46 期、2010 年 9 月 1 日和 2012 年 11 月 7 日盒报。旧自由稿省略 topic。
 export const STORY_TOPICS=Object.freeze({
-  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事',hero:'我的英雄梦'
+  free:'自由创作',dream:'经典梦话',holiday:'国庆专题',moon:'中秋趣事',school:'新学期',gratitude:'我做的感恩事',hero:'我的英雄梦',
+  relayBell:'接龙 · 第十三声',
+  relayLetter:'接龙 · 倒着的信',
+  relayBubble:'接龙 · 泡泡渡船',
+  relaySeed:'接龙 · 走丢的树'
 });
+
+// 2012-04-26 的介绍只说明从四篇中挑一篇续写。以下开头为本机新写。
+// 已投稿作品按键读取开头。新增故事请分配新键，保留旧开头。
+export const STORY_OPENINGS=Object.freeze({
+  relayBell:'中央车站的钟刚敲完十二下，我的口袋里又响了一声。',
+  relayLetter:'书架背后掉出一封信。信上的字全是倒着的，落款却是明天的我。',
+  relayBubble:'下雨那天，一只巨大的泡泡停在码头。船长探出头，问谁要去云的背面。',
+  relaySeed:'清早，农场里只剩下一串小脚印。昨晚种下的那棵树，自己走了。'
+});
+const plain=s=>s.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu,'');
+const openingTexts=Object.values(STORY_OPENINGS).map(plain);
 export function checkStory(value){
   const hero=value?.topic==='hero';
   const reject=()=>{
@@ -26,6 +41,11 @@ export function checkStory(value){
   if(hero){
     const marker='【参赛】',name=draft.title.slice(marker.length);
     if(!draft.title.startsWith(marker)||name.includes(marker)||clean(name,1,20,false)!==name)reject();
+  }
+  if(Object.hasOwn(STORY_OPENINGS,value.topic)){
+    const supplied=plain(draft.text);
+    if(openingTexts.some(opening=>supplied.includes(opening)))
+      throw new ApiError(400,'STORY_OPENING','开头会自动排在前面，请只写自己的续文。');
   }
   if(value.topic&&value.topic!=='free')draft.topic=value.topic;
   return draft;

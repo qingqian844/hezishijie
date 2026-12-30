@@ -14,6 +14,7 @@
     };
     const section=work=>!painting?'':work.topic==='thanks'?'感恩 · 《'+work.hatName+'》\n':work.topic==='princess'?'【参赛】':work.topic==='olympic'?'奥运 · 《'+work.hatName+'》 · ':work.topic==='spring'?'春日 · ':'';
     const area=$('exhibition'),status=$('notice'),wall=$('wall'),detail=$('detail'),panel=$('check');
+    const storyRequests=new Map();
     let closed=false,pending=false,entry=null,screen='edit',page=1,mine=false,filter='',lastBody=null,onConfirm=null;
     const show=(text,error=false)=>{status.textContent=text;status.classList.toggle('error',error);};
     const summer=painting&&$('summerEvent')?root.BoxSummerContest?.({
@@ -216,7 +217,15 @@
         }
         done(r);
         if(r.advanced)show(status.textContent+'　任务进度已更新！');
-      }catch(error){if(!closed)show(blessing&&mother?mother.failure(error,body):error.message,true);}
+      }catch(error){
+        if(closed)return;
+        const paper=body?.action==='submit'&&topics?.slot?.(body.content?.topic);
+        const record=paper&&storyRequests.get(paper);
+        if(record&&record.body===body&&!error.status){
+          record.lost=true;
+          show(topics.retryNote,true);
+        }else show(blessing&&mother?mother.failure(error,body):error.message,true);
+      }
       finally{if(!closed)setBusy(false);}
     }
     function designPrize(work){
@@ -335,13 +344,18 @@
       const prompt=gratitude?'参加 '+stamp(period)+' 期感恩盒帽设计大赛。盒帽名称会随画稿展示。':drawingFor?'【参赛】十月画赛，'+stamp(drawingFor.start)+' 期。标记随画稿展示。':designing?'参加奥运盒帽设计大赛。盒帽名称将随画稿展示。':topics?'投稿栏目：'+topics.name(content.topic||'free')+'。':'';
       confirmAction(prompt+'审核通过后，这件作品和你的昵称会展示给其他小盒子。请勿包含个人信息。确定投稿吗？','确定投稿',hatName=>{
         const topic=gratitude?'thanks':drawingFor?'princess':designing?'olympic':painting&&$('joinSpring').checked?'spring':'';
+        // 一张稿纸保留一份待核的原单，换题间隔投下一篇也不会覆盖。
+        const paper=topics?.slot?.(content.topic);
+        if(paper)lastBody=storyRequests.get(paper);
         // 断线只重试同一幅、同一栏目；画纸和栏目都要在明确确认后才发出。
         if(!lastBody||lastBody.serialized!==serialized||lastBody.topic!==topic||lastBody.body.hatName!==hatName||lastBody.body.period!==period){
           const requestId=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
           lastBody={serialized,topic,body:{action:'submit',forReview:true,content:JSON.parse(serialized),requestId,...(topic?{topic}:{}),...(hatName?{hatName}:{}),
             ...(gratitude?{period}:drawingFor?{period,marker:drawingFor.marker}:{})}};
         }
+        if(paper)storyRequests.set(paper,lastBody);
         perform(lastBody.body,r=>{
+          if(paper)storyRequests.delete(paper);
           if(designing||gratitude){$('hatName').value='';designing=false;gratitude=null;}
           drawingFor=null;lastBody=null;honorWall=false;mine=true;page=1;
           filter=topics?(r.work.content.topic||''):topic;
@@ -502,6 +516,6 @@
     go('edit');
     if(topics?.read)list(false,1,topics.read);
     else if(location.hash==='#gallery')list(false);
-    return {show,confirmAction,springWall:()=>list(false,1,'spring'),locked:()=>closed||pending||!!onConfirm||screen!=='edit'};
+    return {show,confirmAction,waitingForStory:paper=>!!storyRequests.get(paper)?.lost,springWall:()=>list(false,1,'spring'),locked:()=>closed||pending||!!onConfirm||screen!=='edit'};
   };
 })(window);

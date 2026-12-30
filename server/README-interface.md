@@ -2505,3 +2505,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 的 `cap-space` 单列 `hasHat`、`wearing` 和 `owned`。商城 `POST /api/claims` 领取后，`PATCH /api/profile` 确认实戴本人永久 `10007`，兼容 `space` 旧值。
 - `POST /api/medals/action` 通过 `wear`、`remove` 配合原 `ticket` 与 `requestId` 改变展示，不能直接请求授予本枚勋章。
+
+### 书屋四个开头的故事接龙（第 748 批）
+
+- 沿用 `GET /api/story` 和 `POST /api/story/action`。`submit` 的 `content.topic` 增加 `relayBell`、`relayLetter`、`relayBubble`、`relaySeed`，分题展示已通过的作品。
+- `content.text` 仅存续文，题目为 1～24 字，续文为 10～800 字。开头由阅读页另排，重复附上开头会提示 `STORY_OPENING`。

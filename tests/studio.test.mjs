@@ -795,3 +795,65 @@ test('我做的感恩事 · 专题独立分页、换栏目不重投，退回和�
   assert.deepEqual(b.act(list(2)).works.map(w=>w.id),['story-gratitude']);
   throws(()=>b.view(ids[0]),'STUDIO_MISSING');
 });
+import {STORY_OPENINGS,STORY_TOPICS} from '../server/studio-stories.mjs';
+
+test('故事接龙 · 四个开头分开投稿、按题阅读；审核前仅本人可见，撤回与屏蔽同步',t=>{
+  const {player,db,tmp,filename}=studio(t);
+  const a=player('午后的蝉','book','story'),b=player('窗前的云','book','story');
+  const list=(u,topic,mine=false)=>u.act({action:'list',mine,page:1,topic}).works;
+  const keys=Object.keys(STORY_OPENINGS);
+  assert.equal(new Set(Object.values(STORY_OPENINGS)).size,4);
+  a.mission('1029',1);
+  assert.equal(a.view(list(a,'free')[0].id).advanced,true);
+  const works=[];
+  for(const topic of keys){
+    const message=story('故事的结尾',STORY_TOPICS[topic].slice(5)+'，原来这些小事都是我的朋友精心安排的。');
+    message.requestId='after-school-'+topic;message.content.topic=topic;
+    const receipt=a.act(message),id=receipt.work.id;
+    assert.equal(receipt.work.state,'pending');
+    assert.equal(a.progress().status,'ready');
+    assert.equal(a.act(message).replayed,true);
+    assert.deepEqual(list(a,topic,true).map(w=>w.id),[id]);
+    assert.deepEqual(list(b,topic),[]);
+    assert.deepEqual(list(b,topic,true),[]);
+    throws(()=>b.view(id),'STUDIO_MISSING');
+    const out=join(tmp,topic+'.txt');
+    review(filename,'preview',id,out);
+    assert.equal(readFileSync(out,'utf8').trim(),'【'+STORY_TOPICS[topic]+'】\n故事的结尾\n\n开头（本机新写）\n'+STORY_OPENINGS[topic]+'\n\n续文\n'+message.content.text);
+    review(filename,'approve',id);
+    assert.deepEqual(list(b,topic).map(w=>w.id),[id]);
+    assert.deepEqual(b.view(id).work.content,message.content);
+    works.push(id);
+  }
+  for(const [i,topic] of keys.entries())assert.deepEqual(list(b,topic).map(w=>w.id),[works[i]]);
+  a.withdraw(works[0]);
+  db.prepare('INSERT INTO social_blocks (actor,target,created_at) VALUES(?,?,?)').run(b.account,a.account,Date.now());
+  for(const [i,topic] of keys.entries()){
+    assert.deepEqual(list(b,topic),[]);
+    throws(()=>b.view(works[i]),'STUDIO_MISSING');
+    assert.equal(list(a,topic,true).length,i?1:0);
+  }
+});
+
+test('故事接龙 · 只抄题干不能投，换题不能冲掉回执或重复提交，错误不推进任务',t=>{
+  const {player}=studio(t),a=player('西瓜纸船','book','story');
+  a.mission('1029',2);
+  const post=(topic,text)=>({...story(),content:{title:'下雨啦',topic,text}});
+  for(const [topic,s] of Object.entries(STORY_OPENINGS)){
+    for(const text of [s,s.replace(/。/gu,'！'),s.split('').join(' '),s+'\n十个字以外的情节也不该把开头重写一遍。'])
+      throws(()=>a.act(post(topic,text)),'STORY_OPENING');
+    for(const text of ['','字数太少啦','请打开https://example.org/'])throws(()=>a.act(post(topic,text)),'STORY_TEXT');
+  }
+  assert.equal(a.progress().stepIndex,2);
+  const first=post('relayBell','窗子上的水珠一颗颗变成了星星。');
+  const next=post('relayLetter',first.content.text);
+  throws(()=>a.act({...first,forReview:false}),'STUDIO_CONSENT');
+  throws(()=>a.act({...first,content:{...first.content,opening:'瞎写'}}),'STORY_TEXT');
+  throws(()=>a.act(post('relayFake',first.content.text)),'STORY_TOPIC');
+  const work=a.act(first).work;
+  assert.equal(a.act(first).work.id,work.id);
+  throws(()=>a.act(next),'STUDIO_REPLAY');
+  throws(()=>a.act({...next,requestId:'different-opening'}),'STUDIO_DUPLICATE');
+  assert.equal(a.act({action:'list',page:1,mine:true}).works.length,1);
+  assert.equal(a.progress().status,'ready');
+});
