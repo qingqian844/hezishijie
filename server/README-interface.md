@@ -2667,3 +2667,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `dumplings` 厨房按 24 帧节拍重放 `bunMoves`，核对种子、成绩、结束原因与局票。分数由服务端复算，同票只结算一次。
 - `POST /api/rewards/bun-receipt` 核对本人本局。已入账显示原回单，查询失败不补扣或重发。确认尚未结算后可用原票和相同轨迹重交。
+
+### 在金字塔的蛇冠人像处找魔戒（第 780 批）
+
+- 沿用 `/api/crystal-ball/action` 的 `ring` 操作，金字塔传 `temple=pyramid` 和 `station`。服务端按当前局复算九颗星，赛特魔球分数与取戒分开。
+- 按 `12044` 核对持有，原单加 `check` 只查回单。塔内不增加选伴权限。

@@ -820,6 +820,18 @@ body.box-farm-active #mapContainer #topBar #tbEnvoy{left:596px;top:51px}
 #scienceDesk::before{content:"";position:absolute;inset:-5px 0 14px;background:url("canvas/science-week/10036-0.svg?v=video-761") center bottom/contain no-repeat}
 #scienceDesk::after{content:"科普周";position:absolute;bottom:1px;left:6px;right:6px;border:2px solid #fff9b6;border-radius:12px;text-align:center;color:#fffecf;background:#146867;font:bold 16px/21px sans-serif}
 #mapContainer>#scienceDesk:is(:hover,:focus-visible){filter:brightness(1.1) drop-shadow(0 0 5px #fff687)}
+#mapContainer>#ringIdol{
+  position:absolute;z-index:184;cursor:pointer;touch-action:manipulation;
+  background:url("canvas/crystal/ring-idol.svg?v=video-780") center top/110px 151px no-repeat;
+  filter:drop-shadow(0 4px 3px #2419067a)
+}
+#ringIdol::after{
+  content:"蛇冠人像";position:absolute;bottom:0;left:4px;right:4px;
+  border-radius:14px;text-align:center;font:bold 16px/23px round,"PingFang SC",sans-serif;
+  color:#ffef9f;background:linear-gradient(#306972,#12323d);border:2px solid #f8cc61;
+  box-shadow:0 2px #734316
+}
+#mapContainer>#ringIdol:is(:hover,:focus-visible){filter:brightness(1.15) drop-shadow(0 0 7px #ffd052)}
 /* The guide folds into a strip while the original scene buttons stay in place. */
 #game2.party-looking{pointer-events:none}
 #game2.party-looking iframe{position:absolute;left:0;top:516px;height:114px;pointer-events:auto}

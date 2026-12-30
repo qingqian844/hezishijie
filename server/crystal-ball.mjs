@@ -44,11 +44,14 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
   function getCrystalBall(account,ctx){return view(current(account,ctx).p);}
   function crystalBallAction(account,body,ctx){
     const {action,requestId,expectedRevision,companion,presses}=body||{};
+    const idol=action==='ring'&&body.temple==='pyramid',lookup=idol&&body.check===true;
     const allowed=['action','requestId','expectedRevision'];
+    if(idol)allowed.push('temple','station');
     if(action==='choose')allowed.push('companion');
     if(action==='ring')allowed.push('presses');
     if(!['choose','ring','follow','recall'].includes(action)||typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{12,80}$/.test(requestId)||
-       !Number.isSafeInteger(expectedRevision)||expectedRevision<0||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+       !Number.isSafeInteger(expectedRevision)||expectedRevision<0||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)&&!(lookup&&k==='check'))||
+       idol&&(!Number.isInteger(body.station)||body.station<1||body.station>120)||
        action==='choose'&&!companions.includes(companion)||action==='ring'&&(!Number.isInteger(presses)||presses<=0||presses>all))
       fail('FIELDS','请用水晶球上的选项。',400);
     return transaction(()=>{
@@ -56,13 +59,19 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
       const prior=one('SELECT receipt FROM crystal_ball_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         const receipt=JSON.parse(prior.receipt);
-        if(allowed.some(k=>receipt[k]!==body[k]))fail('CONFLICT','收据和本次操作不同，请刷新。');
+        if(!!receipt.temple!==idol||allowed.some(k=>receipt[k]!==body[k]))fail('CONFLICT','收据和本次操作不同，请刷新。');
         return view(p,{receipt,replayed:true});
       }
+      // 只核对原单，不能在另一站补发。旧树屋的回单不带 temple，继续按原协议核对。
+      if(lookup)fail('MISSING','没有查到这张取戒回单，请刷新后查看背包。',404);
+      if(idol&&(p.scene!=='pyramid'||body.station!==p.server||p.visitOwner||p.visitTeamId||
+         live.owner||live.teamId||live.account!=null&&live.account!==account||
+         live.sessionId!=null&&live.sessionId!==ctx.sessionId))
+        fail('PYRAMID','请在本人所在站的金字塔里点蛇冠人像。');
       if(p.revision!==expectedRevision)fail('STALE','伙伴资料刚刚有变化，请刷新后再试。');
       if(live.spiritInteraction)fail('BUSY','先完成正在进行的精灵互动吧。');
       const tree=p.scene==='treeHouse';
-      if(!tree&&(action==='choose'||action==='ring'||action==='follow'&&!hasRing(p)))
+      if(!tree&&(action==='choose'||action==='ring'&&!idol||action==='follow'&&!hasRing(p)))
         fail('TREE','请在干巴巴湿地的魔法树屋使用水晶球。');
       if(action==='ring'){
         if(hasRing(p))fail('OWNED','魔戒已经在背包里了。');
@@ -80,7 +89,7 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
         p.personalSpirit=id;p.spirit=id;p.spiritInstance=null;
       }
       persist(p);
-      const receipt={...body,revision:p.revision};
+      const receipt={...body,revision:p.revision,...(idol?{account:p.account,itemId:ring}:{})};
       run('INSERT INTO crystal_ball_receipts VALUES(?,?,?,?)',account,requestId,p.revision,JSON.stringify(receipt));
       // A stale action also fails the revision guard after leaving the retry window.
       run('DELETE FROM crystal_ball_receipts WHERE account=? AND revision<=?',account,p.revision-32);

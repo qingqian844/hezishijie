@@ -31,3 +31,15 @@ h1::before,h1::after{content:"✦";font-size:23px;color:#f29c17;margin:0 16px;ve
 #hint{font-size:16px}#rules{color:#734a2c;font-size:14px}
 .error{padding-top:7px}
 #list>.check{align-self:stretch;min-width:460px;display:grid;place-items:center}
+.ring .toIdol{margin-left:9px;padding:4px 13px;font-size:16px;line-height:1.25}
+.idolHall{--ink:#513015;--line:#754423;--head:#285a65;--shadow:#412a1a;background:#140f0a8a}
+.idolHall main{background:radial-gradient(ellipse at 48% 35%,#ffffea 5%,#ffe4a7 78%,#cc8848)}
+.idolHall h1::before,.idolHall h1::after{color:#b67621}
+.idolHall .stand{border-color:#7c4a22;background:radial-gradient(ellipse at 50% 45%,#198c99,#10465f 60%,#193044)}
+.stand>img{width:163px;height:222px;object-fit:contain;filter:drop-shadow(0 5px 8px #160b04a6)}
+.temple img{height:96px;max-width:164px;object-fit:contain;filter:drop-shadow(0 4px 2px #562c1947)}
+.temple p.guide{max-width:357px;line-height:1.62;white-space:pre-line;text-wrap:balance}
+.idolHall .sky{background:radial-gradient(#166877,#113040);border-color:#b97835}
+.idolHall .stars button{border-color:#79c8cf;color:#b3e0dc;background:#153645;box-shadow:0 3px #161d29}
+.idolHall .stars button[aria-pressed=true]{color:#fff9ae;border-color:#ffe9a1;background:radial-gradient(#ffc634,#c06a23)}
+.idolHall #rules{font-weight:700}

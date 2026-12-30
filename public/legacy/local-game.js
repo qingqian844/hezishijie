@@ -2820,7 +2820,16 @@
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
     if(rule==='crystal'){
-      if(framePath()!=='canvas/crystal/index.html')return;
+      const idol=framePath()==='canvas/crystal/index.html?v=video-780#pyramid';
+      if(idol?(scene!=='pyramid'||!journeyActor(target)):framePath()!=='canvas/crystal/index.html')return;
+      if(idol&&v==='ringPack'){
+        if(window.BoxAPI.getProfile()?.inventory?.items?.some(row=>String(row?.[1])==='12044'&&
+          (row[3]===undefined||Number.isSafeInteger(row[3])&&row[3]>0&&row[3]<=1000000)))return locateMagicItem('12044');
+        return;
+      }
+      if(!idol&&v==='6'&&journeyActor(target,true)){
+        closeFrame();stop();return topTrip('6');
+      }
       if(v==='spiritBook'){closeFrame();return window.BoxCompanions?.openSpirits();}
       if(v!=='treeHouse')return;
       url='canvas/crystal/index.html';title='个性精灵 · 魔法水晶球';
@@ -4526,6 +4535,10 @@
     if(id==='strawPier'){
       if(scene!=='matou')return;
       stop();return openYinweiFrame(strawPage,'草船借箭',scene);
+    }
+    if(id==='ringIdol'){
+      if(scene!=='pyramid')return;
+      stop();return openYinweiFrame('canvas/crystal/index.html?v=video-780#pyramid','蛇冠人像 · 寻找魔戒',scene);
     }
     if(id==='auctionHall'){
       if(scene!=='pyramid')return;

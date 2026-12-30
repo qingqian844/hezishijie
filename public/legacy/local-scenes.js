@@ -33,6 +33,7 @@
   }
   SCENES['2'].ops.push({op:'sign',id:'boxRecord',type:0,label:'乐翻翻',rect:[592,363,112,88]});
   SCENES['1'].ops.push({op:'sign',id:'scienceDesk',type:0,label:'科普周',rect:[509,306,76,81]});
+  SCENES.pyramid.ops.push({op:'sign',id:'ringIdol',type:0,label:'蛇冠人像 · 寻找魔戒',rect:[621,153,111,169]});
   const decemberDesks={square:[332,424,90,82],'1':[437,395,76,77],book:[645,341,90,82],snowMount:[572,322,90,82]};
   for(const [room,rect] of Object.entries(decemberDesks)){
     const label=room==='snowMount'?'雪山留印':room==='square'?'周末日程':'周末问答';
@@ -497,7 +498,7 @@
         el.className=(op.type===1||op.type===2?'door':'flag')+(op.type>1?' game-cursor':'');
         const hint=()=>op.floorDial&&el.dataset.towerState?el.getAttribute('aria-label'):op.path?.kind?.startsWith('mos')?'':(counter||op.id==='frogPond')?el.getAttribute('aria-label'):tooltipLabel;
         if(op.towerRect||op.floorDial)towerPiece(el,op);
-        if(op.id==='castleGate'||op.id==='castleBook'||op.id==='boxRecord'||op.id==='scienceDesk')Object.assign(el.style,bounds(op.rect));
+        if(op.id==='castleGate'||op.id==='castleBook'||op.id==='boxRecord'||op.id==='scienceDesk'||op.id==='ringIdol')Object.assign(el.style,bounds(op.rect));
         if(op.id==='weekendDesk')Object.assign(el.style,bounds(op.rect));
         if(op.id==='healthEgg'||op.id==='winterSnowman'||op.id==='wisdomEgg'||op.id==='luckyEgg')Object.assign(el.style,bounds(op.rect));
         if(['stationEgg','villageEgg','wetlandEgg'].includes(op.id)){

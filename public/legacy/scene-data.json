@@ -2278,6 +2278,11 @@
         "id": "expedition2302",
         "type": 0,
         "label": "张角 Lv6"
+      },
+      {
+        "id": "ringIdol",
+        "type": 0,
+        "label": "蛇冠人像 · 寻找魔戒"
       }
     ],
     "doors": [

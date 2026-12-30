@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 198" stroke-linejoin="round" stroke-linecap="round">
+<title>蛇冠人像（本机自绘）</title>
+<defs>
+  <linearGradient id="gold" x2=".94" y2=".3">
+    <stop stop-color="#995321"/><stop offset=".18" stop-color="#f6cd66"/>
+    <stop offset=".43" stop-color="#fff3a7"/><stop offset=".66" stop-color="#e5aa40"/>
+    <stop offset="1" stop-color="#995221"/>
+  </linearGradient>
+  <linearGradient id="glaze" x2=".84" y2=".86">
+    <stop stop-color="#60ddcd"/><stop offset=".35" stop-color="#0b8997"/>
+    <stop offset=".78" stop-color="#114966"/><stop offset="1" stop-color="#0e243c"/>
+  </linearGradient>
+  <linearGradient id="stone" x2=".11" y2="1">
+    <stop stop-color="#d29e5c"/><stop offset=".26" stop-color="#805239"/>
+    <stop offset=".73" stop-color="#533529"/><stop offset="1" stop-color="#322319"/>
+  </linearGradient>
+  <g id="side">
+    <path d="M74 43 Q45 34 24 66 L10 112 25 104 17 147 52 142 67 99Z" fill="url(#glaze)" stroke="#3d2415" stroke-width="4"/>
+    <path d="M69 45 Q39 38 23 72 L11 111 26 103 18 146 51 141" fill="none" stroke="#eabb58" stroke-width="3"/>
+    <path d="M23 74 43 79 M20 83 41 89 M17 94 38 100 M29 108 48 111 M26 118 45 121 M25 128 43 131 M22 138 42 139" fill="none" stroke="#d8a142" stroke-width="4"/>
+  </g>
+  <g id="eye">
+    <path d="M42 77 Q49 69 66 77L64 81 Q55 76 42 77Z" fill="#57321f"/>
+    <path d="M40 83 49 83Q58 78 65 86Q56 94 49 87L45 86 39 91 44 84Z" fill="#142935"/>
+    <path d="M48 84Q56 82 62 86 Q55 89 48 84" fill="#fff3b8"/>
+    <circle cx="55" cy="85" r="3.1" fill="#12253a"/><circle cx="54" cy="84" r=".9" fill="#faf8be"/>
+    <path d="M47 92 Q54 99 62 92" stroke="#f6cb73" fill="none" stroke-width="2"/>
+  </g>
+</defs>
+<ellipse cx="72" cy="184" rx="65" ry="9" fill="#17120f" opacity=".45"/>
+<g stroke="#3b261b" stroke-width="3.6">
+  <path d="M17 144 127 144 128 174 135 180 135 189 8 189 8 180 16 174Z" fill="url(#stone)"/>
+  <path d="M13 146H131L126 155H18ZM14 174H130L135 181H9Z" fill="url(#gold)"/>
+  <path d="M32 157H112V172H32Z" stroke="#e2b65e" stroke-width="1.6" fill="url(#glaze)"/>
+  <path d="M41 161H54M44 166H59M103 161H90M100 166H85" fill="none" stroke="#f8d470" stroke-width="2.8"/>
+  <circle cx="72" cy="164" r="11" fill="url(#gold)" stroke-width="2"/>
+  <path d="M66 161 72 157 78 161 72 170Z" fill="#c2422d" stroke-width="1.9"/>
+</g>
+<use href="#side"/><use href="#side" transform="translate(144) scale(-1 1)"/>
+<g stroke="#422716" stroke-width="3">
+  <path d="M53 103 90 105 95 126Q120 130 127 146H17Q23 133 49 126Z" fill="url(#gold)"/>
+  <path d="M37 128 Q72 148 107 128L115 134Q74 157 29 134Z" fill="url(#glaze)" stroke-width="1.9"/>
+  <path d="M40 63Q30 78 45 106L60 120 Q72 126 84 120L100 105Q113 79 102 62Z" fill="url(#gold)"/>
+  <path d="M27 66 Q40 37 72 38 Q104 38 117 66 L102 72Q70 63 43 72Z" fill="url(#glaze)"/>
+  <path d="M28 62 Q69 49 116 62 L116 69Q72 60 28 69Z" fill="url(#gold)" stroke-width="2"/>
+</g>
+<use href="#eye"/><use href="#eye" transform="translate(144) scale(-1 1)"/>
+<path d="M74 86 78 98 72 100 66 98" fill="none" stroke="#995325" stroke-width="2"/>
+<path d="M62 106Q71 103 82 106L72 109Z" fill="#7d381c"/><path d="M65 110H78" stroke="#ffc776" stroke-width="2"/>
+<path d="M64 117H80L78 139H66Z" fill="url(#glaze)" stroke="#5c321a" stroke-width="2"/>
+<path d="M67 122H77 M67 128H77 M68 134H76" stroke="#e3b657" stroke-width="2"/>
+<g stroke="#3b281e" stroke-width="2.8">
+  <path d="M55 44 Q40 29 53 16 Q60 11 67 15Q80 9 90 16Q104 27 90 42L76 58 68 58Z" fill="url(#glaze)"/>
+  <path d="M51 28Q49 15 64 16M80 15Q96 15 93 28M53 35 64 45M91 35 80 45" stroke="#f5bc56" fill="none"/>
+  <path d="M68 61Q76 54 66 44Q56 34 65 19L80 19Q71 31 81 43Q92 57 74 65Z" fill="url(#gold)"/>
+  <path d="M57 15Q53 6 66 5H79Q91 7 87 16L79 25H65Z" fill="url(#gold)"/>
+  <path d="M62 13 68 15M82 13 76 15" stroke="#2d1a13" stroke-width="3.6"/>
+  <path d="M72 23V29L69 33M72 29 76 33" fill="none" stroke="#da4c2c" stroke-width="2"/>
+  <path d="M64 40 75 38 M69 47 80 45 M71 54 83 52" stroke="#974f27" stroke-width="1.8"/>
+  <path d="M65 61 72 55 79 61 72 69Z" fill="#ef7643" stroke-width="2"/>
+</g>
+</svg>
