@@ -10,6 +10,7 @@
       return n+(whole(units)&&units<=1e6?units:0);
     },0);
   }
+  const papers=root.BoxCivicPaper;
   function verify(data,body,same){
     const {growth:g,profile:p,receipt:r}=data;
     const a=g?.age,rules=g?.rules,bag=p.inventory.items;
@@ -21,7 +22,9 @@
        !Array.isArray(g.kinds)||g.kinds.length!==4||
        !g.kinds.every((k,i)=>k?.id===String(12055+i)&&k.potion===String(16016+i)&&k.key===keys[i]&&
          k.name===names[i]&&k.label===signs[i]+'像成长剂'&&k.quantity===count(bag,k.id,k.key)&&k.bottles===count(bag,k.potion)))return false;
+    if(!papers.valid(g))return false;
     if(!body)return true;
+    if(papers.isExam(body))return whole(r?.at)&&papers.receipt(data,body);
     if(!whole(r.at)||!Object.keys(body).every(key=>r[key]===body[key]))return false;
     if(body.action==='print')return r.reward==='12052'&&g.hasCard&&a.issuedAt===r.at;
     const k=g.kinds.find(k=>(body.action==='use'?k.potion:k.id)===body.item);
@@ -107,6 +110,9 @@
     const print=scene==='townHall',lab=scene==='treeHouse',shop=scene==='coffee2';
     if(!mode)mode=sheet>=0&&lab?'paper':hash==='quiz'&&lab?'quiz':hash==='card'?'card':hash==='book'||/^1601[6-9]$/.test(hash)?'book':
       lab?'lab':shop?'sell':print?'card':'book';
+    if(mode==='exam'&&(!print||!g.paper||g.paper.state==='issued')){
+      papers.reset();mode='card';
+    }
     const photo=(src,alt)=>{const img=el('img');img.src=src;img.alt=alt;return img;};
     const potion=k=>photo('../../UI/item/'+k.potion+'.svg',k.label);
     const food=k=>photo('../alchemy/assets/items/'+k.key+'.png',k.name);
@@ -121,6 +127,7 @@
     list.append(summary);document.body.className=mode;
     $('rules').textContent=mode==='quiz'?'本地趣味测试 · 不记录选择、不发奖励，也不限制你使用哪种成长剂':
       '本地规则：同种元素 5 件合成一瓶 · 每瓶最多增加 5 小时盒龄 · 不计入在线领奖时间';
+    if(mode==='exam')return papers.draw(ctx,summary,()=>{mode='card';ctx.redisplay();});
     if(lab&&(mode==='paper'||mode==='shelf'))return paperQuiz(ctx,summary,link);
     if(mode==='quiz'){
       $('title').textContent='神叨叨研究所';
@@ -159,7 +166,13 @@
       cert.append(photo('../../UI/item/12052.svg','盒子身份证'),details);list.append(cert);
       hint=g.hasCard?'身份证保存在公民背包的普通道具页，点击它可以再次查看。':
         '满 16 岁就能到议事厅打印一张专属身份证。每满 10 小时盒龄增加一岁。';
-      if(print&&!g.hasCard)button(nav,a.nextDose?'盒龄不足':'打印身份证',()=>check(
+      if(print&&g.paper&&g.paper.state!=='issued'){
+        const label=g.paper.state==='passed'?'考试已通过':'2012 版考试';
+        button(nav,label,()=>{mode='exam';papers.reset();ctx.redisplay();},'accept');
+        if(g.paper.state==='passed')hint='考试已通过！点「考试已通过」查看讲解并领证。';
+        $('rules').textContent='两种办法共用一张游戏证件 · 考试、打印均不收盒币';
+      }
+      if(print&&!g.hasCard&&g.paper?.state!=='passed')button(nav,a.nextDose?'盒龄不足':'打印身份证',()=>check(
         '为 '+p.name+' 领取一张盒子身份证吗？\n只使用游戏昵称、盒号和盒龄，不收盒币。',{action:'print'},
         '每个盒号只能领取一次。'),'accept',!!a.nextDose||a.issuedAt!==null);
       if(!print&&!g.hasCard)link('townHall','去议事厅','card');
@@ -204,11 +217,11 @@
     if(body){
       if(body.action==='brew')hint='合成成功！已放入背包：'+kinds.find(k=>k.potion===r.reward).label+' × 1。';
       if(body.action==='use')hint='成长剂使用成功，盒龄增加 '+moment(r.credit)+'。'+(a.nextDose?'':'可以去议事厅领身份证啦！');
-      if(body.action==='print')hint='你的盒子身份证已放入公民背包。';
+      if(body.action==='print'||body.action==='examPrint')hint='你的盒子身份证已放入公民背包。';
       if(body.action==='sell')hint='已售出 '+r.quantity+' 件，获得 '+r.coins+' 盒币。';
       if(source.replayed)hint='收据已核对，没有重复结算。'+hint;
     }
     note(hint);done();
   }
-  root.BoxCounter({path:'/api/growth',draw,verify,watch:p=>[p.inventory?.items,p.coins,p.name]});
+  root.BoxCounter({path:'/api/growth',draw,verify,receiptCheck:papers.receiptCheck,watch:p=>[p.inventory?.items,p.coins,p.name]});
 })(window);

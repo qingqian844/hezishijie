@@ -102,3 +102,99 @@ test('树屋测试不接管成长剂、领证和收购；长假目的地与踢�
  x.btn('找月亮里的兔子').click();x.btn('下一题').click();x.btn('球落在草地上的声音').click();
  x.owner.account='old';x.btn('去湿地').click();assert.equal(x.messages.length,0);
 });
+function civic(x,status='ready',number=1){
+ const q=view(x,0,0,status==='young'?150:160,0,status==='issued'?123:null);
+ const passed=['passed','issued'].includes(status),ready=status==='ready';
+ const n=number-Number(ready);
+ const questions=['哪儿换站','哪儿合成','证件在哪'].map((prompt,i)=>({prompt,choices:['甲','乙','丙'].map(k=>k+i)}));
+ q.growth.paper={state:status,attempt:status==='young'?0:number,
+  last:n>0&&status!=='young'?{attempt:n,at:95,score:passed?3:2,
+    review:questions.map((r,i)=>({prompt:r.prompt,chosen:['甲0','乙1','丙2'][i],note:'题解'+i,right:passed||i!==1}))}:null,
+  questions:ready?questions:[]};
+ return q;
+}
+function fillAndSubmit(x){
+ x.btn('2012 版考试').click();x.btn('开始考试').click();
+ assert.ok(x.btn('下一题').disabled);
+ for(const label of ['甲0','下一题','甲1','下一题','丙2','检查答案','甲1','乙1','下一题','检查答案'])x.btn(label).click();
+ assert.equal(x.requests.length,1);
+ x.btn('交卷').click();x.btn('再想想').click();
+ assert.equal(x.requests.length,1);
+ x.btn('交卷').click();
+ const old=x.btn('确定');old.click();old.click();
+ assert.equal(x.requests.length,2);
+ const body=x.requests.at(-1).body;
+ assert.equal(body.action,'exam');assert.equal(body.picks,'012');
+ assert.equal(body.attempt,1);assert.equal(body.owner,x.owner.account);
+ assert.equal(body.server,1);assert.ok(body.confirmed);
+ return body;
+}
+test('身份证考试 · 不到龄先读须知，改答案再交卷，答错换卷不跳过领证条件',async()=>{
+ const x=counter('growth','townHall','#card');
+ await x.reply(civic(x,'young'));
+ x.btn('2012 版考试').click();assert.ok(x.btn('开始考试').disabled);
+ x.btn('回证件页').click();x.btn('刷新').click();
+ await x.reply(civic(x));
+ const request=x.requests.shift();
+ const answer=fillAndSubmit(x);
+ assert.equal(request.method,'GET');
+ const marked=civic(x,'ready',2);
+ marked.receipt={...answer,at:95,score:2};
+ await x.reply(marked);
+ assert.ok(x.btn('换卷再试'));assert.ok(!x.btn('凭成绩领证'));
+ x.btn('换卷再试').click();
+ assert.ok(x.btn('下一题').disabled);
+ x.btn('放下试卷').click();
+ assert.ok(x.btn('回证件页'));
+});
+test('身份证考试 · 回执中断只核原单，通过后另行确认，离场丢弃迟到的领证回执',async()=>{
+ const x=counter('growth','townHall','#card');await x.reply(civic(x));
+ const answer=fillAndSubmit(x);
+ async function lost(){
+   x.pending.shift().reject(Error('未收到回单'));
+   await new Promise(done=>setImmediate(done));
+   x.btn('核对收据').click();
+ }
+ await lost();
+ assert.deepEqual({...x.requests.at(-1).body},{...answer,check:true});
+ const good=civic(x,'passed');
+ good.receipt={...answer,at:95,score:3};good.replayed=true;
+ await x.reply(good);
+ x.btn('回证件页').click();assert.equal(x.btn('打印身份证'),undefined);
+ x.btn('考试已通过').click();x.btn('凭成绩领证').click();x.btn('再想想').click();
+ x.btn('凭成绩领证').click();x.btn('确定').click();
+ const print=x.requests.at(-1).body;
+ assert.equal(print.action,'examPrint');assert.equal(print.attempt,1);
+ await lost();assert.deepEqual({...x.requests.at(-1).body},{...print,check:true});
+ const issued=civic(x,'issued');issued.profile.revision++;issued.receipt={...print,at:123,reward:'12052'};issued.replayed=true;
+ x.owner.server=20;x.events['box:profile']();
+ await x.reply(issued);
+ assert.ok(x.requests.at(-1).signal.aborted);
+ assert.equal(x.owner.inventory.items.length,0);
+});
+test('身份证考试 · 不采纳夹带答案、别人的试卷、错分或错领证回执',async()=>{
+ for(const bad of ['answers','owner','grade','stamp','mismatch']){
+   const x=counter('growth','townHall','#card');
+   if(bad==='answers'){
+     const data=civic(x);data.growth.paper.questions[0].right=0;
+     await x.reply(data);
+   }else{
+     await x.reply(civic(x));
+     const a=fillAndSubmit(x),data=civic(x,'passed');
+     data.receipt={...a,score:3,at:95};
+     if(bad==='owner')data.receipt.owner='9000101';
+     if(bad==='grade')data.receipt.score=1;
+     if(bad==='mismatch')data.growth.paper.last.review[1].chosen='丙1';
+     await x.reply(data);
+     if(bad==='stamp'){
+       x.btn('凭成绩领证').click();x.btn('确定').click();
+       const b=x.requests.at(-1).body,forged=civic(x,'issued');
+       forged.receipt={...b,at:123,reward:'12053'};
+       await x.reply(forged);
+     }
+   }
+   assert.match(x.byId('hint').textContent,/核对/);
+   assert.ok(!x.btn('凭成绩领证'));assert.ok(!x.btn('开始考试'));
+   assert.equal(x.owner.inventory.items.length,0);
+ }
+});

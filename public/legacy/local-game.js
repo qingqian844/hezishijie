@@ -2469,7 +2469,7 @@
       const actor=npcSyncIdentity(),room=window.BoxOnline?.room;
       if(npcPageHidden||window.BoxScenes?.loading||scene!=='treeHouse'||actor.scene!==scene||
         !window.BoxOnline?.ready||room?.scene!==scene||room.server!==actor.server||
-        !/^canvas\/growth\/index\.html\?v=video-226(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
+        !/^canvas\/growth\/index\.html\?v=video-782(?:#(?:quiz|lab|book|paper-\d{2,8}))?$/.test(from))return;
       const places={pitch:'7',park:'2',wetland:'7',library:'book',thanks:'paintingRoom'};
       if(!Object.hasOwn(places,v))return;
       closeFrame();stop();
@@ -2839,7 +2839,7 @@
         if(v!==scene&&mapPermission(v)){closeFrame();return travelTo(v);}
         url='canvas/bhcatch/index.html';title='捕捉成长剂';
       }else if(v==='treeHouse'||v==='coffee2'||v==='townHall'){
-        url='canvas/growth/index.html?v=video-226';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
+        url='canvas/growth/index.html?v=video-782';title=v==='treeHouse'?'合成成长剂':v==='coffee2'?'食品收购机':'身份证打印';
       }else return;
     }else if(rule==='pearl'){
       if(!framePath()?.startsWith('canvas/pearls/index.html'))return;
@@ -3378,7 +3378,7 @@
     if(bidding)return topTrip(place,()=>window.onSceneHotspot('auctionHall'));
     if(drawing)return topTrip(place,()=>drawingDesk(issue==='28'?'stone':'color'));
     return topTrip(place,()=>quiz
-      ?openYinweiFrame('canvas/growth/index.html?v=video-226#paper-'+issue,'神叨叨研究所',place)
+      ?openYinweiFrame('canvas/growth/index.html?v=video-782#paper-'+issue,'神叨叨研究所',place)
       :openYinweiFrame('canvas/paint/story.html?v=video-777#'+(reading?'read-':'')+topic,reading?'故事泡泡机':'投稿箱',place));
   });
   $('#openNews').onclick=()=>window.BoxCinema?window.BoxCinema.toggleMenu():openNewsArchive();
@@ -4031,7 +4031,7 @@
   }
   function openGrowth(key){
     const name=key==='quiz'?'神叨叨研究所':key==='sell'?'食品收购机':key==='card'?'盒子身份证':'盒龄与成长剂';
-    stop();return openYinweiFrame('canvas/growth/index.html?v=video-226#'+encodeURIComponent(key||'book'),name,scene);
+    stop();return openYinweiFrame('canvas/growth/index.html?v=video-782#'+encodeURIComponent(key||'book'),name,scene);
   }
   const memoryStops=['1','square','coffee','7','6'];
   function openMemory(){
