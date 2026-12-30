@@ -2425,3 +2425,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用现有同场动作和穿戴资料。`local-avatar-actions.js` 仅在新一段舞蹈开始时按帽号 10358 决定是否显示星图，不额外广播状态。
 - `UI/native-action/capricorn-chart-v1.svg` 在普通游戏阶段载入，装饰不接收指针操作。服务端、物品归属与存档不变。
+
+### 普通副本岔路和途中箱（第 732 批）
+
+- `GET /api/kunta` 在 `kunta.forks` 按区域 8、14、9 返回本人的左右探路记录和箱子原单。旧客户端可继续原有路线。
+- `POST /api/kunta/action` 增加 `exploreFork` 和 `openForkChest`，核对站台、场景、首胜、路线、版本和确认单。箱子记录余额变化，重读保留原单与当前钱包。

@@ -1,0 +1,71 @@
+/* Fixed 1024 × 630 expedition stage. Keep the original four bonus doors
+   and the raid entrance separate from this optional ordinary-route fork. */
+.ex-mini.ex-fork-link{
+ min-height:43px; padding:6px 16px 6px 46px; white-space:nowrap; color:#fff9ce;
+ border-color:#503118; background:#2b6775 url('/legacy/UI/expeditions/trail-compass.svg') 7px center/34px auto no-repeat;
+ box-shadow:inset 0 0 0 2px #ffda81,0 3px #4c2c15; touch-action:manipulation
+}
+.ex-interior>.ex-fork-link{position:absolute;top:104px;left:384px;width:256px}
+.ex-atlas-nav .ex-fork-link{padding-right:12px}
+.ex-result.ex-fork-win{width:478px;max-height:512px;overflow:auto;overscroll-behavior:contain;padding:11px 20px 20px}
+.ex-fork-win>.ex-fork-link{display:block;margin:7px auto 15px}
+.ex-fork-win>img{height:87px}
+.ex-fork-win>h2,.ex-fork-win>p{margin:4px auto}
+.ex-fork-win>nav{gap:8px;flex-wrap:wrap}
+.ex-fork-win>nav button{padding-inline:12px}
+.ex-fork-bg{
+ position:absolute;inset:0;pointer-events:none;background-position:center;background-size:cover;
+ filter:brightness(.66) saturate(.82)
+}
+.ex-book.ex-forks{
+ inset:52px 77px 38px; padding:42px 30px 20px; display:grid;
+ grid-template-rows:35px 160px 93px 89px 54px; gap:7px; align-content:space-between;
+ background:radial-gradient(ellipse at 50% 22%,#fffbe0,#ffe7a7 85%,#f5cd78)
+}
+.ex-forks h1{white-space:nowrap}
+.ex-forks~.ex-shell .ex-close{top:61px;right:90px}
+.ex-forks button{touch-action:manipulation;min-height:46px}
+.ex-fork-info{margin-inline:38px;font-size:17px;line-height:30px;color:#74411f;font-weight:bold;overflow:auto}
+.ex-fork-ways{display:grid;grid-template-columns:1fr 174px 1fr;align-items:center;padding:0 20px}
+.ex-fork-junction{position:relative;color:#724323}
+.ex-fork-junction::before{
+ content:"";position:absolute;top:44px;inset-inline:0;border-top:4px dashed #b8854b
+}
+.ex-fork-junction i{
+ position:relative;display:block;margin:0 auto 5px;width:105px;height:83px;
+ background:center/contain no-repeat url('/legacy/UI/expeditions/trail-compass.svg')
+}
+.ex-fork-trail{
+ position:relative;height:142px;padding:12px 14px;display:grid;align-items:center;grid-template-columns:108px 1fr;
+ background:linear-gradient(#fffde0,#f6c864);border:3px solid #90512c;color:#863811;border-radius:26px 13px 26px 13px;
+ box-shadow:0 4px #885123,inset 0 0 0 3px #fffcd4
+}
+.ex-fork-trail[data-side=right]{border-radius:13px 26px 13px 26px}
+.ex-fork-trail[aria-pressed=true]{background:linear-gradient(#e2fff0,#8ed8c2);box-shadow:0 4px #154d44,inset 0 0 0 3px #eefff5;border-color:#21685a;color:#185642}
+.ex-fork-trail:hover:enabled{filter:brightness(1.06)}
+.ex-fork-trail i{display:block;width:103px;height:91px;grid-row:1 / 3;background:center/contain no-repeat url('assets/interiors/route-map.svg')}
+.ex-fork-trail i[data-mark=unknown]{font:bold 54px/91px Georgia;color:white;text-shadow:0 2px 2px #643414,0 0 7px #392316}
+.ex-fork-trail i[data-mark=unknown]::before{content:"?"}
+.ex-fork-trail i[data-mark=chest]{background-image:url('../summer-stars/chest.svg')}
+.ex-fork-trail strong{font-size:24px;align-self:end}
+.ex-fork-trail[data-side=left] strong::before{content:"↖ "}
+.ex-fork-trail[data-side=right] strong::after{content:" ↗"}
+.ex-fork-trail span{font-weight:bold;align-self:start;font-size:17px}
+.ex-fork-record,.ex-fork-record nav,.ex-fork-footer{display:flex;align-items:center;justify-content:center;gap:12px}
+.ex-fork-record{
+ padding:7px 14px;border:2px solid #c17f3a;background:#fff8dd;border-radius:18px;
+ box-shadow:inset 0 2px 4px #91471131,0 2px #fff7d9;overflow:auto
+}
+.ex-fork-record>div{min-width:0;flex:1}
+.ex-fork-record b{display:block;font-size:19px;color:#9b3716;line-height:27px}
+.ex-fork-record span{font-size:16px;line-height:22px}
+.ex-fork-record nav{flex-shrink:0}
+.ex-fork-record nav:empty{display:none}
+.ex-fork-record nav .ex-mini{min-width:143px}
+.ex-fork-record button,.ex-fork-footer button{white-space:nowrap}
+.ex-fork-guide{align-self:center;color:#6a401e;font-size:16px;line-height:25px}
+.ex-fork-guide p{margin:0}
+.ex-fork-guide p:first-child{font-size:15px;color:#715335;margin-bottom:3px}
+.ex-fork-guide p:nth-child(2){font-weight:bold}
+.ex-fork-footer button{min-width:138px}
+.ex-fork-footer .ex-start{min-width:196px}

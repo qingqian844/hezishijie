@@ -347,6 +347,7 @@
    if(!live()||n!==serial)return;
    adopt(result,catalog);
    if(stale())throw Error('还有更新的探险记录，请重新读取。');
+   forks?.read();
   }catch(err){if(live()&&n===serial){problem=err.message||'暂时不能读取探险记录。';fetchFailed=true;}}
   finally{if(live()&&n===serial){busy=false;render();}}
  }
@@ -368,6 +369,8 @@
  }
  async function submit(body){
   if(!live()||busy||motion||retry&&retry!==body)return;
+  const scouting=forks?.writing(body);
+  if(scouting)forks.remember(body);
   const n=++serial,before=k?.expedition;busy=true;problem='';render();
   try{
    const result=await request('/action',body);
@@ -412,7 +415,9 @@
     if(b?.target?.key!=='event:rabbit'||b.scene!==scene||b.server!==server||b.status!=='active'||b.turn!==0||body.envoy!==(b.rabbitUntil!==null))
      throw Error('小庄挑战入场记录未能核对，请重试。');
    }
+   if(scouting)forks.verify(result,body);
    adopt(result,data);retry=null;board.dismiss();
+   if(scouting)forks.receive(result);
    if(body.action==='rollCampus'){
     campusMove=k.campus?.last?.requestId===body.requestId;
     if(k.expedition?.status!=='active')view='route';
@@ -440,6 +445,11 @@
    if(!stale())animate(body,before,result);
   }catch(err){
    if(!live()||n!==serial)return;
+   if(scouting){
+    // A fork has a permanent per-side receipt. Read that receipt instead
+    // of resubmitting an uncertain write, even when the box was empty.
+    forks.failed(err);busy=false;return refresh();
+   }
    auto=false;problem=err.message||'未收到探险结果';
    // An ambiguous response may follow a committed write. Only replay the
    // identical body (including requestId); never manufacture another charge.
@@ -451,7 +461,7 @@
  }
  function mutate(action,extra={}){
   if(blocked())return;
-  const needsRevision=['startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
+  const needsRevision=['exploreFork','openForkChest','startExpedition','startTurban','startRaid','openRaidChest','startNian','startRabbit','startDuoduo','startSnowman','rollCampus','startCampus','equip','unequip'].includes(action);
   if(needsRevision&&k.busy)return;
   try{
    const id=Array.from(root.crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
@@ -596,6 +606,15 @@
   const next=row.stages.findIndex(t=>!earned(t));
   return next<0?row.stages.length-1:next;
  }
+ const forks=root.BoxExpeditionForks?.create({
+  host,app,el,button,profile,live,blocked,change,render,refresh,mutate,
+  get:()=>({owner,scene,server,view,k,selected,busy,problem,fetchFailed,row:route(),next:route()?firstUncleared(route()):0}),
+  go:i=>{
+   const row=route();
+   if(view!=='fork'||busy||!row?.stages[i]||!open(row,i))return;
+   selected=i;change('route');app.querySelectorAll('.ex-track .ex-grade')[i]?.focus?.({preventScroll:true});
+  }
+ });
  function routeMap(){
   const row=route(),current=stage(),next=firstUncleared(row);
   const known=row.stages.filter(earned).length,complete=known===row.stages.length;
@@ -635,6 +654,7 @@
   const backButton=button('收起地图',()=>back(),'ex-mini',blocked());nav.append(backButton);
   const others=data.areas.filter(a=>!a.field&&a.scene===row.scene&&a.id!==row.id);
   raidDoor(nav,'ex-mini ex-raid-link');
+  forks?.launch(nav,'map');
   if(others.length){
    nav.append(el('b','','同一地图'));
    for(const a of others)nav.append(button('去'+a.name,()=>{
@@ -686,6 +706,7 @@
   },'ex-mini ex-view-book');
   scene.append(bg,heading,track,book);
   raidDoor(scene,'ex-mini ex-raid-door');
+  forks?.launch(scene,'route');
   const doors=el('nav','ex-portals');
   doors.setAttribute('aria-label','选择入口');
   for(const option of data.gates){
@@ -1279,6 +1300,8 @@
    controls.append(button('返回场景',close,'ex-mini'));
    panel.append(controls);return;
   }
+  if(won&&b.target.depth===1&&route()?.id===b.target.id&&b.scene===scene&&b.server===server)
+   forks?.launch(panel,'result');
   controls.append(button(won&&route()?.id===b.target.id&&route().stages.length>b.target.depth&&b.target.depth?'下一关':'重新选择',()=>{
    if(!classmate)selectDepth();
    if(won&&route()?.id===b.target.id&&b.target.depth&&b.target.depth<route().stages.length)selected=b.target.depth;
@@ -1440,15 +1463,16 @@
   else if(view==='raid'&&raidSpec())raidOverview();
   else if(view==='raidPrepare'&&raidSpec())raidPrepare();
   else if(view==='map'&&!route()?.field)routeMap();
+  else if(view==='fork'&&forks)forks.show();
   else if(view==='prepare')prepare();
   else choose();
   if(!play&&route()?.maskPool&&k?.dojo?.envoyUntil>time()){
    wake=setTimeout(()=>{if(live()&&!busy)render();},k.dojo.envoyUntil-time()+1);
   }
-  if(!play&&!fromNian&&!fromRabbit&&route()&&!route().field&&k?.dungeonHours&&view!=='album')watchDungeonHours();
+  if(!play&&!fromNian&&!fromRabbit&&route()&&!route().field&&k?.dungeonHours&&view!=='album'&&view!=='fork')watchDungeonHours();
   const shell=el('div','ex-shell');
   if(!play&&!board.showingBag&&!(view==='album'&&chosenFind))shell.append(button(fromBook?'返回背包':'关闭',close,'ex-close'));
-  if(problem||fetchFailed||retry){
+  if(view!=='fork'&&(problem||fetchFailed||retry)){
    const error=el('div','ex-warning');error.setAttribute('role','alert');
    error.append(el('span','',problem||'探险进度尚未确认。'));
    if(retry)error.append(button('重试原操作',()=>submit(retry),'ex-mini'));
@@ -1470,7 +1494,7 @@
  listen(root,'pagehide',stop);
  if(host!==root)listen(host,'pagehide',stop);
  listen(host,'box:logout',stop);
- listen(host,'box:profile',()=>{if(owner&&!live())stop();});
+ listen(host,'box:profile',()=>{if(owner&&!live())stop();else if(view==='fork'&&!busy)render();});
  listen(host,'box:scenechanged',e=>{if(owner&&(e.detail?.id??e.detail?.scene)!==scene)stop();});
  listen(host,'box:kunta-updated',e=>{
   const v=e.detail;

@@ -28,6 +28,7 @@ import {createSnowman,snowmanTarget} from './kunta-snowman.mjs';
 import {duoduoPasses,duoduoTarget,duoduoScenes} from './kunta-duoduo.mjs';
 import {nianTarget,nianBonus,nianScenes} from './kunta-nian.mjs';
 import {expeditionTarget} from './expedition-catalog.mjs';
+import {createExpeditionForks,FORK_FIELDS,validateFork} from './expedition-forks.mjs';
 import {createBountyHelp} from './bounty-help.mjs';
 import {createBounties,currentBounty} from './bounty-store.mjs';
 import {createFortune} from './fortune-store.mjs';
@@ -363,6 +364,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
  const bountyHelp=createBountyHelp({db,actor,read,write,event,friend:bountyFriend});
  const bounties=createBounties({bountyHelp,actor,getLiveActor,one,run,now,read,write,transaction,event,idle,isDeploymentDraining});
  const snowman=createSnowman({db});
+ const forks=createExpeditionForks({one,all,event,now,write,persist,getLiveActor});
  const expeditions=createExpeditions({snowman,dragonField,talent,bountyHelp,activeTrial,yearBonus,markFortune,event,grant,items,addXp,levelNotifications,uuid,write,now});
  const journey=createJourney({towerProgress,db,one,all,run,now,getLiveActor,items,addXp,event,write,persist,idle});
  function getJourney(account){return transaction(()=>journey.view(actor(account),read(account)));}
@@ -457,6 +459,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
     dto.hunt.misses=state.huntProgress?.misses??0;
    }
    dto.explored=clone(state.explored??{});
+   dto.forks=forks.view(account,state);
    dto.craterStones=state.craterStones??0;
    dto.craterDonated=state.craterDonated??0;
    dto.busy=isKuntaBusy(account)||isOtherCombatBusy(account);dto.combat=clone(derived.combat);
@@ -588,7 +591,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
    craftWeapon:['action','itemId','instanceId','confirmed','requestId','expectedRevision','scene','server'],
    craftRelic:['action','itemId','requestId','expectedRevision','scene','server'],
    journeyLesson:['action','lesson','requestId','expectedRevision','scene','server'],
-   ...DOJO_ACTION_FIELDS,...TASK_FIELDS,...SAGA_FIELDS,...CAMP_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,claimMasterReward:PAY_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
+   ...DOJO_ACTION_FIELDS,...TASK_FIELDS,...SAGA_FIELDS,...CAMP_FIELDS,...HUNT_FIELDS,...EXPEDITION_FIELDS,...FORK_FIELDS,spar:SPARRING_FIELDS,dismissPupil:DISMISS_FIELDS,claimMentor:AID_FIELDS,claimMasterReward:PAY_FIELDS,sparCollect:COLLECT_FIELDS,enroll:['action','requestId','expectedRevision'],equip:['action','requestId','expectedRevision','instanceId','slot'],unequip:['action','requestId','expectedRevision','slot'],startPractice:['action','requestId','expectedRevision'],turn:['action','requestId','battleId','turn','move'],abandon:['action','requestId','battleId'],
    startTower:['action','requestId','expectedRevision','targetId'],towerTurn:['action','requestId','battleId','targetId','turn','move'],abandonTower:['action','requestId','battleId','targetId'],skipTower:['action','requestId','battleId','targetId','turn','expectedRevision']};
   if(body?.action==='startTower'&&Object.hasOwn(body,'mentorAidId')){
    if(!validAidId(body.mentorAidId))fail(400,'KUNTA_MENTOR_FIELDS','请重新选择本场助战。');
@@ -636,6 +639,8 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
   if(inCamp)validateCamp(body,token);
   if(Object.hasOwn(HUNT_FIELDS,body.action))validateHunt(body,token);
   if(Object.hasOwn(EXPEDITION_FIELDS,body.action))validateExpedition(body,token);
+  const inFork=Object.hasOwn(FORK_FIELDS,body.action);
+  if(inFork)validateFork(body);
   if(body.action==='claimTraining')token(body.trainingId);
   if('courseId'in body&&!Number.isSafeInteger(body.courseId)||'itemId'in body&&typeof body.itemId!=='string')fail(400,'KUNTA_FIELDS','训练项目或道具编号无效');
   if(['equip','unequip'].includes(body.action))slotValue(body.slot);
@@ -695,8 +700,9 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
     if(inSaga)return {replayed:true,...prior,saga:saga.view(profile,state),...(prior.sagaReceipt?{profile}:{})};
     if(body.action==='journeyLesson')return {replayed:true,...prior,journey:journey.view(profile,state),
       ...(prior.lessonReceipt?.bonus?.id==='60040005'?{profile}:{})};
-    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.pickup||prior.mentorReward||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
+    return view(account,{replayed:true,...(Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||prior.fork?.action==='openForkChest'||prior.pickup||prior.mentorReward||prior.supply?.tonic||prior.growth?.prize==='awarded'?{profile:actor(account)}:{}),...prior});
    }
+   if(inFork&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再回路口。');
    if(campus&&isDeploymentDraining?.())fail(503,'DEPLOYMENT_DRAIN','服务器正在更新，请稍后再来城东。');
    let state=read(account),result={message:'',growth:null};
    if(body.action==='skipTower'){
@@ -779,6 +785,9 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
      result=journey.complete(profile,state,body);
     }else if(body.action==='temper'){
      result=temper(account,profile,state,body);
+    }else if(inFork){
+     idle(account);
+     result=forks.act(profile,state,body,context);
     }else if(inCamp){
      result=camp.act(profile,state,body,currentGear.combat);
     }else if(Object.hasOwn(HUNT_FIELDS,body.action)){
@@ -963,7 +972,7 @@ export function createKuntaStore({dreamCapsuleIncome,talent,dragonField,reserved
    if(amber)return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result};
    if(body.action==='sellMaterial')return {replayed:false,merchant:merchantView(profile,state),profile:actor(account),...result,
     kuntaUpdated:{revision:state.revision}};
-   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.pickup||result.mentorReward||result.supply?.tonic||result.growth?.prize==='awarded';
+   const changed=Object.hasOwn(DOJO_ACTION_FIELDS,body.action)||result.fork?.action==='openForkChest'||result.pickup||result.mentorReward||result.supply?.tonic||result.growth?.prize==='awarded';
    return view(account,{replayed:false,...(changed?{profile:actor(account)}:{}),...result,...(notifyOathMembers?{notifyOathMembers}:{})});
   });
  }
