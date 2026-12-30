@@ -2737,3 +2737,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - 沿用 `POST /api/iron-palm/action`。`brickView` 看进度，`brickStart` 核转盘，`brickStep` 只收本次实际落点。每块石头单独保存，最后一块破碎才核算贡献。
 - `brickCheck` 按原请求号核对。硬功单列按人、按北京时间自然日汇总，重新入堂不会清空。
+
+### 昆塔堂的二十分钟连战（第 794 批）
+
+- `GET /api/teams/combat` 的 `combat.march` 显示号角、发战次数、保护与堂级，只有堂主可读本人的免战钱包。`POST /api/teams/combat/action` 用 `launchMarch` 登记双方，`join`、`out` 改变名单后撤销旧确认，`readyMarch` 确认本方阵容。
+- `shieldMarch` 核对驻地、堂主权限、钱包和报价，一次写入扣款、收据与全堂免战。原战书与 `march-2013` 分别结算，不开真实支付。

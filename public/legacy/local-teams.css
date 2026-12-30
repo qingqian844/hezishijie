@@ -40,6 +40,11 @@
 .teams-addon-body button:focus-visible,.teams-addon-body input:focus-visible,.teams-addon-body textarea:focus-visible,.teams-addon-nav button:focus-visible{outline:3px solid #62a7d5;outline-offset:2px}
 .teams-combat{font:13px SimSun,serif;line-height:1.6;color:#62411d;padding:10px 14px;box-sizing:border-box}.teams-combat h4{margin:16px 0 4px;border-bottom:1px solid #bca063}.teams-combat .teams-button{margin:4px 8px 4px 0}.teams-combat-hp{width:240px;height:18px;vertical-align:middle;accent-color:#ad442c}.teams-combat-fighter{display:flex;justify-content:space-between;align-items:center;padding:5px;border-bottom:1px dotted #b59b6f}.teams-war-rival{padding:5px;max-width:250px;background:#fff3cd;border:1px solid #a87d3d;color:#62411d}.teams-combat-replay{background:#fff3cd;padding:8px;margin:10px 0;user-select:text}.teams-combat-replay p{margin:4px;overflow-wrap:anywhere}
 .teams-combat-back{position:absolute;left:16px;top:13px;z-index:2}
+#teamCombatLayer .teams-march-open{
+ position:absolute;right:14px;top:6px;min-height:37px;margin:0;padding:5px 18px;
+ background:linear-gradient(#167773,#0b4b4a);border:2px solid #9f6423;box-shadow:0 2px #763c11;
+ font:700 16px/22px "Microsoft YaHei",sans-serif;color:#fff5b5;touch-action:manipulation
+}
 .teams-combat .club-war-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;
  margin:7px 0;padding:5px 10px;background:#fff1c7;border:1px solid #c69445;border-radius:10px;color:#6c431c}
 .club-war-entry .teams-button{min-height:40px;touch-action:manipulation;white-space:nowrap;flex:none}

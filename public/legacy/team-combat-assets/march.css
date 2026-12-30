@@ -1,0 +1,100 @@
+/* New battalion ledger. The old hall uses its own original skin. */
+#teamCombatLayer .march-board{
+ left:57px;top:82px;width:910px;height:430px;box-sizing:border-box;
+ display:grid;grid-template-rows:62px minmax(0,1fr) 51px 31px;
+ border:6px solid #52281f;border-radius:25px;isolation:isolate;
+ font:17px/1.38 "PingFang SC","Microsoft YaHei",sans-serif;color:#3a2b20;
+ background:linear-gradient(#155663 0 60px,#92502d 60px 65px,#db9b53 65px,#edbb68 91%,#073846 91%);
+ box-shadow:0 6px #391b14,0 12px 19px #25191380,inset 0 0 0 3px #ffe19a
+}
+#teamCombatLayer .march-board::after,#teamCombatLayer .march-board::before{display:none}
+.march-board *{box-sizing:border-box}
+.march-board .march-head{
+ display:flex;gap:20px;align-items:center;position:relative;overflow:hidden;font-weight:700;color:#fff9df;
+ border-radius:19px 19px 1px 1px;padding:0 23px;background:#114453 url("peaks.svg?v=video-794") 50% 45%/100% 100% no-repeat;
+ box-shadow:inset 0 0 0 2px #f9d188;border-bottom:3px solid #733521
+}
+.march-board .march-button{
+ min-height:41px;padding:6px 19px;white-space:nowrap;touch-action:manipulation;
+ font:700 17px/22px "PingFang SC","Microsoft YaHei",sans-serif;border-radius:12px;color:#59331e;
+ background:linear-gradient(#fff9cf,#f4c677);border:2px solid #713627;box-shadow:0 3px #713627,inset 0 1px #fff7c1
+}
+.march-board .march-button:not(:disabled):is(:hover,:focus-visible){outline:3px solid #ffe8a2;outline-offset:1px;filter:brightness(1.08)}
+.march-board .march-button:not(:disabled):active{transform:translateY(1px);box-shadow:0 1px #713627}
+.march-board .march-button:disabled{opacity:.73;color:#4e3d32;background:#e6d4b7;box-shadow:0 2px #886649;filter:saturate(.36)}
+.march-board .march-button.hot,.march-board .march-button.water{
+ min-width:144px;background:linear-gradient(#d75130,#a22317);color:#fff9c6;border-color:#7a2b1f;box-shadow:0 3px #612118,inset 0 2px #ffad64
+}
+.march-board .march-button.water{background:linear-gradient(#217d83,#115359);color:#fff9da;border-color:#123942;box-shadow:0 3px #123942,inset 0 2px #5bc4c5}
+.march-board .march-button.hot:disabled,.march-board .march-button.water:disabled{color:#e3ded1;background:#82705f;box-shadow:0 2px #6d553e;border-color:#594131}
+.march-board .march-button.back{border-radius:23px;padding-inline:18px}
+.march-board .march-button.exit{width:42px;height:42px;padding:0;min-height:0;border-radius:50%;font-size:31px;background:#ae3823;color:#fff4bf}
+.march-title,.march-stat{display:flex;flex-direction:column;line-height:1.3;gap:3px;text-shadow:0 2px #1c3d40}
+.march-title b{font:900 25px/1.16 STKaiti,KaiTi,serif;letter-spacing:2px}
+.march-title span{font-size:15px;color:#ffdb83;letter-spacing:2px}
+.march-stat{margin-left:auto;text-align:right}
+.march-stat b{font-size:19px;max-width:315px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.march-stat span{color:#fff39d;font-size:16px;font-variant-numeric:tabular-nums}
+.march-main{min-height:0;margin:8px 14px 4px}
+.march-scroll{height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#9d683a #f6cf85}
+.march-card{
+ display:flex;flex-direction:column;gap:4px;min-width:0;
+ padding:0 15px 7px;border:2px solid #8a4a21;border-radius:16px;
+ background:radial-gradient(ellipse at 50% 60%,#fffdf0,#fff1cc);
+ box-shadow:inset 0 0 0 3px #f6d28f
+}
+.march-card h3{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -15px 3px;padding:6px 15px;
+ min-height:38px;border-radius:12px 12px 0 0;color:#fffcd9;background:linear-gradient(95deg,#b0402c,#89291b);
+ letter-spacing:1px;text-shadow:0 1px #5d2c20;font-size:20px
+}
+.march-card h3::before{
+ content:"";display:inline-block;flex:none;width:20px;height:24px;
+ background:linear-gradient(120deg,#fff3ae,#f4ab46);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)
+}
+.march-card.away h3,.march-card.wide h3{background:linear-gradient(95deg,#207571,#144c57)}
+.march-card h3 span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.march-card h3 small{white-space:nowrap;border-radius:18px;padding:3px 12px;color:#ffebaf;background:#34171145;font-size:15px;letter-spacing:0}
+.march-pair{display:flex;align-items:center;font-size:17px;justify-content:space-between;gap:5px;min-height:28px;border-bottom:1px dashed #c49357;padding:0 4px 3px}
+.march-pair strong{color:#73431d;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.march-pair.hero strong{font-size:22px;color:#a43620}
+.march-horns{display:flex;gap:4px;height:15px}
+.march-horns i{flex:1;background:#ded1b1;border-radius:3px;transform:skew(-9deg);border:1px solid #c69a65}
+.march-horns i.lit{background:linear-gradient(#ffc746,#df7425);border-color:#a95121}
+.march-blurb{font-size:16px;line-height:1.43;margin:2px 1px 0;letter-spacing:.1px;color:#604124}
+.march-blurb.red{color:#9b2e20;font-weight:700}
+.march-rival{display:flex;justify-content:space-between;gap:11px;align-items:center;padding:0 4px 3px;font-size:20px;color:#124950}
+.march-rival b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.march-board .arrow{border-radius:50%;width:37px;min-height:37px;font-size:22px;line-height:27px;padding:0 1px 2px}
+.march-actions{display:flex;align-items:center;justify-content:center;gap:14px;padding-bottom:5px;background:#eab567}
+#teamCombatLayer .march-board .teams-status{
+ position:static;display:flex;justify-content:center;align-items:center;max-width:100%;
+ padding:0 14px;margin:0;color:#fff2ca;background:#114450;border-radius:0 0 17px 17px;
+ box-shadow:inset 0 0 0 2px #f8d485;font-size:15px;line-height:1.3;height:100%;text-align:center;pointer-events:none
+}
+#teamCombatLayer .march-board .teams-status[role=alert]{background:#842916}
+.march-roster{flex:1;display:flex;flex-direction:column;align-items:stretch}
+.march-roster .waiting{height:100%;margin:auto;text-align:center;display:grid;place-items:center;color:#875930}
+.march-fighter{display:flex;align-items:center;gap:8px;min-height:38px;padding:3px 6px;border-bottom:1px dashed #d7b279}
+.march-fighter.self{border-radius:9px;background:#fae7a5}
+.march-fighter i{display:inline-grid;place-items:center;background:#905835;border-radius:50%;font:700 14px/23px sans-serif;min-width:23px;color:#fff6d7}
+.march-fighter span{margin-left:auto;color:#7a512b;font-size:15px}
+.march-fighter b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.march-board .mini{padding:1px 8px;min-height:28px;font-size:15px}
+.march-roster.compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.march-roster.compact .march-fighter{display:grid;grid-template-columns:auto auto 1fr;gap:2px;padding:0 3px;font-size:14px}
+.march-roster.compact .march-fighter b{grid-column:2/4;max-width:130px}
+.march-roster.compact .march-fighter span{grid-column:1/3;font-size:13px;margin:0}
+.march-roster.compact .march-fighter .mini{font-size:13px;padding:0 8px;min-height:23px;line-height:20px;justify-self:end}
+.march-ready{font-size:16px;border-radius:9px;color:#80471d;background:#f4daa8;padding:3px;text-align:center;font-weight:700}
+.march-ready.signed{background:#bddfb8;color:#205536}
+.march-card.wide{grid-column:span 2}
+.march-card.wide:not(.report) p{max-width:610px;margin:17px auto 0;text-align:center;font-size:18px}
+.march-card.report{height:max-content}
+.march-lines{display:grid;padding-inline:8px}
+.march-event{display:flex;align-items:center;padding:6px;gap:12px;border-bottom:1px dashed #d7b279}
+.march-event strong{min-width:92px;color:#935122}
+#teamCombatLayer .march-board+.teams-overlay{background:#1a1410a3}
+#teamCombatLayer .march-board+.teams-overlay .teams-dialog{width:485px;max-width:520px;font:17px/1.55 "PingFang SC","Microsoft YaHei",sans-serif}
+#teamCombatLayer .march-board+.teams-overlay h3{font-size:22px;margin:5px;color:#813219}
+#teamCombatLayer .march-board+.teams-overlay .teams-button{min-height:40px;font-size:17px;color:#491f0a;margin:0 8px}

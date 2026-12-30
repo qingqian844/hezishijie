@@ -838,7 +838,9 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
     return !!(locked&&['pending','active'].includes(locked.status)&&JSON.parse(locked.data).expiresAt>now());
   }
   worldBattles=createWorldBattleStore({sagaRound,pandaHunt,recordSealHit,getLiveActor,canEnterTeamDen:teams.canEnterTeamDen,db,one,run,transaction,now,requireProfile,persist,getPresence,isAccountAllowed:account=>!!one('SELECT account FROM users WHERE account=?',account),isOtherCombatBusy:account=>combatBusyOutside(account,'world'),isDeploymentDraining});
-  teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
+  teamCombat=createTeamCombatStore({db,one,run,transaction,now,requireProfile,persist,
+    readWallet:account=>boxCrystals.getBoxCrystals(account).boxCrystals,pay:boxCrystals.purchaseBoxCrystalItem,
+    getKuntaCombatSnapshot:kunta.getKuntaCombatSnapshot,getLiveActor,getTeamGrowth:teams.getTeamGrowth,getTeamRank:teams.getTeamRank,isCombatBusy:account=>combatBusyOutside(account,'team')});
   let moodBread;try{moodBread=createMoodBreadStore({db,one,run,transaction,now,requireProfile});}catch(error){if(db.isOpen)db.close();throw error;}
   const jurassic=createJurassic({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining});
   const dragonContest=createDragonContest({db,transaction,now,requireProfile,getLiveActor,isDeploymentDraining,persist,boxCrystals,
