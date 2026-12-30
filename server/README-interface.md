@@ -2652,3 +2652,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `/api/tuitui/hot/action` 区分预览、保存、清空、贴出与撤下。只接收预设角色与短句组合。
 - 地点足迹只记在私稿里。读者看到本站同题已展示的内容，不能从另一题或他人的私稿读取。
+
+### 观影团投稿和优秀影评书架（第 777 批）
+
+- 沿用书屋投稿渠道。`filmOpen`、`filmJoin` 确认参与，`filmList`、`filmView` 区分自己的稿件和选登作品。
+- `filmCheck` 根据本人原请求号核对结果。`filmWithdraw` 只撤作品，独立私稿不随之删除。

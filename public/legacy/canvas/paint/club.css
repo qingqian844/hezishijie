@@ -1,0 +1,123 @@
+/* 与泡泡机的既有 1024×630 画面共用空间。只有观影团自己使用这些颜色和纸张。 */
+#filmDoors{display:flex;gap:7px}
+#controls #filmDoors button{flex:1;min-width:0;padding-inline:4px}
+#filmOpen{
+  color:#fff1a1;border-color:#26335e;background:linear-gradient(#596999,#30446d);
+  box-shadow:inset 0 -3px #243152,0 2px #cbc291;touch-action:manipulation
+}
+#filmOpen::before{content:"★";color:#ffd545;margin-right:6px}
+#filmClub{
+  margin:auto;width:930px;height:582px;max-width:none;max-height:none;overflow:hidden;
+  padding:0 18px 8px;border:5px solid #22385c;border-radius:25px;
+  font:inherit;color:#23395a;
+  background:linear-gradient(#30476f 0 78px,#f5b344 78px 83px,#ffdf95 83px,#fff3c7 60%,#ffdc88);
+  box-shadow:inset 0 0 0 3px #ffbc5a,0 8px #1a2d49,0 16px 35px #11234180
+}
+#filmClub[open]{display:grid;grid-template-rows:82px 64px 369px 47px}
+#filmClub::backdrop{background:#142846ab}
+#filmClub :is(h2,h3,p){margin:0}
+#filmClub button{min-height:43px;touch-action:manipulation;padding:5px 15px}
+#filmClub button:focus-visible,#filmClub :is(article,#fcPreview,input,textarea):focus-visible{
+  outline:3px solid #127c80;outline-offset:2px
+}
+#filmClub button.fc-main{
+  color:#fff9db;border-color:#963528;background:linear-gradient(#f6814b,#d6482b);
+  box-shadow:inset 0 -3px #b33824,0 2px #d3995d
+}
+#filmClub header{
+  display:flex;align-items:center;justify-content:space-between;color:#ffdf98;
+  background:url(club-ticket-v1.svg) no-repeat 0 3px / 132px auto;padding:0 5px 3px 138px
+}
+#filmClub header h2{font-size:31px;line-height:1.32;letter-spacing:4px;color:#fff9d1;text-shadow:0 3px #162e51}
+#filmClub header h2 span{font-size:20px;letter-spacing:1px;margin-left:7px}
+#filmClub header p{font-size:15px;line-height:1.6}
+#filmClub #fcExit{color:#fff9d5;background:#263a63;border-color:#ffd65c;box-shadow:inset 0 -3px #152541}
+#fcTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 10px}
+#filmClub #fcTabs button{letter-spacing:1px}
+#filmClub #fcTabs button[aria-pressed=true],#fcAngles button[aria-pressed=true]{
+ background:linear-gradient(#46998a,#207373);border-color:#125151;box-shadow:inset 0 -3px #175150;color:#ffffeb
+}
+#fcPage{height:369px}
+#fcPage>section{height:100%;display:grid;gap:15px}
+#fcPage :is(.fc-tools,.fc-paper,.fc-guide,#fcShelf){
+  border-radius:19px;background:#fffdf3;border:2px solid #ce974b;
+  box-shadow:0 3px 0 #b2794955
+}
+#fcWelcome{grid-template-columns:300px 1fr}
+#filmClub .fc-ticket{
+  align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:end;
+  height:340px;padding:20px 8px 25px;gap:6px;border-radius:19px;
+  color:#ffedc0;border:4px solid #20395e;box-shadow:0 5px #c08746,inset 0 0 0 2px #91b8cc;
+  background:url(club-ticket-v1.svg) no-repeat center 31px / 263px auto,linear-gradient(147deg,#467792,#344c75 60%,#23335f);
+  transform:rotate(-2deg)
+}
+#filmClub .fc-ticket b{
+  padding:3px 16px;border-radius:16px;background:#ffce57;color:#6c3519;font-size:16px
+}
+#filmClub .fc-ticket strong{
+  display:block;width:92%;padding-bottom:7px;margin-bottom:3px;text-align:center;
+  font-size:24px;letter-spacing:3px;color:#fff8db;border-bottom:2px dashed #d4edfd91
+}
+#filmClub .fc-ticket p{font-size:15px;letter-spacing:1px}
+#filmClub :is(.fc-guide,.fc-tools){
+  display:flex;flex-direction:column;justify-content:space-between;padding:20px 23px
+}
+#filmClub h3{font-size:22px;color:#963e24;line-height:1.35}
+#filmClub .fc-guide h3{font-size:27px}
+#filmClub :is(.fc-guide,.fc-tools) p{font-weight:500;font-size:17px;line-height:1.62}
+#filmClub :is(.fc-guide,.fc-tools) small{font-weight:500;font-size:15px;line-height:1.55;color:#546079}
+#filmClub .fc-row{display:flex;gap:10px}
+#filmClub .fc-row>*{flex:1;min-width:0;padding-inline:6px}
+#fcEditor,#fcDetail{grid-template-columns:537px 1fr}
+#filmClub .fc-paper{height:369px;padding:15px 20px}
+#filmClub .fc-paper label{display:block}
+#fcTitle{margin:5px 0 10px;line-height:27px;padding-block:5px}
+#fcText{height:209px;margin:4px 0 6px;line-height:32px;scrollbar-color:#91c1ba #edf5e7}
+#fcCount{display:block;text-align:right;font-weight:500;font-size:14px;color:#805537}
+#filmClub .fc-tools{padding:15px 17px}
+#filmClub #fcHint{color:#186563}
+#filmClub #fcShelf{padding:10px 14px;grid-template-rows:32px 255px 42px;align-content:space-between;gap:5px}
+#fcLabel{text-align:center;letter-spacing:3px}
+#fcCards{
+  grid-row:2;grid-column:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,121px);gap:11px
+}
+#filmClub #fcCards button{
+  display:grid;align-content:space-between;justify-items:start;gap:3px;white-space:normal;
+  text-align:left;padding:10px 13px;color:#233858;border-color:#c18a45;
+  background:linear-gradient(162deg,#fffdf0,#ffedaf);box-shadow:0 3px #d3a465
+}
+#filmClub #fcCards button:nth-child(even){background:linear-gradient(150deg,#f8fff0,#c6f0de);border-color:#58a394;box-shadow:0 3px #91bbb2}
+#fcCards strong{display:block;width:100%;overflow-wrap:anywhere;font-size:18px;line-height:1.34}
+#fcCards small{font-size:15px;color:#903c20}
+#fcCards span{font-size:15px;color:#215759}
+#fcEmpty{
+  grid-row:2;grid-column:1;place-self:center;text-align:center;font-size:19px;
+  color:#435576;padding-top:148px;background:url(club-ticket-v1.svg) no-repeat center top / 228px auto;
+  pointer-events:none
+}
+#fcPages{grid-row:3;display:flex;align-items:center;justify-content:center;gap:24px}
+#filmClub #fcPages button{min-height:40px;min-width:120px}
+#fcDetail article,#fcPreview{user-select:text;overflow-y:auto;overflow-wrap:anywhere;scrollbar-color:#9b744e #fff3d5}
+#fcDetail article small{display:block;text-align:center;color:#286762;font-size:15px}
+#fcDetail article h3{text-align:center;margin:8px 0 14px}
+#fcContent,#fcPreviewText{white-space:pre-wrap;text-align:left;font-weight:500;line-height:1.9;font-size:19px}
+#filmClub #fcDetail .fc-tools{align-items:stretch;justify-content:center;gap:23px;padding:24px}
+#filmClub footer{display:flex;align-items:center;justify-content:center;gap:15px;padding-top:3px}
+#fcNotice{font-size:16px;line-height:1.35;text-align:center;text-wrap:balance}
+#filmClub #fcCheck{min-height:38px}
+#filmClub .fc-error{color:#922f23}
+#fcAsk{position:absolute;inset:0;background:#18284eaa;display:grid;place-items:center}
+#filmClub .fc-confirm{
+  display:grid;align-content:center;gap:16px;padding:22px 26px;width:635px;max-height:535px;
+  border:4px solid #9b572a;border-radius:21px;background:#fff0c3;box-shadow:inset 0 0 0 4px #fffae1,0 6px #603f31
+}
+#fcQuestion{text-align:center}
+#fcExplain{font-size:17px;line-height:1.6}
+#fcPreview{padding:13px 18px;height:210px;background:#fffdf7;border:2px solid #d2a269;border-radius:12px}
+#fcPreviewTitle{display:block;font-size:21px;text-align:center;color:#76391f;margin-bottom:9px}
+#fcPreviewText{font-size:17px;line-height:1.65}
+#fcOriginal{display:flex;align-items:center;gap:10px;line-height:1.5;font-size:16px;cursor:pointer}
+#fcAgree{flex:none;width:24px;height:24px;accent-color:#207373;margin:0;cursor:pointer}
+#filmClub :is(#fcPage,#fcTabs)[inert] button{filter:saturate(.3);opacity:.53}
+#filmClub #fcCheck:not([hidden]){color:white;background:#206b62;box-shadow:inset 0 -3px #124840;border-color:#0c4844}

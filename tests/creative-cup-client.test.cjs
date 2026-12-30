@@ -471,3 +471,13 @@ test('创意杯领奖页面 · 拒绝错账号、错站台或错误奖项，在�
  change();resolve();await settle();assert.notEqual(ctx.parent.BoxAPI.getProfile().account,a.account);
  assert.equal(find('honBag'),undefined);assert.equal(get('honors').open,false);assert.equal(get('honors').children.length,0);
 });
+test('创意杯切换角色后旧页只关闭本窗口，不返回书架导航或写入',async t=>{
+ const e=await setup(t);
+ const requests=e.logs.length;
+ e.change();
+ assert.equal(e.get('back').onclick(),undefined);
+ assert.equal(e.posted.length,1);
+ assert.equal(e.posted[0].data.type,'box-world-close-game');
+ assert.equal(e.posted[0].origin,'http://localhost');
+ assert.equal(e.logs.length,requests);
+});

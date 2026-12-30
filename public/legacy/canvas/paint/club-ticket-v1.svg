@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 160">
+  <title>观影团的金星票和铅笔</title>
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff9d5"/><stop offset="1" stop-color="#ffd66f"/></linearGradient>
+    <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff9771"/><stop offset="1" stop-color="#df4b39"/></linearGradient>
+    <path id="star" d="m0-30 9 19 21 2-15 16 4 21L0 18l-19 10 4-21-15-16 21-2Z"/>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="144" cy="140" rx="98" ry="11" fill="#102d53" opacity=".28"/>
+    <g fill="#fbc645">
+      <path d="M23 57q3 12 13 14-10 1-13 13-2-11-11-13 9-2 11-14M111 5q3 11 11 13-8 1-11 11-1-10-10-11 8-2 10-13M246 89q2 13 13 16-11 2-13 15-2-13-13-15 11-3 13-16"/>
+    </g>
+    <g transform="rotate(7 146 84)" stroke="#2b3356" stroke-width="4">
+      <path fill="url(#red)" d="M57 29h154q0 14 15 14v66q-15 0-15 14H57q0-14-14-14V43q14 0 14-14Z"/>
+      <path d="M59 45h150v62H59Z" fill="none" stroke="#ffcd69" stroke-width="3"/>
+    </g>
+    <g transform="rotate(-8 134 90)" stroke="#51394d" stroke-width="4">
+      <path fill="url(#paper)" d="M50 41h148q0 14 15 14v62q-15 0-15 14H50q0-14-14-14V55q14 0 14-14Z"/>
+      <path fill="none" stroke="#c86a35" stroke-width="2.5" d="M57 51h134q0 11 10 11v48q-10 0-10 11H57q0-11-10-11V62q10 0 10-11Z"/>
+      <path d="M128 46v81" fill="none" stroke="#d98a42" stroke-width="2.5" stroke-dasharray="3 6"/>
+      <use href="#star" x="86" y="88" fill="#d26b31" stroke="#d26b31"/>
+      <use href="#star" x="86" y="84" fill="#ffbd29" stroke="#b66128" stroke-width="3"/>
+      <path d="m69 78 11-2 6-12" stroke="#fffcd0" stroke-width="5" fill="none"/>
+      <path d="M140 66h46m-46 12h29m-29 15h39m-39 11h27" stroke="#335277" stroke-width="5"/>
+    </g>
+    <g transform="rotate(38 208 72)" stroke="#493249" stroke-width="3.5">
+      <path fill="#fff3cf" d="M195 24h26v86l-13 27-13-27Z"/>
+      <path fill="#fab031" d="M195 32h26v76l-7-4-6 5-6-5-7 4Z"/>
+      <path d="M202 43v54" stroke="#fff7a2" stroke-width="5"/>
+      <path fill="url(#red)" d="M195 33V21q0-11 10-11h6q10 0 10 11v12Z"/>
+      <rect x="193" y="28" width="30" height="10" rx="3" fill="#b5e1d5"/>
+      <path fill="#54333e" d="m204 128 4 9 4-9Z"/>
+    </g>
+    <path d="m34 19 10 11m18-13-2 10M19 43l14 2M258 51l8-7m-2 23 10 2" fill="none" stroke="#ffec96" stroke-width="5"/>
+  </g>
+</svg>

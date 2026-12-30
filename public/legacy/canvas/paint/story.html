@@ -20,6 +20,8 @@
   <script defer src="junior-meeting.js?v=video-634"></script>
   <script defer src="junior-june.js?v=video-733"></script>
   <script defer src="junior-press.js?v=video-748"></script>
+  <link rel="stylesheet" href="club.css?v=video-777">
+  <script type="module" src="club.mjs?v=video-777"></script>
 </head>
 <body>
   <h1>故事泡泡机</h1>
@@ -27,7 +29,10 @@
     <button id="yearOpen" class="ny-story" aria-haspopup="dialog" aria-controls="yearDesk" hidden>新年“新”气象</button>
     <img src="../../world-atlas/assets/characters/jiujiu.png" alt="啾啾主编">
     <button type="button" id="heroOpen" aria-haspopup="dialog">我的英雄梦 · 征文</button>
-    <button id="juniorOpen">小记者选拔</button>
+    <div id="filmDoors">
+      <button id="juniorOpen">小记者选拔</button>
+      <button id="filmOpen" aria-haspopup="dialog" aria-controls="filmClub" hidden>观影团</button>
+    </div>
     <nav><button id="all">读故事</button><button id="own">我的作品</button></nav>
     <section id="tools">
       <p id="inspiration">把故事装进泡泡，让它飘到朋友手中。</p>
@@ -122,6 +127,77 @@
       </section>
     </div>
     <p id="yearNotice" role="status"></p>
+  </dialog>
+  <dialog id="filmClub" aria-labelledby="fcName">
+    <header>
+      <div><h2 id="fcName">观影团<span>《昆塔：盒子总动员》</span></h2>
+        <p>盒报 375 · 2013 年 8 月 8 日　 本机文字重温</p></div>
+      <button id="fcExit">回泡泡机</button>
+    </header>
+    <nav id="fcTabs" aria-label="观影团栏目">
+      <button id="fcHome">观影团</button><button id="fcWrite">写影评</button>
+      <button id="fcMine">我的投稿</button><button id="fcBest">优秀影评</button>
+    </nav>
+    <div id="fcPage">
+      <section id="fcWelcome" hidden>
+        <div class="fc-ticket">
+          <b id="fcMember">观影团</b>
+          <strong>我的观影札记</strong>
+          <p>原投稿帖　408778</p><p>优秀影评欣赏　410292</p>
+        </div>
+        <div class="fc-guide">
+          <h3>把你的看法写下来</h3>
+          <p>从感受、节奏或想法里选一个角度。只写自己的观点，别摘抄台词或留下个人信息。</p>
+          <p>本机编辑先匿名审稿，再从通过的稿件里选登。只有选登的影评才会公开。</p>
+          <small>这里只重温写影评和读影评。没有影片，不连接旧论坛，不发放当年的奖品。</small>
+          <div class="fc-row"><button id="fcJoin" class="fc-main">加入观影团</button>
+            <button id="fcRead">读优秀影评</button></div>
+        </div>
+      </section>
+      <section id="fcEditor" hidden>
+        <div class="fc-paper">
+          <label>我的标题<input id="fcTitle" maxlength="48" autocomplete="off" placeholder="用一句话概括你的看法"></label>
+          <label>原创短评<textarea id="fcText" maxlength="640" placeholder="你会推荐它吗？让你这样想的原因是什么？"></textarea></label>
+          <output id="fcCount"></output>
+        </div>
+        <div class="fc-tools">
+          <h3 id="fcDraftState">我的私稿</h3>
+          <div class="fc-row" id="fcAngles" role="group" aria-label="写作角度">
+            <button id="fcFeeling">感受</button><button id="fcPace">节奏</button><button id="fcIdea">想法</button>
+          </div>
+          <p id="fcHint"></p>
+          <small>本机每人留一份私稿。保存不会投稿。送审需标题 1～24 字、正文 12～320 字。</small>
+          <div class="fc-row"><button id="fcReload">重读私稿</button><button id="fcErase">删私稿</button></div>
+          <div class="fc-row"><button id="fcSave">保存私稿</button><button id="fcSend" class="fc-main">预览投稿</button></div>
+        </div>
+      </section>
+      <section id="fcShelf" aria-labelledby="fcLabel" hidden>
+        <h3 id="fcLabel"></h3>
+        <div id="fcCards"></div><p id="fcEmpty"></p>
+        <div id="fcPages">
+          <button id="fcPrev">上一页</button><span id="fcIndex"></span><button id="fcNext">下一页</button>
+        </div>
+      </section>
+      <section id="fcDetail" hidden>
+        <article class="fc-paper" tabindex="0">
+          <small id="fcAngle"></small><h3 id="fcHeadline"></h3><p id="fcContent"></p>
+        </article>
+        <div class="fc-tools">
+          <h3 id="fcStatus"></h3><p id="fcAbout"></p>
+          <button id="fcBack">返回列表</button><button id="fcRemove" hidden>撤回投稿</button>
+        </div>
+      </section>
+    </div>
+    <footer><p id="fcNotice" role="status"></p><button id="fcCheck" hidden>核对原单</button></footer>
+    <section id="fcAsk" role="dialog" aria-modal="true" aria-labelledby="fcQuestion" hidden>
+      <div class="fc-confirm">
+        <h3 id="fcQuestion"></h3>
+        <div id="fcPreview" tabindex="0" hidden><strong id="fcPreviewTitle"></strong><p id="fcPreviewText"></p></div>
+        <p id="fcExplain"></p>
+        <label id="fcOriginal" hidden><input type="checkbox" id="fcAgree">这是我自己的看法，没有摘抄台词，也没留下个人信息。</label>
+        <div class="fc-row"><button id="fcNo">取消</button><button id="fcYes" class="fc-main"></button></div>
+      </div>
+    </section>
   </dialog>
 </body>
 </html>

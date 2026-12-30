@@ -10,6 +10,7 @@ import {checkDrawing,checkHatName,STUDIO_EXAMPLES} from './studio-sketches.mjs';
 import {createHeroContest,heroRound} from './studio-hero.mjs';
 import {createYearDesk,validateYear,yearSubmit,yearDeskAction} from './studio-new-year.mjs';
 import {createPrincessContest} from './studio-princess.mjs';
+import {createFilmClub,filmAction} from './studio-film-club.mjs';
 import {princessRound,princessMark} from './princess-round.mjs';
 
 import {createThanksContest,thanksRound,retireThanksPrint} from './studio-thanks.mjs';
@@ -97,6 +98,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
   const newYear=createYearDesk({db,one,run,isDeploymentDraining});
   const thanks=createThanksContest({db,one,run,isDeploymentDraining,persist});
   const princess=createPrincessContest({db,run,persist,isDeploymentDraining});
+  const film=createFilmClub({db,one,run,assertCanSpeak,isDeploymentDraining});
   function location(account,context,channel){
     const p=requireProfile(account);
     const live=context?.sessionId&&getLiveActor(account,{sessionId:context.sessionId});
@@ -177,6 +179,7 @@ export function createStudioStore({db,one,run,now,transaction,requireProfile,per
     return transaction(()=>list(location(account,context,channel),channel));
   }
   function studioAction(account,channel,body,context){
+    if(channel==='story'&&filmAction(body))return transaction(()=>film(location(account,context,channel),body,context,now()));
     const year=validate(body,channel);
     return transaction(()=>{
       const p=location(account,context,channel),rule=channels[channel],time=now();

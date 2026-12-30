@@ -279,7 +279,11 @@
   if(event.type!=='box:profile'||!same(locationOf(profile())))close();
  }
  get('back').onclick=()=>{
-  if(!here())return host.postMessage({type:'box-world-close-game'},location.origin);
+  if(!here()){
+   // WebKit needs the child frame to stay on the stack while posting.
+   host.postMessage({type:'box-world-close-game'},location.origin);
+   return;
+  }
   if(mayClose())host.postMessage({type:'box-world:journey-go',rule:'creativeCup',destination:'library',target:where},location.origin);
  };
  const photos=root.CreativeStills?.create({api,where,here,valid});
