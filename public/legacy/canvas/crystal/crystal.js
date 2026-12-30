@@ -9,6 +9,7 @@
   // 仅登记蛇冠人像的取戒意图，换站后可查原单。旧树屋的召唤和星盘仍用原协议。
   const owner=root.parent?.BoxAPI?.getProfile?.()?.account;
   const slot='pyramid-ring-v1/'+owner;
+  const pictures=root.BoxTemplePictures?.(root,owner);
   function atIdol(b){
     return b?.action==='ring'&&b.temple==='pyramid'&&Number.isInteger(b.station)&&b.station>=1&&b.station<=120&&
       typeof b.requestId==='string'&&/^[-a-zA-Z0-9_]{12,80}$/.test(b.requestId)&&
@@ -26,13 +27,16 @@
     return null;
   }
   function remember(b){
+    if(b?.action==='restorePicture')return pictures?.remember(b);
     if(!owner||!atIdol(b)||b.check)return;
     try{root.sessionStorage?.setItem(slot,JSON.stringify({account:owner,body:fields(b)}));}catch{}
   }
   function clear(b){
+    if(b?.action==='restorePicture')return pictures?.clear(b);
     if(atIdol(b)&&saved()?.requestId===b.requestId)try{root.sessionStorage?.removeItem(slot);}catch{}
   }
   function checkOrder(b){
+    if(b?.action==='restorePicture')return pictures?.checkOrder(b);
     if(atIdol(b))return {note:'取戒结果待核对。只查原单，不再领取。',body:{...fields(b),check:true}};
   }
   function rejected(e,b){
@@ -46,6 +50,7 @@
        b.sky?.all!==511||!Number.isInteger(b.sky.start)||b.sky.start<0||b.sky.start>=511||
        !Array.isArray(b.sky.masks)||b.sky.masks.length!==9||b.sky.masks.some(x=>!Number.isInteger(x)||x<1||x>511))return false;
     if((location.hash==='#pyramid'||atIdol(body))&&JSON.stringify(b.sky.masks)!=='[11,23,38,89,186,308,200,464,416]')return false;
+    if(body?.action==='restorePicture')return !!pictures?.verify(data,body);
     if(!body)return true;
     if(!Number.isSafeInteger(r?.revision)||r.revision!==body.expectedRevision+1||r.revision>p.revision||
        Object.keys(body).some(k=>!(k==='check'&&atIdol(body))&&body[k]!==r[k]))return false;
@@ -62,13 +67,15 @@
   }
   root.BoxCounter({path:'/api/crystal-ball',verify,watch:keys,
     receiptCheck:checkOrder,onLoad:remember,onReject:rejected,
-    draw({$,source,body,scene,list,nav,note,el,button,go,send,lookup}){
+    draw(panel){
+      const {$,source,body,scene,list,nav,note,el,button,go,send,lookup}=panel;
       const {ball:b,profile:p}=source,tree=scene==='treeHouse',key=b.selected;
       const idol=scene==='pyramid'&&location.hash==='#pyramid';
+      const album=idol&&pictures?.open(panel,reset,()=>atStatue(),visit);
       if(idol){
         document.body.classList?.add('idolHall');
         list.setAttribute('aria-label','蛇冠人像与取戒星盘');
-        $('rules').textContent='蛇冠人像为本机自绘。原关规则尚未核实，取戒谜题沿用本机树屋九星盘。';
+        $('rules').textContent='2012 年 5 月攻略记载木匣三幅图。人像、图样、拼法和九星盘均为本机重温。';
       }
       if(atIdol(body))clear(body);
       const act=(action,extra)=>send({action,expectedRevision:p.revision,...extra});
@@ -108,10 +115,11 @@
           visit();note(message||'魔戒只领一枚，召唤后仍然保留。');
         }else{
           page.append(el('h2','魔戒是精灵的信物'),icon,
-            el('p','点亮九颗星，再把魔戒放进背包。','guide'));
+            el('p',album?'复原木匣三幅图，或点亮九颗星。\n两条路共用一枚魔戒。':'点亮九颗星，再把魔戒放进背包。','guide'));
           button(nav,'挑战九星盘',puzzle,'accept');
-          note('轻点一颗星，它和上、下、左、右相邻的星星会一起变化。');
+          note(album?'点木匣试试拼图，或挑战九星盘。完成其中一种就能获得魔戒。':'轻点一颗星，它和上、下、左、右相邻的星星会一起变化。');
         }
+        if(!pending&&album)album.entry();
         button(nav,'离开',()=>go(),'quiet');
       }
       function main(message){
@@ -187,6 +195,7 @@
         },'quiet');
         button(nav,'返回',()=>main(),'quiet');paint();
       }
+      if(album&&album.resume())return;
       const result=body?(source.replayed&&p.revision!==source.receipt.revision?'这次操作已完成，显示当前的伙伴。':
         body.action==='ring'?'获得魔戒！在「背包 → 道具 → 普通」里可以找到它。':
         body.action==='recall'?'伙伴已回到水晶球。':'召唤成功！'+caption(b.following)+'正在跟随你。'):'';

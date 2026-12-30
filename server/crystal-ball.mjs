@@ -1,5 +1,6 @@
 import {ApiError} from './auth.mjs';
 import {propUnits} from './magic-catalog.mjs';
+import {createTemplePictures} from './temple-pictures.mjs';
 
 // The old crystal ball chose one follower by month, never a fighting species.
 // Store only a cosmetic key, not a birthday, date of birth or client file path.
@@ -27,6 +28,16 @@ function sky(p){
 }
 function fail(code,msg,status=409){throw new ApiError(status,'CRYSTAL_BALL_'+code,msg);}
 
+function atPyramid(p,live,account,ctx){
+  return p.scene==='pyramid'&&!p.visitOwner&&!p.visitTeamId&&!live.owner&&!live.teamId&&
+    (live.account==null||live.account===account)&&(live.sessionId==null||live.sessionId===ctx.sessionId);
+}
+function placeRing(p){
+  const rows=p.inventory.items,index=rows.findIndex(isRing);
+  if(index<0&&rows.length>=10000)fail('FULL','背包装不下了，先整理一下吧。');
+  rows[index<0?rows.length:index]=['魔戒',ring,3,1];
+}
+
 export function createCrystalBall({db,one,run,transaction,requireProfile,persist,getLiveActor}){
   db.exec(`CREATE TABLE IF NOT EXISTS crystal_ball_receipts(
     account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,request_id TEXT NOT NULL,
@@ -37,12 +48,14 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
     if(!live||p.scene!==live.scene||p.server!==live.server)fail('ROOM','等场景同步好，再打开水晶球吧。');
     return {p,live};
   }
+  const mural=createTemplePictures({db,one,run,transaction,current,view,fail,persist,hasRing,placeRing,atPyramid});
   function view(p,extra={}){
     return {profile:p,ball:{account:p.account,scene:p.scene,server:p.server,companions,
-      selected:choice(p),following:personalFollower(p),ring:hasRing(p),sky:sky(p)},...extra};
+      selected:choice(p),following:personalFollower(p),ring:hasRing(p),sky:sky(p)},...mural.progress(p),...extra};
   }
   function getCrystalBall(account,ctx){return view(current(account,ctx).p);}
   function crystalBallAction(account,body,ctx){
+    if(body?.action==='restorePicture')return mural.submit(account,body,ctx);
     const {action,requestId,expectedRevision,companion,presses}=body||{};
     const idol=action==='ring'&&body.temple==='pyramid',lookup=idol&&body.check===true;
     const allowed=['action','requestId','expectedRevision'];
@@ -56,6 +69,7 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
       fail('FIELDS','请用水晶球上的选项。',400);
     return transaction(()=>{
       const {p,live}=current(account,ctx);
+      if(mural.find(account,requestId))fail('CONFLICT','请使用木匣核对这张回单。');
       const prior=one('SELECT receipt FROM crystal_ball_receipts WHERE account=? AND request_id=?',account,requestId);
       if(prior){
         const receipt=JSON.parse(prior.receipt);
@@ -64,9 +78,7 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
       }
       // 只核对原单，不能在另一站补发。旧树屋的回单不带 temple，继续按原协议核对。
       if(lookup)fail('MISSING','没有查到这张取戒回单，请刷新后查看背包。',404);
-      if(idol&&(p.scene!=='pyramid'||body.station!==p.server||p.visitOwner||p.visitTeamId||
-         live.owner||live.teamId||live.account!=null&&live.account!==account||
-         live.sessionId!=null&&live.sessionId!==ctx.sessionId))
+      if(idol&&(body.station!==p.server||!atPyramid(p,live,account,ctx)))
         fail('PYRAMID','请在本人所在站的金字塔里点蛇冠人像。');
       if(p.revision!==expectedRevision)fail('STALE','伙伴资料刚刚有变化，请刷新后再试。');
       if(live.spiritInteraction)fail('BUSY','先完成正在进行的精灵互动吧。');
@@ -76,9 +88,7 @@ export function createCrystalBall({db,one,run,transaction,requireProfile,persist
       if(action==='ring'){
         if(hasRing(p))fail('OWNED','魔戒已经在背包里了。');
         if(lights(sky(p).start,presses)!==all)fail('STARS','还有星星没有点亮。');
-        const rows=p.inventory.items,index=rows.findIndex(isRing);
-        if(index<0&&rows.length>=10000)fail('FULL','背包装不下了，先整理一下吧。');
-        rows[index<0?rows.length:index]=['魔戒',ring,3,1];
+        placeRing(p);
       }else if(action==='recall'){
         if(!personalFollower(p))fail('ABSENT','这只个性精灵没有跟随你。');
         p.spirit=null;p.spiritInstance=null;

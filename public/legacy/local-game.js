@@ -2820,7 +2820,7 @@
     let url,title;
     const ops=Object.hasOwn(window.BoxScenes.scenes,v)?window.BoxScenes.scenes[v].ops:[];
     if(rule==='crystal'){
-      const idol=framePath()==='canvas/crystal/index.html?v=video-780#pyramid';
+      const idol=framePath()==='canvas/crystal/index.html?v=video-781#pyramid';
       if(idol?(scene!=='pyramid'||!journeyActor(target)):framePath()!=='canvas/crystal/index.html')return;
       if(idol&&v==='ringPack'){
         if(window.BoxAPI.getProfile()?.inventory?.items?.some(row=>String(row?.[1])==='12044'&&
@@ -4538,7 +4538,7 @@
     }
     if(id==='ringIdol'){
       if(scene!=='pyramid')return;
-      stop();return openYinweiFrame('canvas/crystal/index.html?v=video-780#pyramid','蛇冠人像 · 寻找魔戒',scene);
+      stop();return openYinweiFrame('canvas/crystal/index.html?v=video-781#pyramid','蛇冠人像 · 寻找魔戒',scene);
     }
     if(id==='auctionHall'){
       if(scene!=='pyramid')return;

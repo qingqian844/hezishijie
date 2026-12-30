@@ -1,0 +1,49 @@
+/* The frame stays on the original 1024 × 630 stage. The picture has a
+   continuous 4:3 drawing underneath the seams, including on the 3 × 2 tray. */
+.idolHall #nav .openCrate{border-color:#165563;color:#fff8c5;background:linear-gradient(#328c91,#086071);box-shadow:inset 0 2px 0 #9ce6df,0 3px 0 #123b52}
+.idolHall main:has(.mural){width:884px;height:572px;grid-template-rows:52px 346px 44px 62px 34px;
+  background:radial-gradient(ellipse at 55% 38%,#fffbea 7%,#ffe1a0 78%,#cc8952)}
+.idolHall #list:has(.mural){display:block;overflow:visible}
+.mural{height:100%;display:grid;grid-template-columns:454px 1fr;gap:18px;align-items:center}
+.mural .mount{width:454px;height:346px;padding:7px;border:4px solid #814627;border-radius:18px;background:linear-gradient(135deg,#e79730,#fff7ae 28%,#ffce52 57%,#ffed8f 75%,#c5772d);
+  box-shadow:0 3px #724125,0 6px 10px #59331540,inset 0 0 0 2px #fff6c4;display:grid;place-items:center}
+.mural .mount>img,.tiles{width:432px;height:324px;border-radius:8px;display:block;box-shadow:0 0 0 2px #6b371b;background:#114460}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);overflow:hidden}
+.tiles.dawn{grid-template-rows:repeat(2,1fr)}
+.tiles.orbit{grid-template-columns:repeat(4,1fr)}
+.tiles button.piece{display:block;position:relative;touch-action:manipulation;overflow:hidden;margin:0;padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;transform:none;user-select:none;-webkit-user-select:none}
+.piece img{position:absolute;display:block;max-width:none;max-height:none;width:300%;height:300%;pointer-events:none}
+.dawn .piece img{height:200%}
+.orbit .piece img{width:400%}
+.piece::after{position:absolute;inset:0;content:"";box-shadow:inset 0 0 0 1px #351d1daf,inset 2px 2px 0 1px #fff8c8a6,inset -3px -3px #3b253e40}
+.piece span{position:absolute;top:7px;left:7px;display:grid;place-items:center;min-width:25px;height:25px;color:#fffbd5;background:#123744e6;border:1px solid #ffeaa7;
+  line-height:1;font-size:16px;font-variant-numeric:tabular-nums;border-radius:8px}
+.tiles.done .piece::after,.tiles.done .piece span{opacity:0}
+.tiles .piece:focus-visible{outline:none;z-index:1}
+.tiles .piece:focus-visible::after,.tiles .piece.selected::after,.tiles .piece.advice::after{opacity:1;box-shadow:inset 0 0 0 4px #fffceb,inset 0 0 0 7px #125375}
+.tiles .piece.selected::after{box-shadow:inset 0 0 0 5px #ffeb68,inset 0 0 0 8px #a7470e;background:#fff14a29}
+.tiles .piece.advice::after{box-shadow:inset 0 0 0 5px #c1ff90,inset 0 0 0 8px #13653b}
+.tiles .piece.selected span{opacity:1;color:#71320d;background:#ffec7d}
+.tiles .piece.advice span{opacity:1;color:#064520;background:#d0ff93}
+.mural .sheet{height:342px;padding:11px 14px;border-radius:22px;text-align:center;background:#fffcdf;border:2px dashed #c98840;display:flex;
+  flex-direction:column;align-items:center;justify-content:space-around;box-shadow:inset 0 0 24px #ffda794d}
+.sheet h2{font-size:25px;color:#116772;line-height:1.3}
+.sheet p,.sheet h2{margin:0}
+.sheet p{font-size:17px;line-height:1.5;text-wrap:balance}
+.sheet .verse{color:#965311}
+.sheet small{font-size:16px;color:#6a4526}
+.sheet .lesson{font-size:16px;font-weight:700;white-space:pre-line}
+.sheet .gift{width:76px;height:76px;object-fit:contain}
+.sheet .next{display:flex;gap:10px;align-items:center;font-size:17px}
+.sheet .next img{width:104px;border-radius:9px;border:3px solid #bd782a}
+.sheet .peek{display:block;width:236px;height:178px;position:relative;padding:0;border:3px solid #8a4f21;border-radius:12px;background:#164258;overflow:hidden;box-shadow:0 2px 0 #d79c42}
+.sheet .peek img{display:block;width:100%;height:100%}
+.sheet .peek span{position:absolute;right:0;bottom:0;font-size:15px;padding:5px 12px;background:#112f43ea;color:#fff6b6;border-top-left-radius:14px}
+.sheet .score{font-size:18px;font-variant-numeric:tabular-nums;color:#155761}
+.sheet .track{display:flex;gap:8px;align-items:center;justify-content:center;line-height:31px;font-size:15px}
+.track b{border-radius:9px;padding:0 10px;border:1px solid #cc9a58;background:#fce5ab;color:#75421d}
+.track .kept{color:#fffbd1;background:#327d47;border-color:#275632}
+.track .here{color:#fffde2;background:#14606a;border-color:#0d4853}
+.idolHall main:has(.mural) #nav button{font-size:17px;padding:10px 16px;min-height:46px}
+.idolHall main:has(.mural) #hint{font-size:17px;max-width:818px}
+.idolHall #rules{max-width:795px}
