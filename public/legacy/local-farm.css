@@ -711,10 +711,10 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .box-farm-active:has(#farmModal[data-mode=butterfly]) #mapContainer .social-friend-notice{visibility:hidden}
 .box-farm-active:has(#game2 iframe[src^="canvas/sports/"]) .farm-notice,
 .box-farm-active:has(#farmModal[data-mode=butterfly]) .farm-notice{top:3px;pointer-events:none}
-.farm-flight-house.farm-dialog{width:844px;min-height:476px;padding:10px 17px 10px;border-width:4px}
+.farm-flight-house.farm-dialog{width:916px;min-height:476px;max-height:612px;overflow-y:auto;padding:8px 15px;border-width:4px}
 .farm-flight-house .farm-dialog-title{margin-bottom:0}
-.farm-flight-house .farm-magic-balance{margin:1px auto 8px}
-.farm-flight-cols{display:grid;grid-template-columns:.94fr 1.06fr;gap:12px;margin-bottom:8px}
+.farm-flight-house .farm-magic-balance{margin:1px auto 4px}
+.farm-flight-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:5px}
 .farm-flight-cols section,.farm-flight-house .farm-pollen-basket{min-width:0;background:linear-gradient(#fff9db,#ffedac);border:2px solid #d59f53;border-radius:17px;box-shadow:inset 0 0 0 3px #fff8cc;padding:10px}
 .farm-flight-cols h3,.farm-pollen-basket h3{font:bold 17px/22px "Microsoft YaHei",sans-serif;margin:0 0 8px;color:#773a13}
 .farm-flight-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
@@ -745,7 +745,7 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-flight-row .farm-confirm{margin-left:auto;min-width:86px;font-size:14px;height:28px}
 #farmModal .farm-flight-row .farm-confirm:disabled{opacity:1;background:#fff7cc;box-shadow:none;border-color:#dfc180}
 .farm-flight-empty{margin:36px 30px;font-size:15px;line-height:1.7;color:#77551b}
-.farm-flight-notes,.farm-flight-more{margin:2px 0;font-size:14px;line-height:21px;color:#663b16}
+.farm-flight-notes,.farm-flight-more{margin:1px 0;font-size:14px;line-height:19px;color:#663b16}
 .farm-pollen-basket>p:not(.farm-flight-more){line-height:1.8;font-size:15px}
 @media(prefers-reduced-motion:reduce){.farm-arriving-butterfly.farm-flight-slow,.farm-arriving-butterfly.farm-flight-slow .farm-advanced-icon{animation:none}}
 
@@ -828,7 +828,32 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-envoy-note p:first-child{color:#18575b;font-weight:bold}
 .farm-envoy-note .farm-roost-extra{color:#8d3b12}
 .farm-flight-actions .farm-envoy-note~select{margin:2px auto}
-.farm-dialog.farm-flight-house:has(.farm-envoy-note){max-height:612px;overflow-y:auto}
+.farm-flight-house .farm-flight-actions{padding:6px 8px}
+.farm-flight-actions h3{margin-bottom:3px}
+.farm-flight-actions .farm-roost-pair{margin:0 auto 3px}
+.farm-flight-actions .farm-envoy-note{margin:0 0 3px;padding:0}
+.farm-flight-pick{display:grid;grid-template-columns:46px 110px 1fr;align-items:center;gap:3px;
+  font:bold 14px/17px "Microsoft YaHei",sans-serif;background:#fff8df;border-radius:10px}
+.farm-flight-pick .farm-butterfly-choice{width:100%;padding:2px 4px;margin:0;min-height:36px}
+.farm-flight-pick .farm-flight-plan{font-size:13px}
+.farm-flight-actions .farm-friend-choice{margin:3px auto 0;min-height:36px}
+.farm-flight-actions .farm-butterfly-target{overflow-wrap:anywhere}
+.farm-flight-actions .farm-flight-route,.farm-flight-actions>.farm-confirm{margin-top:4px}
+.farm-flight-house :is(.farm-flight-actions,.farm-butterfly-inventory:not(.farm-summon-pending)) .farm-confirm{height:38px;touch-action:manipulation}
+.farm-flight-house [data-match=true]{position:relative}
+.farm-flight-house [data-match=true]:after{content:"✓";position:absolute;right:-3px;top:-4px;display:block;
+  border:1px solid #ffe7a3;border-radius:50%;width:17px;background:#186858;color:white;font:bold 13px/17px Arial}
+.farm-pollen-goal{display:flex;align-items:center;gap:8px;padding:2px 9px;margin-bottom:6px;
+  color:#154d43;border:2px solid #528a59;border-radius:12px;background:linear-gradient(100deg,#c7f2d5,#fffcd6);
+  font-size:14px;line-height:19px}
+.farm-pollen-goal div{display:grid;text-align:left;min-width:195px}
+.farm-pollen-goal p{flex:1;margin:0;padding:0 6px;text-align:left;border-left:1px dashed #90b078}
+.farm-pollen-goal .farm-confirm{min-width:92px;height:37px;padding:0 8px;touch-action:manipulation}
+.farm-pollen-goal .farm-confirm:last-child,.farm-flight-review .farm-confirm:first-child{background:#fff9d0}
+.farm-flight-review .farm-perch-card p{line-height:1.6;overflow-wrap:anywhere}
+.farm-flight-compare{border-radius:10px;background:#def2af;padding:4px 7px}
+.farm-flight-review .farm-confirm{height:44px;min-width:132px;touch-action:manipulation}
+#farmModal :is(.farm-pollen-goal,.farm-flight-review) button:focus-visible{outline:3px solid #22696c}
 #farmModal .farm-roost-pair button:focus-visible{outline:3px solid #1b6d62;outline-offset:0}
 .farm-flight-house .farm-pollen-log{display:grid;grid-template-columns:308px 1fr;gap:0 13px;align-items:start;padding:5px 12px;margin-bottom:6px}
 .farm-pollen-log h3{margin:4px 0 2px}
@@ -837,6 +862,13 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
 .farm-pollen-trips .farm-flight-header{margin:0}
 .farm-pollen-list{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
 .farm-pollen-list .farm-flight-row{font-size:13px;gap:4px}
+.farm-flight-load{display:grid;text-align:left;line-height:17px}
+.farm-flight-load span{font-size:13px;font-weight:bold}
+.farm-flight-row[data-base=red] span,.farm-flight-plan[data-base=red]{color:#962327}
+.farm-flight-row[data-base=purple] span,.farm-flight-plan[data-base=purple]{color:#702777}
+.farm-flight-row[data-base=white] span,.farm-flight-plan[data-base=white]{color:#075466}
+.farm-flight-row .farm-confirm{height:35px;touch-action:manipulation}
+.farm-flight-header .farm-confirm{width:36px;height:30px;touch-action:manipulation}
 .farm-pollen-trips .farm-flight-empty{grid-column:span 2;margin:20px 0;font-size:14px}
 .farm-pollen-trips .farm-flight-more{font-size:12px;margin:0}
 
@@ -992,7 +1024,7 @@ body.box-farm-active:has(#farmLayer[data-landscape=candy]) #mapPic{filter:hue-ro
  color:#752146;background:#fff3c8 url("canvas/summer-stars/ties.svg") 6px center/28px auto no-repeat;
  font:bold 16px/20px "Microsoft YaHei",sans-serif;box-shadow:0 2px 5px #6245297a
 }
-.farm-flight-preview{position:absolute;top:9px;right:59px;width:230px;height:58px;box-sizing:border-box;
+.farm-flight-preview{position:absolute;top:9px;right:59px;width:262px;height:58px;box-sizing:border-box;
  display:grid;align-items:center;grid-template-columns:45px 1fr;grid-template-rows:23px 21px;gap:0 3px;
  border:2px solid #af6633;border-radius:17px;background:linear-gradient(#fffef6,#ffebba);padding:5px 7px;
  color:#733a16;box-shadow:inset 0 0 0 2px #fffef5,0 2px #dc9d49;font-size:14px;pointer-events:none}

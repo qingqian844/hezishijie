@@ -2405,3 +2405,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/medals` 续接 `challenge-friend-13` 至 `challenge-friend-16`。`GET /api/achievements` 的 `challengeMore[2]` 为 `friends4`，只发 `hat:10373` 一顶。
 - `POST /api/achievements/action` 以 `collect` 和 `friends4` 核对身份、收藏、寄售、当前帽栏及确认单。首次写入随背包同事务提交，重复请求只读原单，保留旧数字帽号。
+
+### 看配方选蝶和回程换种（第 728 批）
+
+- `GET /api/farm` 和 `POST /api/farm/action` 沿用现有契约。`ui.goal()` 区分培育中心、单张配方和独立满天星，只有本人在自家才返回库存与缺口。
+- `ui.returnGoal(panel)` 只读自家农场后再打开原入口，核对当前角色、站台和配方。`sessionStorage` 不可用时仅在当前页面保留目标。核对不代为放飞、研发或兑换，也不改第五季计分。

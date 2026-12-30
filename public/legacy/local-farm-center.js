@@ -35,6 +35,11 @@
       return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(p.id)&&known(p.startedAt)&&
         p.readyAt-p.startedAt===p.durationMs&&(p.phase==='ready'||p.exchanged===0)?p:null;
     }
+    function pollenPlan(id){
+      const rows=cards();
+      if(!rows.length)return null;
+      return id===scoopId?scoop(center()):rows.find(p=>p.recipeId===id&&p.phase!=='locked');
+    }
     function choose(prefer){
       const all=cards();
       const next=(all.length&&prefer===scoopId&&scoop(center()))||all.find(p=>p.recipeId===prefer&&p.phase!=='locked')||
@@ -167,7 +172,7 @@
           const pay=action(ready?'用花粉换'+seed+'种子':'研发'+seed,reason||(ready?'换种子':'开始研发'),()=>prepare(plan,!ready),true);
           pay.disabled=ui.busy||!!reason;controls.append(pay);
         }
-        controls.append(action('去采'+powder,'去采粉',()=>ui.collect(plan.pollen)));
+        controls.append(action('去采'+powder,'去采粉',()=>ui.collect(plan.pollen,plan.recipeId)));
         if(owned){
           const early=special&&ui.farm.level<ui.seed(plan.seedId).level;
           controls.append(action(early?'查看冰淇淋球种子':'去仓库播种'+seed,early?'看种子':'去播种',()=>ui.seeds(plan.seedId)));
@@ -227,6 +232,6 @@
       if([400,403,404,409].includes(status))offer=null;
       notice='';
     }
-    return {choose,trigger,render,tick,verified,settled,failed,clear};
+    return {choose,trigger,render,tick,verified,settled,failed,clear,pollenPlan};
   };
 })(window);

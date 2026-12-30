@@ -12,7 +12,7 @@ const catalogue={crops:[
   {id:'22000005',key:'apple',name:'苹果',level:4,seedPrice:45,sellPrice:32,growthMs:240000,yield:2,xp:7}
 ],rules:{farm:{maxWater:12,maxSun:12,regenMs:180000}}};
 const makeFarm=()=>({owner:{account:'TEST-1',name:'种田小盒子'},level:1,xp:0,nextLevelXp:10,levelStartXp:0,water:8,sun:8,seeds:{},produce:{},plots:Array.from({length:12},(_,id)=>({id,unlocked:id<4,cropId:null,stage:0,ready:false,watered:false,sunned:false}))});
-function setup({catalog=catalogue}={}){
+function setup({catalog=catalogue,observePollen}={}){
   const requests=[],listeners={},intervals=new Map(),timeouts=new Map();let now=100000,timerId=0;
   let profile={account:'TEST-1',name:'种田小盒子',coins:3000,scene:'farm'};
   const descendants=node=>node.children.flatMap(child=>[child,...descendants(child)]);
@@ -53,6 +53,12 @@ function setup({catalog=catalogue}={}){
     BoxAPI:{getProfile:()=>profile,adopt(value){if(value?.account===profile.account&&Number.isSafeInteger(value.revision)&&Number.isSafeInteger(profile.revision)&&value.revision<profile.revision)return profile;profile=value;emit('box:profile',profile);return profile;},request(url,options){return new Promise((resolve,reject)=>requests.push({url,options,resolve,reject})).then(data=>{if(data.profile&&options?.adoptProfile!==false)context.BoxAPI.adopt(data.profile);return data;});}}
   };
   context.window=context;function emit(type,detail){for(const fn of listeners[type]||[])fn({detail});}
+  if(observePollen){
+    let factory;
+    Object.defineProperty(context,'createFarmPollen',{get:()=>factory,set:create=>{
+      factory=ui=>{observePollen(ui);return create(ui);};
+    }});
+  }
   vm.runInNewContext(source,context);
   return {api:context.BoxFarm,requests,context,document,emit,get:selector=>document.querySelector(selector),get profile(){return profile;},
     tick(ms=1000){now+=ms;for(const fn of intervals.values())fn();},
@@ -61,6 +67,137 @@ function setup({catalog=catalogue}={}){
     scene(id){context.BoxScenes.load(id);}
   };
 }
+function pollenMemory(){
+  const saved=new Map();
+  return {saved,getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)};
+}
+async function pollenTrip(t,storage=pollenMemory()){
+  let ui;
+  const {e,click,snapshot,posts,data}=await iceField(t,{complete:true,level:9,observePollen:api=>{ui=api;}});
+  e.context.sessionStorage=storage;
+  Object.assign(data.pollen,{purple:0,three:0,five:0,seven:0});
+  const panel=()=>e.get('.farm-dialog');
+  const friends=()=>{const req=e.requests.at(-1);assert.equal(req.url,'/api/friends');req.resolve({friends:[]});return settle();};
+  const start=async(name='兔耳草',colour='七')=>{click('选择'+name+'配方');click('去采'+colour+'色花粉');await friends();};
+  t.after(()=>assert.equal(posts().length,0));
+  return {e,ui,click,snapshot,panel,storage,friends,data,start};
+}
+
+test('采粉目标 · 六色与冰淇淋球使用真实配方，回程先取最新库存，连按也不会扣料',async t=>{
+  const {e,ui,panel,snapshot,start,data}=await pollenTrip(t);
+  for(const [name,colour,pollen,id] of [['兔耳草','七','seven','study-rabbit'],['萌萌猫','三','three','study-cat'],
+    ['蓬蓬莲','五','five','study-lotus'],['月半弯','紫','purple','study-moon'],['果冻布丁','红','red','study-pudding'],
+    ['满天星','白','white','star'],['冰淇淋球','白','white','study-scoop']]){
+    await start(name,colour);
+    const goal=ui.goal();
+    assert.deepEqual({...goal},{source:'center',recipeId:id,seedId:goal.seedId,name,pollen,cost:1,stock:data.pollen[pollen],missing:data.pollen[pollen]?0:1});
+    const before=e.requests.length,old=panel(),wait=ui.returnGoal(old);
+    assert.equal(await ui.returnGoal(old),false);assert.equal(e.requests.length,before+1);
+    const req=e.requests[before];assert.equal(req.url,'/api/farm');assert.equal(req.options.adoptProfile,false);
+    data.pollen[pollen]=3;e.ack(req,snapshot());
+    assert.equal(await wait,true);assert.equal(ui.goal().missing,0);
+    assert.equal(label(e,'选择'+name+'配方').getAttribute('aria-pressed'),'true');
+    assert.match(e.get('.farm-center-steps').textContent,new RegExp('现有 3 份'+colour+'色花粉'));
+    assert.equal(await ui.returnGoal(old),false);
+  }
+});
+
+test('采粉目标 · 单次培育与独立满天星各回原入口，断线与好友目录晚到不会丢失配方',async t=>{
+  const {e,ui,click,panel,snapshot,friends}=await pollenTrip(t);
+  e.api.showStudy('study-moon');click('去蝴蝶之家采集紫色花粉');
+  const roster=e.requests.at(-1),book=ui.returnGoal(panel());
+  assert.equal(ui.goal().source,'study');
+  roster.resolve({friends:[]});await settle();
+  e.ack(e.requests.at(-1),snapshot());assert.equal(await book,true);
+  assert.equal(e.get('.farm-recipe-choice').value,'study-moon');
+  ui.star();ui.collect('white','star');await friends();
+  const room={owner:e.profile.account,server:20,scene:'farm'};
+  const live=e.context.BoxOnline={room,ready:false};
+  const before=e.requests.length;
+  assert.equal(await ui.returnGoal(panel()),false);assert.equal(e.requests.length,before);
+  live.ready=true;
+  const lost=ui.returnGoal(panel());e.requests.at(-1).reject(Error('断线'));
+  assert.equal(await lost,false);assert.equal(ui.goal().source,'star');
+  const retry=ui.returnGoal(panel());e.ack(e.requests.at(-1),snapshot());
+  assert.equal(await retry,true);assert.ok(e.get('.farm-star-stock'));
+});
+
+test('采粉目标 · 访友只带配方，客场不读他人库存，回家与同站重开能重新核对并取消',async t=>{
+  const {e,ui,start,panel,friends,snapshot,storage}=await pollenTrip(t);
+  await start();
+  const travel=async guest=>{
+    const owner=guest?'TEST-2':e.profile.account;
+    e.profile.visitOwner=owner;
+    e.api.setOwner(owner);await settle();
+    const farm=snapshot();farm.owner.account=owner;farm.pollen.stock.seven=guest?98:2;
+    if(guest)delete farm.seedCenter;
+    e.ack(e.requests.at(-1),farm,{readOnly:guest,viewerResources:{butterflies:[]}});
+    await settle();e.api.showButterflies();await friends();
+  };
+  await travel(true);
+  assert.equal(ui.goal().stock,null);assert.equal(ui.goal().missing,null);
+  const before=e.requests.length;assert.equal(await ui.returnGoal(panel()),false);assert.equal(e.requests.length,before);
+  await travel(false);assert.equal(ui.goal().stock,2);
+  const raw=JSON.parse(storage.saved.get('box-farm-pollen-goal-v1'));
+  assert.deepEqual(Object.keys(raw).sort(),['account','cost','pollen','recipeId','seedId','server','source']);
+  const back=await pollenTrip(t,storage);
+  assert.equal(back.ui.goal().name,'兔耳草');assert.equal(back.ui.goal().missing,1);
+  back.e.api.showButterflies();await back.friends();
+  const old=back.panel(),check=back.ui.returnGoal(old);
+  back.ui.forgetGoal(old);back.e.ack(back.e.requests.at(-1),back.snapshot());
+  assert.equal(await check,false);assert.equal(back.ui.goal(),null);assert.ok(back.e.get('.farm-flight-house'));
+  assert.equal(storage.saved.has('box-farm-pollen-goal-v1'),false);
+});
+
+test('采粉目标 · 回程途中关闭再开、离场、换人、换站与登出，不采纳过期读档或抢开配方',async t=>{
+  for(const change of ['reopen','home','account','server','logout']){
+    const {e,ui,panel,storage,start,snapshot}=await pollenTrip(t);
+    await start();const old={...e.profile},wait=ui.returnGoal(panel()),req=e.requests.at(-1);
+    if(change==='reopen'){e.api.closeModal();e.api.showButterflies();}
+    if(change==='home')e.scene('home');
+    if(change==='account')e.context.BoxAPI.adopt({...old,account:'TEST-3',visitOwner:'TEST-3'});
+    if(change==='server')e.context.BoxAPI.adopt({...old,server:3});
+    if(change==='logout')e.emit('box:logout');
+    e.ack(req,snapshot(),{profile:{...old,coins:0}});
+    assert.equal(await wait,false);assert.equal(e.profile.coins,old.coins);assert.equal(e.get('.farm-center'),null);
+    if(change==='reopen')assert.equal(ui.goal().recipeId,'study-rabbit');
+    if(['server','account','logout'].includes(change))assert.equal(storage.saved.has('box-farm-pollen-goal-v1'),false);
+  }
+});
+
+test('采粉目标 · 错站、错户、缺库存及原配方失效都不打开其他配方，存储被禁用仍可查看',async t=>{
+  const blocked={getItem(){throw Error('disabled');},setItem(){throw Error('disabled');}};
+  const {e,ui,start,snapshot,panel}=await pollenTrip(t,blocked);await start();
+  e.profile.revision=2;
+  for(const which of ['server','owner','stock','old','locked']){
+    const wait=ui.returnGoal(panel()),profile={...e.profile},farm=snapshot();
+    if(which==='server')profile.server++;
+    if(which==='owner')farm.owner.account='TEST-2';
+    if(which==='stock')delete farm.pollen.stock.seven;
+    if(which==='old')profile.revision--;
+    if(which==='locked')farm.seedCenter.cards.at(-1).phase='locked';
+    e.ack(e.requests.at(-1),farm,{profile});
+    assert.equal(await wait,false);assert.equal(e.profile.server,20);assert.ok(e.get('.farm-flight-house'));
+  }
+  assert.equal(ui.goal(),null);
+});
+
+test('采粉目标 · 连线重建或更新轮询先到，晚回旧数据不覆盖当前库存',async t=>{
+  const {e,ui,start,panel,snapshot,data}=await pollenTrip(t);await start();
+  const room={owner:e.profile.account,server:20,scene:'farm'};
+  const live=e.context.BoxOnline={ready:true,room,sceneEpoch:'1:2'};
+  let wait=ui.returnGoal(panel());
+  live.sceneEpoch='2:3';
+  e.ack(e.requests.at(-1),snapshot());assert.equal(await wait,false);
+  const old=snapshot();wait=ui.returnGoal(panel());
+  const req=e.requests.at(-1);
+  e.api.refresh();await settle();
+  data.pollen.seven=5;
+  e.ack(e.requests.at(-1),snapshot(),{serverTime:110000});await settle();
+  e.ack(req,old,{serverTime:100100});assert.equal(await wait,false);
+  assert.equal(ui.goal().stock,5);assert.ok(e.get('.farm-flight-house'));
+});
+
 function label(e,text){return e.document.body.querySelectorAll('button').find(button=>button.getAttribute('aria-label')===text);}
 
 test('episode2 removal first confirms the exact planted instance, and cancellation cannot issue a farm write',async()=>{
@@ -228,7 +365,7 @@ test('seed study waits for committed material consumption and server-ready colle
 
 test('butterfly home uses real accepted-friend results and the selected owned instance',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()}),farm={...makeFarm(),magicCrystals:3,butterflies:[{id:'owned-server-butterfly',createdAt:90000}],breeding:[]};await e.load(farm);e.api.showButterflies();assert.equal(e.requests[2].url,'/api/friends');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
-  e.requests[2].resolve({friends:[{account:'REAL-ACCEPTED',name:'实际好友'}]});await settle();assert.equal(e.get('.farm-friend-choice').children[0].textContent,'实际好友（REAL-ACCEPTED）');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[3].options.body)),{action:'butterfly',owner:'REAL-ACCEPTED',butterflyId:'owned-server-butterfly'});
+  e.requests[2].resolve({friends:[{account:'REAL-ACCEPTED',name:'实际好友'}]});await settle();assert.equal(e.get('.farm-friend-choice').children[0].textContent,'实际好友（REAL-ACCEPTED）');label(e,'放飞蝴蝶到好友农场').click();label(e,'确认放飞').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[3].options.body)),{action:'butterfly',owner:'REAL-ACCEPTED',butterflyId:'owned-server-butterfly'});
   const target={...makeFarm(),owner:{account:'REAL-ACCEPTED',name:'实际好友'},visitors:[{id:'owned-server-butterfly',sender:{account:'TEST-1',name:'种田小盒子'}}]};e.ack(e.requests[3],{...farm,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:target});await settle();assert.equal(e.get('.farm-owner').textContent,'种田小盒子的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-butterfly-inventory').textContent,'我的蝴蝶：0召唤珍蝶 · 3 水晶');
 });
 
@@ -268,7 +405,7 @@ test('蝴蝶之家 · 选中的农场和本人第二只蝴蝶一起出发，必�
   e.ack(e.requests.at(-1),{...makeFarm(),owner:friends[1],butterflies:[{id:'other'}]},{readOnly:true,viewerResources:{butterflies:pets}});
   await settle();assert.equal(e.api.visible,false);label(e,'放养蝴蝶').click();
   assert.equal(e.get('.farm-butterfly-choice').value,'two');assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,0);
-  label(e,'放飞蝴蝶到好友农场').click();
+  label(e,'放飞蝴蝶到好友农场').click();label(e,'确认放飞').click();
   assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'3003',butterflyId:'two'});
 });
 
@@ -298,7 +435,7 @@ test('蝴蝶之家 · 今日放完仍可查看图鉴，自己和朋友家都不�
   assert.equal(e.requests.at(-1).url,'/api/farm?owner=2002');
   e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources:{butterflies:mine,releasesLeft:5}});
   await settle();assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 5 只/);
-  const ready=label(e,'放飞蝴蝶到好友农场');assert.equal(ready.disabled,false);ready.click();
+  const ready=label(e,'放飞蝴蝶到好友农场');assert.equal(ready.disabled,false);ready.click();label(e,'确认放飞').click();
   assert.deepEqual({...e.requests.at(-1).options.body},{action:'butterfly',owner:'2002',butterflyId:'mine'});
 });
 
@@ -312,7 +449,7 @@ test('蝴蝶之家 · 访客最后一次放飞看本人回执，另一窗口先�
     await settle();label(e,'放养蝴蝶').click();
     e.requests.at(-1).resolve({friends:[friend]});await settle();
     assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 1 只/);
-    const old=label(e,'放飞蝴蝶到好友农场');old.click();
+    const old=label(e,'放飞蝴蝶到好友农场');old.click();label(e,'确认放飞').click();
     const sent=e.requests.at(-1),viewerResources={butterflies:pets.slice(1),releasesLeft:0};
     assert.deepEqual({...sent.options.body},{action:'butterfly',owner:'3003',butterflyId:'one'});
     if(failed){
@@ -322,7 +459,7 @@ test('蝴蝶之家 · 访客最后一次放飞看本人回执，另一窗口先�
       e.ack(e.requests.at(-1),host,{readOnly:true,viewerResources});
     }else e.ack(sent,{...makeFarm(),butterflies:pets.slice(1),pollen:{releasesLeft:0}},
       {receiptId:'last',targetFarm:host,viewerResources});
-    await settle();assert.equal(e.get('.farm-butterfly-choice').value,'two');
+    await settle();assert.equal(e.get('.farm-butterfly-choice').value,'','不能改选剩余的第二只');
     assert.match(e.get('.farm-flight-actions').textContent,/今日还能放 0 只/);
     assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
     old.click();label(e,'放飞蝴蝶到好友农场').click();
@@ -373,7 +510,7 @@ test('回自己的蝴蝶之家等本人农场到达再打开，中途离场、�
 
 test('visiting releases the viewer butterfly to that real owner while summon and planting stay disabled',async()=>{
   const {lifeCatalog}=await import('../server/life-catalog.mjs'),e=setup({catalog:lifeCatalog()});await e.load();e.api.setOwner('REAL-FRIEND');await settle();
-  const farm={...makeFarm(),owner:{account:'REAL-FRIEND',name:'拜访主人'},magicCrystals:99,butterflies:[{id:'host-owned'}],breeding:[],tap:{leaking:true}};e.ack(e.requests[2],farm,{readOnly:true,viewerResources:{magicCrystals:3,butterflies:[{id:'viewer-owned'}]}});await settle();e.api.showButterflies();assert.equal(label(e,'召唤一只蝴蝶').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');label(e,'放飞蝴蝶到好友农场').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'butterfly',owner:'REAL-FRIEND',butterflyId:'viewer-owned'});
+  const farm={...makeFarm(),owner:{account:'REAL-FRIEND',name:'拜访主人'},magicCrystals:99,butterflies:[{id:'host-owned'}],breeding:[],tap:{leaking:true}};e.ack(e.requests[2],farm,{readOnly:true,viewerResources:{magicCrystals:3,butterflies:[{id:'viewer-owned'}]}});await settle();e.api.showButterflies();assert.equal(label(e,'召唤一只蝴蝶').disabled,true);assert.equal(e.get('.farm-magic-balance').textContent,'我的魔法水晶：3');label(e,'放飞蝴蝶到好友农场').click();label(e,'确认放飞').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[4].options.body)),{action:'butterfly',owner:'REAL-FRIEND',butterflyId:'viewer-owned'});
   e.ack(e.requests[4],{...makeFarm(),magicCrystals:3,butterflies:[]},{viewerResources:{magicCrystals:3,butterflies:[]},targetFarm:{...farm,visitors:[{id:'viewer-owned',sender:{name:'种田小盒子'}}]}});await settle();assert.equal(e.get('.farm-owner').textContent,'拜访主人的农场');assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);assert.equal(e.get('.farm-arriving-butterfly').getAttribute('aria-label'),'种田小盒子放飞的蝴蝶');
   label(e,'关闭').click();label(e,'关闭漏水水龙头').click();assert.deepEqual(JSON.parse(JSON.stringify(e.requests[5].options.body)),{action:'closeWater',owner:'REAL-FRIEND'});
 });
@@ -811,7 +948,13 @@ async function summonPage(t,limited=false){
     };
     return e;
   }
-  return {a,friend,enter,saved,send,read,open,house,expire(){time=until;Object.assign(ctx,store.createSession(a));enter(37);}};
+  function peerSlow(butterflyId){
+    const peer=store.createSession(friend);
+    store.savePosition(friend,{server:1,scene:'farm',visitOwner:friend});
+    active.set(friend,{account:friend,server:1,scene:'farm',owner:friend,sessionId:peer.sessionId});
+    return store.farmAction(friend,{action:'slowButterfly',butterflyId},peer);
+  }
+  return {a,friend,enter,saved,send,read,open,house,peerSlow,advance(ms){time+=ms;},expire(){time=until;Object.assign(ctx,store.createSession(a));enter(37);}};
 }
 
 
@@ -954,7 +1097,7 @@ test('密使蝶位 · 先填已开常规位，再填两格临时位，满位可�
   label(e,'密使临时位 2，斑蝶').click();
   assert.equal(e.get('.farm-butterfly-choice').value,'owned-tiger');
   assert.equal(summon().disabled,true);assert.equal(e.requests.length,3);
-  send().click();
+  send().click();label(e,'确认放飞').click();
   assert.deepEqual({...e.requests[3].options.body},{action:'butterfly',owner:'3003',butterflyId:'owned-tiger'});
 });
 
@@ -969,7 +1112,7 @@ test('密使蝶位 · 体验末毫秒重新判断，超出存量保留且所选�
   e.ack(e.requests.at(-1),farm(101000));await settle();
   assert.equal(e.get('.farm-butterfly-choice').value,'owned-ring');
   assert.equal(e.requests.filter(r=>r.url==='/api/farm/action').length,0);
-  send().click();assert.equal(e.requests.at(-1).options.body.butterflyId,'owned-ring');
+  send().click();label(e,'确认放飞').click();assert.equal(e.requests.at(-1).options.body.butterflyId,'owned-ring');
 });
 
 test('密使蝶位 · 两次刷新之间到期，普通格已满会拦截，尚有空位沿用原召唤单',async()=>{
@@ -1064,7 +1207,9 @@ test('密使蝶位 · 跨期召唤原单可核对，过期后的首单不能让�
     await settle();
     if(replayed){
       assert.equal(e.requests.length,4);assert.match(e.get('.farm-roost-extra').textContent,/需放飞 2 只/);
-      assert.equal(e.get('.farm-butterfly-choice').value,'owned-ring');
+      assert.equal(e.get('.farm-butterfly-choice').value,'owned-pearl','核旧召唤单不应替换待放飞的蝶');
+      const choice=e.get('.farm-butterfly-choice');choice.value='owned-ring';choice.emit('change');
+      assert.equal(e.get('.farm-butterfly-choice').value,'owned-ring','超额蝶仍可手动选择');
     }else{
       assert.equal(e.requests[4].url,'/api/farm');assert.match(e.get('.farm-notice').textContent,/回执未核实/);
     }
@@ -1265,6 +1410,181 @@ test('看邻居名片再次核验牌号，离开、回执不符、对方撤牌�
     if(kind==='revoked'||kind==='wrong')assert.ok(label(e,'刷新农场邻居'));else assert.equal(e.get('#farmModal'),null);
     assert.ok(e.requests.every(req=>!req.url.startsWith('/api/friends')));
   }
+});
+
+test('按色采粉 · 实际待放飞、图鉴和新召唤三者独立。取消、确认、减速及收粉都核对原蝶',async t=>{
+  const g=await summonPage(t),e=await g.open();
+  const click=name=>e.button(name).click(),current=()=>e.get('.farm-butterfly-choice').value;
+  async function summon(name){
+    click('选择'+name);click('召唤一只蝴蝶');
+    const q=e.last(),answer=g.send(q.options.body);q.resolve(answer);await settle();
+    return answer.butterfly;
+  }
+  const pearl=await summon('珍蝶'),ring=await summon('环蝶');
+  assert.equal(current(),pearl.id);
+  assert.match(e.get('.farm-flight-plan').textContent,/5分钟.*红色花粉 ×2.*减速后 ×1/);
+  click('密使临时位 1，环蝶');click('选择珍蝶');
+  e.button('选择灰蝶').emit('pointerenter',{pointerType:'mouse'});
+  assert.match(e.get('.farm-flight-preview').textContent,/预览 灰蝶.*白色/);
+  assert.equal(current(),ring.id);
+  assert.match(e.get('.farm-flight-plan').textContent,/紫色花粉 ×2/);
+  const count=e.requests.length;
+  click('放飞蝴蝶到好友农场');
+  const old=e.button('确认放飞');
+  assert.match(e.get('.farm-flight-review').textContent,/第 2 只 · 环蝶.*兰花.*5分钟.*紫色花粉 ×2.*减速后 ×1/);
+  click('取消放飞');old.click();
+  assert.equal(current(),ring.id);assert.equal(e.requests.length,count);
+  click('放飞蝴蝶到好友农场');
+  const ok=e.button('确认放飞');ok.click();ok.click();
+  assert.equal(e.requests.length,count+1);
+  const sent=e.last(),body={...sent.options.body};
+  assert.deepEqual(body,{action:'butterfly',owner:g.friend,butterflyId:ring.id});
+  const result=g.send(body);sent.resolve(result);await settle();
+  assert.equal(current(),'');assert.ok(e.button('放飞蝴蝶到好友农场').disabled);
+  assert.match(e.get('.farm-flight-row').textContent,/环蝶紫色花粉 ×25分0秒/);
+  assert.doesNotMatch(e.get('.farm-flight-row').textContent,/额外|三色|五色|七色/);
+  const read=async()=>{e.api.refresh();await settle();const q=e.last();
+    assert.equal(q.url,'/api/farm');q.resolve(g.read());await settle();};
+  g.peerSlow(ring.id);g.advance(3000);await read();
+  assert.match(e.get('.farm-flight-row').textContent,/环蝶 · 已减速紫色花粉 ×14分57秒/);
+  const take='收取第 1 只环蝶的花粉';
+  assert.equal(e.button(take).disabled,true);
+  g.advance(result.visit.expiresAt-result.visit.createdAt-3000);await read();
+  assert.equal(e.button(take).disabled,false);click(take);
+  const q=e.last();assert.deepEqual({...q.options.body},{action:'collectPollen',butterflyId:ring.id});
+  const picked=g.send(q.options.body);
+  assert.equal(picked.pollenHarvest.gains.purple,1);q.resolve(picked);await settle();
+  assert.equal(e.get('.farm-flight-row'),null);assert.match(e.get('.farm-pollen-stock').textContent,/紫色1/);
+  assert.deepEqual(g.read().farm.butterflies.map(b=>b.id),[pearl.id]);
+});
+
+test('按色采粉 · 三、五、七色都是额外可能，按图鉴实时概率显示，回到选中的配方须重新核对',async t=>{
+  for(const [name,id,colour,chance] of [['萌萌猫','three','三色',18],['蓬蓬莲','five','五色',9],['兔耳草','seven','七色',3]]){
+    const {e,click,snapshot,posts}=await iceField(t,{level:9,complete:true,edit:f=>{
+      f.pollen.stock[id]=0;f.butterflies=[{id:'iris',kind:'ring'}];
+    }});
+    click('选择'+name+'配方');click('去采'+colour+'花粉');
+    const list=e.requests.at(-1);assert.equal(list.url,'/api/friends');list.resolve({friends:[]});await settle();
+    const goal=e.get('.farm-pollen-goal');
+    assert.equal(goal.dataset.pollen,id);
+    assert.ok(goal.textContent.includes(name+' · '+colour+'花粉 ×1已存 0 份 · 还缺 1 份'));
+    assert.ok(goal.textContent.includes('任何蝴蝶都有 '+chance+'% 机会额外带回 1 份'+colour+'花粉，不保证取得'));
+    assert.match(e.get('.farm-flight-plan').textContent,/紫色花粉 ×2/);
+    click('选择斑蝶');
+    assert.equal(e.get('.farm-butterfly-choice').value,'iris');
+    assert.equal(e.document.body.querySelectorAll('[data-match="true"]').length,1,'仅标出目标瓶，不暗示某种蝶必得');
+    const go=label(e,'回到原培育配方'),before=e.requests.length;
+    go.click();go.click();assert.equal(e.requests.length,before+1);assert.equal(go.disabled,true);
+    const req=e.requests.at(-1),field=snapshot();field.pollen.stock[id]=1;
+    assert.equal(req.url,'/api/farm');e.ack(req,field);await settle();
+    assert.equal(label(e,'选择'+name+'配方').getAttribute('aria-pressed'),'true');
+    assert.equal(label(e,'用花粉换'+name+'种子').disabled,false);assert.equal(posts().length,0);
+    go.click();assert.equal(e.requests.length,before+1);
+  }
+});
+
+test('按色采粉 · 配方只提示匹配的品种，选择权仍在本人。触摸、退回、访客及清除目标互不改蝶',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs'),catalog=structuredClone(lifeCatalog());
+  catalog.pollen.normal=5;catalog.pollen.reduced=3;catalog.rules.farm.butterflyDurationMs=127000;
+  catalog.pollen.colours.find(c=>c.id==='seven').chance=7;
+  const e=setup({catalog}),peer={account:'3141592',name:'兰花'};
+  e.profile.server=7;
+  const pets=[{id:'one',kind:'pearl'},{id:'two',kind:'ring'}];
+  const home={...makeFarm(),level:9,butterflies:pets,magicCrystals:8,
+    pollen:{stock:{purple:0,seven:1},flights:[],releasesLeft:4,
+      house:{levels:[1,3,5,7],capacity:4,fastSlot:1,overflow:0,price:1}}};
+  const click=name=>label(e,name).click(),last=()=>e.requests.at(-1);
+  const sync=async()=>{assert.equal(last().url,'/api/friends');last().resolve({friends:[peer]});await settle();};
+  const goal=()=>e.get('.farm-pollen-goal').textContent;
+  await e.load(home);e.api.showStudy('study-moon');
+  click('去蝴蝶之家采集紫色花粉');await sync();
+  assert.match(goal(),/月半弯.*还缺 1 份.*珍蝶不采紫色花粉.*可选环蝶、闪蝶/);
+  assert.equal(label(e,'选择环蝶').getAttribute('aria-pressed'),'true');
+  assert.equal(label(e,'第 2 个蝶位，环蝶').dataset.match,'true');
+  assert.equal(e.get('.farm-butterfly-choice').value,'one');
+  click('放飞蝴蝶到好友农场');
+  assert.match(e.get('.farm-flight-review').textContent,/第 1 只 · 珍蝶.*红色花粉 ×5.*减速后 ×3.*珍蝶不采紫色/);
+  click('取消放飞');click('第 2 个蝶位，环蝶');
+  assert.match(goal(),/环蝶主采紫色花粉.*3 份/);
+  assert.equal(e.get('.farm-butterfly-choice').value,'two');
+  e.api.closeModal();e.api.showStudy('study-rabbit');click('去蝴蝶之家采集七色花粉');await sync();
+  assert.match(goal(),/七色花粉 ×1.*花粉已够.*回原配方核对，无需再放飞.*7% 机会/);
+  const red=label(e,'选择珍蝶');red.emit('pointerenter',{pointerType:'touch'});red.click();
+  assert.match(e.get('.farm-flight-preview').textContent,/珍蝶.*红色花粉/);
+  assert.match(e.get('.farm-flight-plan').textContent,/2分7秒.*紫色花粉 ×5.*减速后 ×3/);
+  const old=label(e,'回到原培育配方');
+  e.api.setOwner(peer.account);await settle();
+  e.ack(last(),{...home,owner:peer,butterflies:[{id:'host',kind:'tiger'}],pollen:{stock:{seven:998}}},
+    {readOnly:true,viewerResources:{butterflies:pets,releasesLeft:4}});
+  await settle();click('放养蝴蝶');await sync();
+  const n=e.requests.length;old.click();
+  assert.match(goal(),/兔耳草.*回自己的农场核对库存/);
+  assert.doesNotMatch(goal(),/已存|已够|还缺|998/);assert.equal(e.get('.farm-pollen-stock'),null);
+  assert.equal(label(e,'回到原培育配方'),undefined);assert.equal(e.get('.farm-butterfly-choice').value,'two');
+  click('选择凤蝶');click('放飞蝴蝶到好友农场');
+  assert.match(e.get('.farm-flight-review').textContent,/环蝶.*兰花.*3141592.*2分7秒.*紫色花粉 ×5.*7%/);
+  click('取消放飞');click('取消采粉目标');
+  assert.equal(e.get('.farm-pollen-goal'),null);assert.equal(e.get('.farm-butterfly-choice').value,'two');
+  assert.equal(e.requests.length,n);
+});
+
+test('按色采粉 · 失去所选实例、好友或站台后，旧确认不替换目标，不代为发送',async()=>{
+  for(const change of ['库存','好友','旧页','站台','离场']){
+    const friends=[{account:'2200220',name:'露珠'},{account:'3200320',name:'晨露'}];
+    const pets=[{id:'one',kind:'ring'},{id:'two',kind:'ring'}],e=await visitHouse(friends,pets);
+    const pick=e.get('.farm-butterfly-choice');pick.value='two';pick.emit('change');
+    label(e,'放飞蝴蝶到好友农场').click();
+    const old=label(e,'确认放飞');
+    assert.match(e.get('.farm-flight-review').textContent,/第 2 只 · 环蝶.*露珠/);
+    if(change==='库存'){
+      e.api.refresh();await settle();
+      e.ack(e.requests.at(-1),{...makeFarm(),butterflies:[pets[0],{id:'other',kind:'ring'}]});await settle();
+      assert.equal(e.get('.farm-butterfly-choice').value,'');
+      assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,true);
+      assert.match(e.get('.farm-notice').textContent,/重新核对/);
+      const next=e.get('.farm-butterfly-choice');next.value='other';next.emit('change');
+      assert.equal(label(e,'放飞蝴蝶到好友农场').disabled,false);
+    }
+    if(change==='好友'){
+      e.api.closeModal();e.api.showButterflies();
+      e.requests.at(-1).resolve({friends:friends.slice(1)});await settle();
+      assert.equal(e.get('.farm-friend-choice').value,'3200320');
+    }
+    if(change==='旧页'){e.api.closeModal();e.api.showButterflies();}
+    if(change==='站台')e.profile.server=17;
+    if(change==='离场')e.scene('4');
+    old.click();assert.equal(e.requests.filter(q=>q.options?.method==='POST').length,0);
+  }
+});
+
+test('按色采粉 · 同标签重开仅记本人同站手选的实例，不记确认、好友、库存或已猜结果',async()=>{
+  const {lifeCatalog}=await import('../server/life-catalog.mjs');
+  const saved=new Map(),friend={account:'2400002',name:'荷叶'};
+  const pets=[{id:'one',kind:'tiger'},{id:'two',kind:'ring'}];
+  async function home(server=20,items=pets){
+    const e=setup({catalog:lifeCatalog()});e.profile.server=server;
+    e.context.sessionStorage={getItem:k=>saved.get(k),removeItem:k=>saved.delete(k),setItem:(k,v)=>saved.set(k,v)};
+    await e.load({...makeFarm(),butterflies:items});e.api.showButterflies();
+    e.requests.at(-1).resolve({friends:[friend]});await settle();
+    assert.equal(label(e,'确认放飞'),undefined);
+    assert.equal(e.requests.filter(r=>r.options?.method==='POST').length,0);
+    return e;
+  }
+  function pick(e){
+    const select=e.get('.farm-butterfly-choice');select.value='two';select.emit('change');
+    label(e,'放飞蝴蝶到好友农场').click();
+    assert.deepEqual(JSON.parse(saved.get('farm:release-choice-v1')),{actor:'TEST-1',server:20,id:'two'});
+  }
+  pick(await home());
+  const resumed=await home();assert.equal(resumed.get('.farm-butterfly-choice').value,'two');
+  const gone=await home(20,[pets[0]]);
+  assert.equal(gone.get('.farm-butterfly-choice').value,'');
+  assert.ok(label(gone,'放飞蝴蝶到好友农场').disabled);
+  pick(await home());const other=await home(21);
+  assert.equal(other.get('.farm-butterfly-choice').value,'one');
+  assert.equal(saved.has('farm:release-choice-v1'),false);
+  const back=await home();pick(back);back.emit('box:logout');
+  assert.equal(saved.has('farm:release-choice-v1'),false);
 });
 
 test('蝴蝶图鉴 · 悬停和聚焦预览时间、主色与减速产量，浏览不会换掉待召唤种类',async()=>{
@@ -1773,14 +2093,14 @@ async function seedCenterField(phase='idle'){
   return {e,open,posts,field,send,ack,id,start};
 }
 
-async function iceField(t,{level=1,complete=false,edit=()=>{},coins=3000}={}){
+async function iceField(t,{level=1,complete=false,edit=()=>{},coins=3000,observePollen}={}){
   const {lifeCatalog}=await import('../server/life-catalog.mjs');
   const {centerView,createSeedCenter}=await import('../server/farm-seed-center.mjs');
   const {starView}=await import('../server/farm-star-study.mjs');
   const {randomUUID}=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   db.exec('CREATE TABLE farm_receipts(id TEXT PRIMARY KEY,actor TEXT,owner TEXT,action TEXT,crystals INTEGER,detail TEXT,at INTEGER)');
-  const catalog=lifeCatalog(),e=setup({catalog}),study=createSeedCenter({db});
+  const catalog=lifeCatalog(),e=setup({catalog,observePollen}),study=createSeedCenter({db});
   Object.assign(e.profile,{server:20,visitOwner:'TEST-1',coins});
   const profile={...e.profile},data={produce:{22000002:1},seeds:{},magicCrystals:2,pollen:{white:2,red:1}};
   let time=2000000000;

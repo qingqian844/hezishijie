@@ -124,7 +124,7 @@
     make,button,act,own:ownFarm,open:showCenter,star:showStarStudy,study:showStudy,time:sourceTime,duration:timeText,refresh,
     get recipeId(){return selectedRecipe;},jar:id=>seedPicture(knownSeed(id)),get limit(){return centerSeedLimit;},
     message,uuid:waterRequestId,paint:()=>renderAdvanced(true),crop:knownCrop,seed:id=>knownSeed(id)||knownCrop(id),
-    colour:id=>pollen?.colour(id)||'花粉',collect:id=>pollen?.goCollect(id),
+    colour:id=>pollen?.colour(id)||'花粉',collect:(id,recipeId)=>collectForRecipe(id,'center',recipeId),
     harvest:id=>cropPicture(knownCrop(id),2,'farm-seed-picture'),seeds:id=>showDrawer('seeds',null,id),
     idea:id=>farm?.seeds?.[id]?showDrawer('seeds',null,id):showMarket(id),
     current:panel=>active&&!!modal&&modal===panel.parentNode&&viewOwner()===actorAccount(),
@@ -145,9 +145,10 @@
     idea:id=>farm?.seeds?.[id]?showDrawer('seeds',null,id):showMarket(id),
     get actor(){return actorAccount();},get server(){return Number(seedServer());},get owner(){return viewOwner();},
     reloadFriends:loadFriends,back:returnToButterflies,
+    goal:pollenGoal,collect:collectForRecipe,returnGoal:returnPollenGoal,forgetGoal:forgetPollenGoal,
     get friend(){return selectedFriend;},get friends(){return friendChoices;},choose(id){selectedFriend=id;},
     current:panel=>active&&!!farm&&!!modal&&modal===panel.parentNode&&viewOwner()===String(farm.owner.account),
-    features:()=>layer?.querySelector('.farm-features'),paint:()=>renderAdvanced(true),
+    features:()=>layer?.querySelector('.farm-features'),paint:()=>{goalRead=null;renderAdvanced(true);},
     confirm(){preparePanel();closeDrawer();progressMode='';advancedMode='slow';renderAdvanced(true);}
   });
 
@@ -362,7 +363,7 @@
   function lessonStatus(){
     return active&&ownFarm()&&actorAccount()===viewOwner()?farm?.lessons:null;
   }
-  function preparePanel(){stopRay();pollen?.dismissOffer();cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarmDelivery?.close?.();root.BoxFarmFlip?.close?.();hideTip();}
+  function preparePanel(){goalRead=null;stopRay();pollen?.dismissOffer();cancelSeedCarry();cancelSunWalk();root.BoxGame?.stop?.();root.BoxFarmGuide?.close?.();root.BoxFarmDelivery?.close?.();root.BoxFarmFlip?.close?.();hideTip();}
   function ownerName(){return farm?.owner?.name||farm?.ownerName||profile.name||'小盒子';}
   function quantityOf(type,id){const bag=farm?.[type];return Math.max(0,Math.floor(number(bag?.[String(id)])));}
   function message(text,error=false){
@@ -2172,6 +2173,90 @@
         p?.scene==='farm'&&p.visitOwner===actor&&p.visitTeamId==null&&room.server===p.server)showStudy();
     });
   }
+  // A local route only. Do not cache a stock count, exchange quote or a butterfly.
+  const goalKey='box-farm-pollen-goal-v1';
+  let pollenTarget,goalRead=null;
+  function savePollenGoal(next){
+    pollenTarget=next;goalRead=null;
+    try{
+      if(next?.server)root.sessionStorage?.setItem(goalKey,JSON.stringify(next));
+      else root.sessionStorage?.removeItem(goalKey);
+    }catch{}
+  }
+  function goalPlan(source,id){
+    if(source==='center')return center?.pollenPlan?.(id);
+    if(source==='star'&&id==='star')return farm?.starStudy?.rules;
+    if(source!=='study')return null;
+    const r=recipes.find(row=>row.id===id);
+    return r&&{seedId:r.resultId,pollen:r.pollen,pollenCost:r.pollenQuantity};
+  }
+  function pollenGoal(){
+    if(!active||!farm||farm.owner?.account!==viewOwner())return null;
+    if(pollenTarget===undefined){
+      try{pollenTarget=JSON.parse(root.sessionStorage?.getItem(goalKey)||'null');}catch{pollenTarget=null;}
+    }
+    const g=pollenTarget;
+    if(!g)return null;
+    if(!actorAccount()||g.account!==actorAccount()||g.server!==seedServer()){savePollenGoal(null);return null;}
+    const {source,recipeId,seedId,pollen,cost}=g;
+    if(!['center','study','star'].includes(source)||typeof recipeId!=='string'||!/^(star|study-[a-z]{1,30})$/.test(recipeId)||
+       typeof seedId!=='string'||!/^\d{8}$/.test(seedId)||!knownCrop(seedId)||
+       !['white','red','purple','three','five','seven'].includes(pollen)||!Number.isSafeInteger(cost)||cost<1||cost>9999)return null;
+    const goal={source,recipeId,seedId,name:knownCrop(seedId).name,pollen,cost,stock:null,missing:null};
+    if(viewOwner()!==actorAccount())return farmReadOnly?goal:null;
+    const plan=goalPlan(source,recipeId),stock=farm.pollen?.stock?.[pollen]??0;
+    if(!ownFarm()||!farm.pollen?.stock||plan?.seedId!==seedId||plan.pollen!==pollen||plan.pollenCost!==cost||
+       !Number.isSafeInteger(stock)||stock<0)return null;
+    return {...goal,stock,missing:Math.max(0,cost-stock)};
+  }
+  function collectForRecipe(id,source,recipeId='star'){
+    if(!active||busy||!ownFarm()||actorAccount()!==viewOwner()||advancedMode!==source)return;
+    const plan=goalPlan(source,recipeId);
+    savePollenGoal(plan?.pollen===id?{source,recipeId,account:actorAccount(),server:seedServer(),
+      seedId:plan.seedId,pollen:id,cost:plan.pollenCost}:null);
+    pollen?.goCollect(id);
+  }
+  function goalPanel(panel){
+    return active&&!busy&&advancedMode==='butterfly'&&!!modal&&modal===panel?.parentNode;
+  }
+  function forgetPollenGoal(panel){
+    if(goalPanel(panel)){savePollenGoal(null);renderAdvanced(true);}
+  }
+  async function returnPollenGoal(panel){
+    if(!goalPanel(panel)||!ownFarm()||!pollenGoal()||goalRead===requestRevision)return false;
+    const target=pollenTarget,{account,server,source,recipeId}=target;
+    const home=p=>p?.account===account&&String(p.server??'')===server&&p.scene==='farm'&&
+      (!p.visitOwner||p.visitOwner===account)&&p.visitTeamId==null;
+    const live=root.BoxOnline,epoch=live?.sceneEpoch;
+    const aligned=()=>{
+      const room=live?.room;
+      return root.BoxOnline===live&&live?.sceneEpoch===epoch&&home(root.BoxAPI?.getProfile?.()||profile)&&(!live||live.ready&&room?.scene==='farm'&&
+        room.owner===account&&String(room.server)===server&&room.teamId==null);
+    };
+    if(!aligned()){message('请等自家农场连好后再核对配方。',true);return false;}
+    const token=++requestRevision;
+    goalRead=token;
+    const current=()=>goalRead===token&&target===pollenTarget&&contextValid(token,account,account)&&
+      !busy&&ownFarm()&&advancedMode==='butterfly'&&modal?.dataset.mode==='butterfly';
+    try{
+      const data=await root.BoxAPI.request('/api/farm',{adoptProfile:false});
+      if(!current())return false;
+      if(!aligned()||!home(data.profile)||data.farm?.owner?.account!==account||data.readOnly||
+        !Number.isSafeInteger(data.serverTime)||data.serverTime<clockAt||
+        Number.isSafeInteger(profile.revision)&&!(data.profile.revision>=profile.revision)||
+        !Number.isSafeInteger(data.farm.pollen?.stock?.[target.pollen])){
+        message('暂时无法核对自家配方，请重新读取。',true);return false;
+      }
+      accept(data,true);
+      if(!current())return false;
+      if(!pollenGoal()){savePollenGoal(null);message('配方有变化，请重新选择。',true);return false;}
+      requestRevision++;
+      return source==='center'?showCenter(recipeId):source==='study'?showStudy(recipeId):showStarStudy();
+    }catch{
+      if(current())message('暂时读不到农场，请重新核对配方。',true);
+      return false;
+    }finally{if(goalRead===token)goalRead=null;}
+  }
   function returnToButterflies(panel){
     if(modal&&modal===panel.parentNode)returnFromVisit(showButterflies);
   }
@@ -2246,7 +2331,7 @@
           const stock=number(farm.pollen?.stock?.[recipe.pollen]);
           const note=make('p','farm-study-pollen','已有'+flower+' × '+stock+' · '+(ticket?'核对中':block||'材料齐全'));
           const go=button('farm-pollen-guide','去蝴蝶之家采集'+flower,()=>{
-            if(!busy&&modal===panel.parentNode&&ownFarm())pollen.goCollect(recipe.pollen);
+            if(!busy&&modal===panel.parentNode&&ownFarm())collectForRecipe(recipe.pollen,'study',recipe.id);
           });
           go.textContent='去采粉';go.disabled=busy;note.append(go);panel.append(note);
         }
@@ -2323,13 +2408,13 @@
         relinkVisit();
       }
     });
-    root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const switched=String(profile.account||'')!==String(event.detail.account)||String(profile.server??'')!==String(event.detail.server??'');profile=event.detail;if(switched){stopRay();clearVisitGift();requestRevision++;busy=false;cancelSunWalk();closeModal();closeDrawer();waterTickets.clear();saleTickets.clear();itemTickets.clear();layer?.querySelector('.farm-task-payout')?.remove();farm=null;ownerAccount='';viewerResources={};pollen?.reset();center?.clear();friendChoices=[];friendsTask=null;selectedFriend='';selectedTaskId='';featureSignature='';sunSignature='';if(active){render();refresh();}}else{if(active){renderHeader();if(progressMode)renderProgress();if(['plant','market','purchase','saleAll','saleItem','expand','study'].includes(modal?.dataset.mode))render();}if(drawer)renderDrawer();}});
+    root.addEventListener('box:profile',event=>{if(!event.detail?.account)return;const switched=String(profile.account||'')!==String(event.detail.account)||String(profile.server??'')!==String(event.detail.server??'');profile=event.detail;if(switched){savePollenGoal(null);stopRay();clearVisitGift();requestRevision++;busy=false;cancelSunWalk();closeModal();closeDrawer();waterTickets.clear();saleTickets.clear();itemTickets.clear();layer?.querySelector('.farm-task-payout')?.remove();farm=null;ownerAccount='';viewerResources={};pollen?.reset();center?.clear();friendChoices=[];friendsTask=null;selectedFriend='';selectedTaskId='';featureSignature='';sunSignature='';if(active){render();refresh();}}else{if(active){renderHeader();if(progressMode)renderProgress();if(['plant','market','purchase','saleAll','saleItem','expand','study'].includes(modal?.dataset.mode))render();}if(drawer)renderDrawer();}});
     root.addEventListener('pointermove',moveSeedPointer);
     root.addEventListener('pointerdown',cancelSeedForExternal,true);
     root.addEventListener('click',cancelSeedForExternal,true);
     root.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')cancelSeedForExternal(event);},true);
     root.addEventListener('blur',()=>{stopRay();cancelSeedCarry();});
-    root.addEventListener('box:logout',()=>{pumpkin?.clear();noticedTasks.clear();itemTickets.clear();leave();});
+    root.addEventListener('box:logout',()=>{savePollenGoal(null);pumpkin?.clear();noticedTasks.clear();itemTickets.clear();leave();});
     root.addEventListener('pagehide',()=>{pumpkin?.clear();waterTickets.clear();boostTickets.clear();saleTickets.clear();itemTickets.clear();leave();});sceneChanged(root.BoxScenes?.current);return api;
   }
   const api={init,studyAtHome,get missionVisit(){return missionVisit();},showPrince,openReagents,backpackPicture,submitLesson,lessonStatus,handleHotspot,handleStageClick,handleKeydown,close:closePanels,closeModal,showDrawer,closeDrawer,showMarket,guideHoneycomb,showStudy,showButterflies,showHarvest,showTasks,showWater,cancelSunWalk,refresh,setOwner,sceneChanged,get active(){return active;},get visible(){return !!(drawer||modal);},get ownerAccount(){return ownerAccount;},get trialClaimed(){return !!farm?.supplies?.claimed;}};
