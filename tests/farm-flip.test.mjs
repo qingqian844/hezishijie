@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {assertFlipStock} from './helpers/farm-flip-stock.mjs';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
@@ -22,7 +23,7 @@ function fixture(t){
   function user(name='翻格子盒子'){const a=core.createUser({name,passwordHash:'scrypt$isolated-farm-flip-fixture-not-login'}).account;core.savePosition(a,{scene:'farm',visitOwner:''});life.getFarm(a);return a;}
   function patchProfile(a,fn){const p=core.getProfile(a);fn(p);run('UPDATE users SET profile=? WHERE account=?',JSON.stringify(p),a);}
   function patchFarm(a,fn){const data=JSON.parse(one('SELECT data FROM farms WHERE account=?',a).data);fn(data);run('UPDATE farms SET data=? WHERE account=?',JSON.stringify(data),a);}
-  const snapshot=()=>JSON.stringify(['users','farms','farm_receipts','farm_flip_reveals','farm_task_events','farm_task_claims'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
+  const snapshot=()=>JSON.stringify(['users','farms','homes','farm_receipts','farm_flip_reveals','farm_task_events','farm_task_claims'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
   function failSave(){saveFailure=true;db.exec(`CREATE TEMP TRIGGER fail_flip_farm_save BEFORE UPDATE ON farms BEGIN SELECT RAISE(ABORT,'injected flip farm save failure'); END;`);}
   function restoreSave(){if(saveFailure){db.exec('DROP TRIGGER fail_flip_farm_save');saveFailure=false;}}
   t.after(()=>{restoreSave();db.close();core.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
@@ -40,7 +41,8 @@ const rejected=(fn,code)=>assert.throws(fn,error=>error.code===code);
 test('flip catalog marks the free chance and actual example separately from its rebuilt pool and confirmed price with local wallet rules',()=>{
   assert.equal(R.dailyFreeLimit,1);assert.equal(R.cardCount,9);assert.equal(R.timezone,'Asia/Shanghai');assert.equal(R.source.ordinaryDailyLimitRecovered,true);assert.deepEqual(R.source.observedReward,{name:'火龙果种子',quantity:2});
   assert.equal(R.source.rewardPoolRecovered,false);assert.equal(R.source.probabilityRecovered,false);assert.equal(R.source.seedSkuRecovered,false);assert.equal(R.paid.available,true);assert.equal(R.paid.advertisedPrice,8);assert.equal(R.paid.currency,'boxCrystals');assert.equal(R.envoy.available,true);assert.equal(R.envoy.source,'dreamTrial');assert.equal(R.envoy.advertisedDailyLimit,2);
-  assert.deepEqual(REWARDS.map(r=>r.cropId),['22000001','22000002','22000004','22000005','22000027']);assert.ok(REWARDS.every(r=>r.quantity===2));assert.equal(R.rewardProbability,.2);assert.ok(Object.isFrozen(REWARDS[0]));
+  assert.deepEqual(REWARDS.slice(0,5).map(r=>r.cropId),['22000001','22000002','22000004','22000005','22000027']);assert.ok(REWARDS.slice(0,5).every(r=>r.quantity===2));
+  assert.equal(REWARDS.length,6);assert.deepEqual(REWARDS[5],{materialId:'31000001',name:'纸板',quantity:3});assert.equal(R.rewardProbability,1/6);assert.ok(Object.isFrozen(REWARDS[0]));
 });
 
 test('first status has nine unflipped cards and one chance but opening never grants or consumes anything',t=>{
@@ -69,7 +71,7 @@ test('new nonces cannot regrant the same day and caller cannot upgrade itself to
   assert.equal(x.snapshot(),before);assert.equal(x.read(a).farmFlip.remaining,0);
 });
 
-test('server RNG chooses all five local prizes independently of the requested card',t=>{
+test('server RNG chooses all five seed prizes independently of the requested card',t=>{
   const x=fixture(t);for(let i=0;i<5;i++){const a=x.user();x.setRolls([i]);const r=x.reveal(a,8);assert.deepEqual(r.result.reward,REWARDS[i]);assert.equal(r.result.cardIndex,8);assert.equal(r.farm.seeds[REWARDS[i].cropId],2);}
   assert.equal(x.randomCalls,5);
 });
@@ -112,7 +114,7 @@ test('farm save failure rolls back the already persisted profile and receipt in 
 });
 
 test('invalid RNG result is not converted into a fake or fixed prize',t=>{
-  const x=fixture(t),a=x.user(),before=x.snapshot();for(const n of [-1,5,1.2,'4']){x.setRolls([n]);rejected(()=>x.reveal(a),'FARM_FLIP_RANDOM_INVALID');assert.equal(x.snapshot(),before);}
+  const x=fixture(t),a=x.user(),before=x.snapshot();for(const n of [-1,6,1.2,'4']){x.setRolls([n]);rejected(()=>x.reveal(a),'FARM_FLIP_RANDOM_INVALID');assert.equal(x.snapshot(),before);}
 });
 
 test('malformed fields, indices, nonces, accounts and clocks cannot occupy a chance',t=>{
@@ -140,19 +142,19 @@ test('same nonce in another account is independent and cannot replay the first a
 
 test('simultaneous actual SQLite connections with the same nonce commit once and replay the same prize',async t=>{
   const x=fixture(t),a=x.user(),results=await race(x,a,[{cardIndex:2,requestId:'concurrent-same-1'},{cardIndex:2,requestId:'concurrent-same-1'}]);
-  assert.ok(results.every(r=>r.ok));assert.equal(new Set(results.map(r=>r.receiptId)).size,1);assert.deepEqual(results[0].result,results[1].result);assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);assert.equal(Object.values(x.read(a).farm.seeds).reduce((a,b)=>a+b,0),2);assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_reveals').get().n,1);
+  assert.ok(results.every(r=>r.ok));assert.equal(new Set(results.map(r=>r.receiptId)).size,1);assert.deepEqual(results[0].result,results[1].result);assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);assertFlipStock(x.db,x.life,a,1);assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_reveals').get().n,1);
 });
 
 test('simultaneous independent nonces cannot award the same account twice on the same day',async t=>{
   const x=fixture(t),a=x.user(),results=await race(x,a,[{cardIndex:1,requestId:'concurrent-other-1'},{cardIndex:5,requestId:'concurrent-other-2'}]);
-  assert.equal(results.filter(r=>r.ok).length,1);assert.equal(results.filter(r=>!r.ok)[0].code,'FARM_FLIP_DAILY_LIMIT');assert.equal(Object.values(x.read(a).farm.seeds).reduce((a,b)=>a+b,0),2);assert.equal(x.read(a).farmFlip.remaining,0);
+  assert.equal(results.filter(r=>r.ok).length,1);assert.equal(results.filter(r=>!r.ok)[0].code,'FARM_FLIP_DAILY_LIMIT');assertFlipStock(x.db,x.life,a,1);assert.equal(x.read(a).farmFlip.remaining,0);
 });
 
 test('SQL constraints and the receipt guard reject forged crop quantity day card and foreign receipts',t=>{
   const x=fixture(t),a=x.user(),b=x.user(),first=x.reveal(a),original=x.db.prepare('SELECT * FROM farm_flip_reveals WHERE id=?').get(first.receiptId),seedstock=JSON.stringify(x.read(b).farm.seeds);
-  function forged(change={}){const row={...original,id:randomUUID(),account:b,request_id:randomUUID(),...change},detail={requestId:row.request_id,result:{cardIndex:row.card_index,reward:{cropId:row.crop_id,name:'伪造',quantity:row.quantity},receiptId:row.id,requestId:row.request_id,day:row.day,createdAt:row.created_at}};
-    x.db.exec('BEGIN IMMEDIATE');try{x.db.prepare('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)').run(row.id,row.account,row.account,'flip',0,JSON.stringify(detail),row.created_at);x.db.prepare('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)').run(row.id,row.account,row.request_id,row.request_hash,row.day,row.card_index,row.prize_index,row.crop_id,row.quantity,row.created_at);x.db.exec('COMMIT');}catch(e){x.db.exec('ROLLBACK');throw e;}}
-  for(const fields of [{quantity:3},{card_index:9},{crop_id:'12113'},{day:'2026-10-07'},{prize_index:5},{created_at:-1}])assert.throws(()=>forged(fields));
+  function forged(change={}){const row={...original,id:randomUUID(),account:b,request_id:randomUUID(),...change},detail={requestId:row.request_id,result:{cardIndex:row.card_index,reward:{cropId:row.prize_id,name:'伪造',quantity:row.quantity},receiptId:row.id,requestId:row.request_id,day:row.day,createdAt:row.created_at}};
+    x.db.exec('BEGIN IMMEDIATE');try{x.db.prepare('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)').run(row.id,row.account,row.account,'flip',0,JSON.stringify(detail),row.created_at);x.db.prepare('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)').run(row.id,row.account,row.request_id,row.request_hash,row.day,row.card_index,row.prize_index,row.prize_id,row.quantity,row.created_at);x.db.exec('COMMIT');}catch(e){x.db.exec('ROLLBACK');throw e;}}
+  for(const fields of [{quantity:3},{card_index:9},{prize_id:'12113'},{day:'2026-10-07'},{prize_index:5},{created_at:-1}])assert.throws(()=>forged(fields));
   assert.throws(()=>x.db.prepare('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)').run(randomUUID(),b,randomUUID(),'f'.repeat(64),original.day,0,4,'22000027',2,original.created_at),/receipt mismatch|FOREIGN KEY/);
   assert.equal(JSON.stringify(x.read(b).farm.seeds),seedstock);assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_reveals').get().n,1);assert.equal(farmFlipDay(x.now()),'2026-10-06');
 });
@@ -162,7 +164,7 @@ function topUp(x,a,n=24){
   return x.core.exchangeBoxCrystals(a,{requestId:randomUUID(),quantity:n,coinsPerCrystal:1000});
 }
 const buyBody=afterId=>({requestId:randomUUID(),afterId,price:8,currency:'boxCrystals'});
-const crystalRows=x=>JSON.stringify(['users','farms','farm_receipts','farm_flip_reveals','farm_flip_chances','farm_flip_bonus_reveals','box_crystal_shop_receipts','box_crystal_wallets']
+const crystalRows=x=>JSON.stringify(['users','farms','homes','farm_receipts','farm_flip_reveals','farm_flip_chances','farm_flip_bonus_reveals','box_crystal_shop_receipts','box_crystal_wallets']
   .map(table=>x.db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()));
 
 test('a confirmed paid turn belongs to the exhausted board, not an inventory item, and cannot be consumed as a free turn',t=>{
@@ -189,7 +191,7 @@ test('a confirmed paid turn belongs to the exhausted board, not an inventory ite
   assert.equal(hit.farmFlip.canBuy,true);assert.equal(hit.farmFlip.paidReady,false);assert.equal(hit.farmFlip.remaining,0);
   assert.equal(hit.result.chanceId,p.purchase.chanceId);assert.equal(replay.replayed,true);
   assert.equal(replay.receiptId,hit.receiptId);assert.equal(hit.boxCrystals.balance,16);
-  assert.equal(Object.values(s.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assertFlipStock(x.db,s,a,2);
   rejected(()=>s.revealFarmFlip(a,{...body,requestId:randomUUID()}),'FLIP_BOARD_CHANGED');
   rejected(()=>s.revealFarmFlip(a,{...body,chanceId:randomUUID()}),'FLIP_REQUEST_CONFLICT');
   const next=s.buyFarmFlipChance(a,buyBody(hit.receiptId));
@@ -232,7 +234,7 @@ test('paid turn survives restart and Shanghai midnight, free turns take priority
     assert.equal(fresh.buyFarmFlipChance(a,intent).boxCrystals.balance,8);
     const paid=fresh.revealFarmFlip(a,body);
     assert.equal(paid.farmFlip.remaining,0);assert.equal(paid.farmFlip.canBuy,true);assert.equal(paid.boxCrystals.balance,8);
-    assert.equal(Object.values(paid.farm.seeds).reduce((a,b)=>a+b,0),6);
+    assertFlipStock(x.db,fresh,a,3);
     x.advance(86400000);assert.equal(fresh.revealFarmFlip(a,body).farmFlip.remaining,1);
     rejected(()=>fresh.buyFarmFlipChance(a,buyBody(paid.receiptId)),'FLIP_BOARD_CHANGED');
   }finally{fresh.close();}
@@ -258,6 +260,6 @@ test('two SQLite connections cannot debit the same offer or spend a paid chance 
   const chanceId=offers.find(row=>row.ok).receiptId;
   const hits=await race(x,a,[{cardIndex:0,requestId:randomUUID(),chanceId},{cardIndex:2,requestId:randomUUID(),chanceId}]);
   assert.equal(hits.filter(row=>row.ok).length,1);assert.equal(hits.find(row=>!row.ok).code,'FLIP_BOARD_CHANGED');
-  assert.equal(Object.values(s.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assertFlipStock(x.db,s,a,2);
   assert.equal(x.db.prepare('SELECT count(*) n FROM farm_flip_bonus_reveals').get().n,1);
 });

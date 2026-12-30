@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {assertFlipStock} from './helpers/farm-flip-stock.mjs';
 import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -19,7 +20,7 @@ async function fixture(t){
   t.after(async()=>{await new Promise(done=>server.close(done));db.close();store.close();const target=resolve(dir);assert.ok(target.startsWith(root+sep));rmSync(target,{recursive:true,force:true});});
   async function request(path='/api/farm/flip',{method='GET',body,actor=a,authenticated=true,requestOrigin=origin}={}){const res=await fetch(origin+path,{method,headers:{...(authenticated?{Cookie:cookies[actor]}:{}),...(method==='GET'?{}:{Origin:requestOrigin,'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});return {status:res.status,data:await res.json()};}
   const reveal=(body,options={})=>request('/api/farm/flip/reveal',{method:'POST',body,...options});
-  const snapshot=()=>JSON.stringify(['users','farms','farm_flip_reveals','farm_receipts'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
+  const snapshot=()=>JSON.stringify(['users','farms','homes','farm_flip_reveals','farm_receipts'].map(table=>[table,db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
   return {store,db,a,b,request,reveal,snapshot,advance:ms=>clock+=ms};
 }
 
@@ -38,20 +39,20 @@ test('flip routes enforce method same origin strict fields and no query actor sw
 
 test('real HTTP nonce retries return exactly one receipt and a new nonce cannot regrant the day',async t=>{
   const f=await fixture(t),body={cardIndex:5,requestId:'http-concurrent-1'},responses=await Promise.all([f.reveal(body),f.reveal(body)]);assert.ok(responses.every(r=>r.status===200));assert.equal(new Set(responses.map(r=>r.data.receiptId)).size,1);assert.deepEqual(responses[0].data.result,responses[1].data.result);assert.deepEqual(responses.map(r=>r.data.replayed).sort(),[false,true]);
-  const r=responses[0].data,result=r.result,stored=f.store.getFarm(f.a).farm.seeds;assert.equal(stored[result.reward.cropId],2);assert.equal(Object.values(stored).reduce((a,b)=>a+b,0),2);assert.equal(r.profile.coins,3000);assert.equal(r.farm.magicCrystals,0);assert.equal(r.farm.xp,0);
+  const r=responses[0].data;assert.deepEqual(r.result,r.farmFlip.lastGrant);assertFlipStock(f.db,f.store,f.a,1);assert.equal(r.profile.coins,3000);assert.equal(r.farm.magicCrystals,0);assert.equal(r.farm.xp,0);
   assert.equal((await f.reveal({...body,cardIndex:4})).data.code,'FLIP_REQUEST_CONFLICT');assert.equal((await f.reveal({cardIndex:5,requestId:'http-second-flip'})).data.code,'FARM_FLIP_DAILY_LIMIT');
 });
 
 test('HTTP crossing midnight replays the previous receipt but keeps the new day available',async t=>{
   const f=await fixture(t),body={cardIndex:3,requestId:'http-crossday-01'},old=(await f.reveal(body)).data;f.advance(86400000);const replay=(await f.reveal(body)).data;
   assert.deepEqual(replay.result,old.result);assert.equal(replay.replayed,true);assert.equal(replay.farmFlip.day,'2026-10-07');assert.equal(replay.farmFlip.remaining,1);assert.equal(replay.farmFlip.lastResult,null);assert.deepEqual(replay.farmFlip.cards,Array(9).fill(null));
-  assert.equal((await f.reveal({cardIndex:0,requestId:'http-newday-001'})).status,200);assert.equal(Object.values(f.store.getFarm(f.a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assert.equal((await f.reveal({cardIndex:0,requestId:'http-newday-001'})).status,200);assertFlipStock(f.db,f.store,f.a,2);
 });
 
 test('HTTP actor owns its result and scene checks refuse a friend farm without spending a chance',async t=>{
   const f=await fixture(t);f.store.savePosition(f.a,{scene:'farm',visitOwner:f.b});const before=f.snapshot();const rejected=await f.reveal({cardIndex:0,requestId:'http-owner-0001'});assert.equal(rejected.status,403);assert.equal(rejected.data.code,'FARM_FLIP_SCENE_REQUIRED');assert.equal(f.snapshot(),before);
   f.store.savePosition(f.a,{scene:'farm',visitOwner:''});const first=(await f.reveal({cardIndex:0,requestId:'both-users-flip'})).data,other=(await f.reveal({cardIndex:0,requestId:'both-users-flip'},{actor:f.b})).data;
-  assert.notEqual(first.receiptId,other.receiptId);assert.equal(first.farmFlip.owner.account,f.a);assert.equal(other.farmFlip.owner.account,f.b);assert.equal(Object.values(f.store.getFarm(f.a).farm.seeds).reduce((a,b)=>a+b,0),2);assert.equal(Object.values(f.store.getFarm(f.b).farm.seeds).reduce((a,b)=>a+b,0),2);
+  assert.notEqual(first.receiptId,other.receiptId);assert.equal(first.farmFlip.owner.account,f.a);assert.equal(other.farmFlip.owner.account,f.b);assertFlipStock(f.db,f.store,f.a,1);assertFlipStock(f.db,f.store,f.b,1);
 });
 
 test('capacity failure over HTTP leaves its nonce available and retry succeeds only after real capacity is freed',async t=>{
@@ -89,6 +90,6 @@ test('extra flip has a separate authenticated quote, a durable purchase and a se
   assert.equal((await x.reveal({cardIndex:0,requestId:randomUUID()})).status,409);
   const hit=await x.reveal(body);assert.equal(hit.status,200);assert.equal(hit.data.result.chanceId,body.chanceId);
   assert.equal((await x.reveal(body)).data.replayed,true);assert.equal(hit.data.boxCrystals.balance,8);
-  assert.equal(Object.values(store.getFarm(a).farm.seeds).reduce((a,b)=>a+b,0),4);
+  assertFlipStock(db,store,a,2);
   assert.equal((await buy(intent)).data.farmFlip.remaining,0);
 });

@@ -164,6 +164,124 @@ test('at midnight the restored free card and the unused paid ticket remain disti
 });
 
 const trialRules={envoy:{available:true,source:'dreamTrial',advertisedDailyLimit:2},paid:{available:true,advertisedPrice:8,currency:'boxCrystals'}};
+function fourth(d,stock=0){
+  d.farmFlip.rules={...trialRules,version:4,rewardProbability:1/6};d.farmFlip.paperStock=stock;return d;
+}
+function paperGrant(e,q,amount=3){
+  const d=fourth(e.success(q),amount),r=d.result;
+  r.reward={materialId:'31000001',name:'纸板',quantity:3};
+  r.receiptId=d.receiptId=e.context.crypto.randomUUID();
+  d.farmFlip.lastGrant=r;d.farmFlip.cards[r.cardIndex].reward={...r.reward};
+  return d;
+}
+test('翻牌纸板 · 普通轮丢回执换站重新读取当天记录，不多翻，旧奖库存以当下为准',async()=>{
+  const e=setup();e.setProfile({...e.profile,server:2});await e.load(fourth(e.packet()));
+  const job=e.api.reveal(6),q=e.requests.at(-1),d=paperGrant(e,q);
+  e.setProfile({...e.profile,server:4});assert.equal(e.api.visible,false);
+  q.resolve(d);assert.equal(await job,false);assert.equal(e.profile.revision,1);
+  d.profile.server=4;d.farmFlip.paperStock=0;
+  await e.load(d);await e.tick();assert.equal(e.requests.length,3);
+  assert.match(e.get('.farm-flip-result-copy').textContent,/纸板 \+3.*[\s\S]*现有 0 张/);
+  assert.equal(e.rewards.length,1);assert.equal(e.all('.farm-flip-lock').length,9);
+});
+test('翻牌纸板 · 密使第 2 次带首张收据，断线手动重试沿用格号和原凭据',async()=>{
+  const e=setup(),trial={limit:2,trialUntil:3600000};
+  await e.load(fourth(e.packet({...trial,remaining:2})));
+  const job=e.api.reveal(1),q=e.requests.at(-1),d=e.success(q);
+  const id=e.context.crypto.randomUUID();d.result.receiptId=d.receiptId=id;
+  d.farmFlip=fourth(e.packet({...trial,trialAfterId:id,lastGrant:d.result})).farmFlip;
+  q.resolve(d);assert.equal(await job,true);await e.tick();e.button('确定').click();
+  const second=e.api.reveal(4),firstTry=e.requests.at(-1);firstTry.reject(Error('断线'));await second;
+  assert.equal(firstTry.options.body.trialAfterId,id);assert.equal(firstTry.options.body.chanceId,undefined);
+  e.button('重试确认这张牌').click();const retry=e.requests.at(-1);
+  assert.deepEqual(retry.options.body,firstTry.options.body);
+  const paid=paperGrant(e,retry);paid.result.trialAfterId=id;Object.assign(paid.farmFlip,trial);
+  paid.replayed=true;retry.resolve(paid);await settle();await e.tick();
+  assert.match(e.get('.farm-flip-result-copy').textContent,/纸板 \+3/);
+  assert.equal(e.rewards.length,2);assert.equal(e.api.state.remaining,0);
+});
+test('翻牌纸板 · 第三版已买未翻保留，第四版先用新日免费轮，再按盒晶机会翻，取消和重读不扣',async()=>{
+  const e=paidFixture();e.initial.farmFlip.rules.version=3;
+  await e.load(e.initial);assert.equal(e.get('.farm-flip-odds'),null);
+  e.button('我要翻格子').click();e.button('取消').click();assert.equal(e.requests.length,1);
+  e.confirm();const q=e.requests.at(-1),b=e.paid(q);q.resolve(b);await settle();
+  assert.equal(e.summary().balance,13);const id=b.purchase.chanceId;
+  const next=fourth(structuredClone(b));
+  Object.assign(next.farmFlip,{day:'2026-10-07',lastGrant:null,chanceId:null});
+  await e.load(next);assert.match(e.get('.farm-flip-remaining').textContent,/本次免费/);
+  const one=e.api.reveal(4),r=e.requests.at(-1),free=e.success(r);
+  free.result.day=next.farmFlip.day;assert.equal(r.options.body.chanceId,undefined);
+  free.farmFlip={...next.farmFlip,chanceId:id,lastGrant:free.result};r.resolve(free);assert.ok(await one);
+  await e.tick();e.button('确定').click();assert.match(e.get('.farm-flip-remaining').textContent,/盒晶翻牌/);
+  const two=e.api.reveal(7),t=e.requests.at(-1),p=paperGrant(e,t);
+  assert.equal(t.options.body.chanceId,id);assert.equal(t.options.body.trialAfterId,undefined);
+  p.result.day=p.farmFlip.day=next.farmFlip.day;p.result.chanceId=id;
+  Object.assign(p.farmFlip,{paidReady:false,lastPurchase:next.purchase,canBuy:true});
+  p.boxCrystals=b.boxCrystals;t.resolve(p);assert.ok(await two);
+  await e.tick();assert.match(e.get('.farm-flip-result-copy').textContent,/现有 3 张/);
+  assert.equal(e.summary().balance,13);
+  assert.equal(e.requests.filter(r=>r.url==='/api/farm/flip/chance').length,1);
+});
+test('翻牌纸板 · 全部五种旧种子仍查本人的种子仓，切站或库存响应过晚不起新窗',async()=>{
+  const seeds={22000001:'棉花',22000002:'草莓',22000004:'水稻',22000005:'苹果',22000027:'火龙果'};
+  for(const cropId of Object.keys(seeds)){
+    const e=setup(),opened=[];let finish;
+    e.setProfile({...e.profile,server:4});
+    e.context.BoxFarm={active:true,showDrawer:(...a)=>opened.push(a),refresh:()=>new Promise(r=>{finish=r;})};
+    await e.load(fourth(e.packet(),5));const j=e.api.reveal(0),q=e.requests.at(-1),d=fourth(e.success(q),5);
+    Object.assign(d.result.reward,{cropId,name:seeds[cropId]});q.resolve(d);assert.ok(await j);await e.tick();
+    assert.match(e.get('.farm-flip-result-copy').textContent,new RegExp(seeds[cropId]+'种子'));
+    const link=e.button('去种子仓库');link.click();link.click();assert.equal(opened.length,0);
+    const reply={profile:e.profile,farm:{owner:{account:e.profile.account}}};
+    if(cropId==='22000001')e.setProfile({...e.profile,server:5});
+    finish(reply);await settle();
+    assert.deepEqual(opened,cropId==='22000001'?[]:[['seeds',null,cropId]]);
+  }
+});
+test('翻牌纸板 · 老目录假材料、错数量、账目不一、串类和损坏库存不展示',async()=>{
+  for(const change of [
+    p=>p.farmFlip.rules.version=3,p=>delete p.farmFlip.paperStock,p=>p.farmFlip.rules.rewardProbability=1/5,
+    p=>p.farmFlip.paperStock=-1,p=>p.farmFlip.paperStock=2,p=>p.farmFlip.paperStock=Number.MAX_SAFE_INTEGER+1,
+    p=>p.result.reward.cropId='22000027',p=>p.result.reward.materialId='31000002',p=>p.result.reward.quantity=2,
+    p=>p.farmFlip.cards[3].reward.name='纸片',p=>p.farmFlip.lastGrant={...p.result,requestId:'another-request'},
+    p=>p.farmFlip.lastResult={...p.result,reward:{cropId:'22000027',name:'火龙果',quantity:2}}
+  ]){
+    const e=setup();await e.load(fourth(e.packet()));
+    const work=e.api.reveal(3),q=e.requests.at(-1),d=paperGrant(e,q);change(d);q.resolve(d);
+    assert.equal(await work,false);await e.tick();assert.equal(e.rewards.length,0);
+    assert.equal(e.get('.farm-flip-result'),null);assert.equal(e.api.state.remaining,1);
+  }
+});
+test('翻牌纸板 · 两种仓满均禁翻和购买，写入时才遇满仓要重读，不吞机会',async()=>{
+  const full=Number.MAX_SAFE_INTEGER-2;
+  const e=setup();await e.load(fourth(e.packet()));
+  const job=e.api.reveal(0);e.requests.at(-1).reject(Object.assign(Error('仓满'),{status:409,code:'MATERIAL_CAPACITY'}));
+  assert.equal(await job,false);assert.equal(e.requests.at(-1).url,'/api/farm/flip');
+  e.requests.at(-1).resolve(fourth(e.packet({capacityAvailable:false,canReveal:false}),full));
+  await settle();assert.equal(e.api.state.remaining,1);assert.equal(await e.api.reveal(0),false);
+  assert.match(e.get('.farm-flip-access').textContent,/材料仓库/);
+  for(const amount of [full,2]){
+    const p=paidFixture(),d=fourth(p.initial,amount);
+    Object.assign(d.farmFlip,{capacityAvailable:false,canBuy:false});await p.load(d);
+    assert.equal(p.button('我要翻格子').disabled,true);
+    assert.match(p.get('.farm-flip-access').textContent,amount===full?/材料仓库/:/种子仓库/);
+  }
+});
+
+test('翻牌纸板 · 断线只查不翻，跨日核对原单不占新免费格',async()=>{
+  const e=setup();await e.load(fourth(e.packet()));const job=e.api.reveal(7),sent=e.requests.at(-1);
+  sent.reject(Error('断线'));await job;e.button('只查翻牌结果').click();
+  assert.equal(e.requests.at(-1).url,'/api/farm/flip');assert.equal(e.requests.at(-1).options.body,undefined);
+  const next=fourth(e.packet({day:'2026-10-07'}),1);
+  e.requests.at(-1).resolve(next);await settle();assert.match(e.get('.farm-flip-status').textContent,/跨日/);
+  e.button('重试确认这张牌').click();const retry=e.requests.at(-1);
+  assert.deepEqual(retry.options.body,sent.options.body);
+  const old=paperGrant(e,sent);Object.assign(old,{farmFlip:next.farmFlip,replayed:true});
+  retry.resolve(old);await settle();await e.tick();
+  assert.match(e.get('.farm-flip-result-copy').textContent,/上次翻牌.*纸板[\s\S]*现有 1 张/);
+  e.button('确定').click();assert.equal(e.all('.farm-flip-card').filter(c=>!c.disabled).length,9);
+});
+
 test('密使两次免费 · 第一张有动画，第二张必须带第一张收据，丢包按原单确认',async()=>{
   const x=setup(),rules=trialRules,first='00000000-4000-4000-8000-000000000071';
   const base={limit:2,trialUntil:80000,rules};

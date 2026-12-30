@@ -2335,3 +2335,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `GET /api/dream/catalog` 增加 `capsuleFlight`，旧目录缺此项时保留原选项。本人在自家院子用 `POST /api/dream/action` 提交 `fly` 和 `id=capsule`，随单确认成本、概率和日期。服务端校验当日资格，按放飞记录结算。失联可重读 `dream.viewer.flight.last`。
 - `GET /api/fortune` 及动作响应的 `fortune.capsules.balance` 包含可用放飞所得。`dreamEarned` 为累计所得，无此字段时按零计，不改变当天战斗计数。消费仍走原 `spin` 及 `id=capsule`，须已登记隐卫。
+
+### 翻格子与蘑菇洗手池（第 714 批）
+
+- `GET /api/farm/flip` 在第 4 版规则下返回 `paperStock`。奖品保留原 `cropId` 种子分支，增加 `materialId=31000001` 的 3 张纸板分支。发放进入本人格子屋 `workshop.quantities`，不叠到种子栏。
+- `POST /api/farm/flip/reveal` 和 `POST /api/farm/flip/chance` 沿用原请求。翻牌和购次都先检查余量，材料不足以容纳 3 张时返回 `MATERIAL_CAPACITY`。重读奖品不重新抽取或入账。

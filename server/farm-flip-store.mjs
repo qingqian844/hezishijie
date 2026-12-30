@@ -3,10 +3,12 @@ import {ApiError,requireAccount} from './auth.mjs';
 import {FARM_FLIP_RULES as R,FARM_FLIP_REWARDS as REWARDS,farmFlipCatalog,farmFlipDay} from './farm-flip-catalog.mjs';
 
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
+const seeds=REWARDS.filter(r=>r.cropId),paper=REWARDS.find(r=>r.materialId==='31000001');
+const paperFits=n=>Number.isSafeInteger(n+paper.quantity);
 const ownScene=p=>p.scene===R.scene&&(!p.visitOwner||p.visitOwner===p.account);
 // These methods own the transaction; life-store supplies its current readers
-// and writers. Chance, seed stock, receipt and profile version commit together.
-export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction,now=Date.now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,randomIndex=randomInt}){
+// and writers. Chance, stock, receipt and profile version commit together.
+export function createFarmFlipStore({readHome,grantMaterials,activeTrial=()=>null,db,one,run,transaction,now=Date.now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,randomIndex=randomInt}){
   if(typeof randomIndex!=='function')throw new TypeError('Farm flip requires server RNG');
   // The original account/day primary rule stays in place for free reveals.
   // A trial turn references today's first receipt. A paid credit is independent of both.
@@ -23,18 +25,32 @@ export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction
         AND r.action='flip' AND json_extract(r.detail,'$.result.day')=NEW.day
         AND NEW.day=strftime('%Y-%m-%d',NEW.created_at/1000,'unixepoch','+8 hours'))
     BEGIN SELECT RAISE(ABORT,'farm flip payment mismatch'); END;`);
-  for(const kind of ['free','paid','trial']){
+  // Rebuild only the legacy seed-only indexes. Source receipts, payment
+  // credits and inventories stay in place. Copy free before dependent trial
+  // rows, then retire the old indexes in reverse order, all or nothing.
+  transaction(()=>{
+    const legacy=['farm_flip_reveals','farm_flip_bonus_reveals','farm_flip_trial_reveals']
+      .filter(table=>one("SELECT 1 FROM pragma_table_info(?) WHERE name='crop_id'",table));
+    if(legacy.length){
+      db.exec('DROP TRIGGER IF EXISTS farm_flip_receipt_guard; DROP TRIGGER IF EXISTS farm_flip_bonus_guard; DROP TRIGGER IF EXISTS farm_flip_trial_guard;');
+      for(const table of legacy)db.exec(`ALTER TABLE ${table} RENAME TO ${table}_v3`);
+    }
+    for(const kind of ['free','paid','trial'])install(kind);
+    for(const table of legacy)db.exec(`INSERT INTO ${table} SELECT * FROM ${table}_v3 ORDER BY rowid`);
+    for(const table of legacy.reverse())db.exec(`DROP TABLE ${table}_v3`);
+  });
+  function install(kind){
     const paid=kind==='paid',trial=kind==='trial';
     const table=paid?'farm_flip_bonus_reveals':trial?'farm_flip_trial_reveals':'farm_flip_reveals';
     db.exec(`CREATE TABLE IF NOT EXISTS ${table}(
     id TEXT PRIMARY KEY REFERENCES farm_receipts(id),account TEXT NOT NULL REFERENCES users(account) ON DELETE CASCADE,
     request_id TEXT NOT NULL CHECK(length(request_id) BETWEEN 8 AND 80),request_hash TEXT NOT NULL CHECK(length(request_hash)=64),
     day TEXT NOT NULL CHECK(length(day)=10),card_index INTEGER NOT NULL CHECK(card_index BETWEEN 0 AND 8),
-    prize_index INTEGER NOT NULL CHECK(prize_index BETWEEN 0 AND 4),crop_id TEXT NOT NULL,
-    quantity INTEGER NOT NULL CHECK(quantity=2),created_at INTEGER NOT NULL CHECK(created_at BETWEEN 0 AND 253402271999999),
+    prize_index INTEGER NOT NULL CHECK(prize_index BETWEEN 0 AND 5),prize_id TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK(quantity=CASE WHEN prize_index=5 THEN 3 ELSE 2 END),created_at INTEGER NOT NULL CHECK(created_at BETWEEN 0 AND 253402271999999),
     ${paid?'chance_id TEXT NOT NULL UNIQUE REFERENCES farm_flip_chances(id),':''}
     ${trial?'trial_after TEXT NOT NULL UNIQUE REFERENCES farm_flip_reveals(id),':''}
-    CHECK(crop_id=CASE prize_index WHEN 0 THEN '22000001' WHEN 1 THEN '22000002' WHEN 2 THEN '22000004' WHEN 3 THEN '22000005' WHEN 4 THEN '22000027' END),
+    CHECK(prize_id=CASE prize_index WHEN 0 THEN '22000001' WHEN 1 THEN '22000002' WHEN 2 THEN '22000004' WHEN 3 THEN '22000005' WHEN 4 THEN '22000027' WHEN 5 THEN '31000001' END),
     CHECK(strftime('%Y-%m-%d',created_at/1000,'unixepoch','+8 hours') IS NOT NULL AND day=strftime('%Y-%m-%d',created_at/1000,'unixepoch','+8 hours')),
     ${paid?'':'UNIQUE(account,day),'}
     UNIQUE(account,request_id)) STRICT;
@@ -50,17 +66,24 @@ export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction
       AND json_extract(r.detail,'$.requestId')=NEW.request_id AND json_extract(r.detail,'$.result.requestId')=NEW.request_id
       AND json_extract(r.detail,'$.result.receiptId')=NEW.id AND json_extract(r.detail,'$.result.day')=NEW.day
       AND json_extract(r.detail,'$.result.cardIndex')=NEW.card_index
-      AND json_extract(r.detail,'$.result.reward.cropId')=NEW.crop_id AND json_extract(r.detail,'$.result.reward.quantity')=NEW.quantity
+      AND json_extract(r.detail,'$.result.reward.quantity')=NEW.quantity
+      AND CASE WHEN NEW.prize_index=5 THEN
+          json_extract(r.detail,'$.result.reward.materialId')=NEW.prize_id AND json_type(r.detail,'$.result.reward.cropId') IS NULL
+        ELSE json_extract(r.detail,'$.result.reward.cropId')=NEW.prize_id AND json_type(r.detail,'$.result.reward.materialId') IS NULL END
       AND json_extract(r.detail,'$.result.createdAt')=NEW.created_at
-      ${trial?"AND json_extract(r.detail,'$.result.trialAfterId')=NEW.trial_after":''}
-      ${paid?"AND json_extract(r.detail,'$.result.chanceId')=NEW.chance_id":''})
+      AND json_extract(r.detail,'$.result.trialAfterId') IS ${trial?'NEW.trial_after':'NULL'}
+      AND json_extract(r.detail,'$.result.chanceId') IS ${paid?'NEW.chance_id':'NULL'})
     BEGIN SELECT RAISE(ABORT,'farm flip receipt mismatch'); END;`);
   }
   function checkedTime(){const time=now();try{farmFlipDay(time);}catch{fail(409,'FARM_FLIP_TIME_INVALID','服务器时间无效');}return time;}
   function capacity(farm){
     if(!farm.seeds||typeof farm.seeds!=='object'||Array.isArray(farm.seeds))fail(409,'FARM_DATA_INVALID','农场种子库存资料无效');
-    for(const item of REWARDS){const n=Object.hasOwn(farm.seeds,item.cropId)?farm.seeds[item.cropId]:0;if(!Number.isSafeInteger(n)||n<0||n>R.maxSeedInventory)fail(409,'FARM_DATA_INVALID','农场种子库存资料无效');}
-    return REWARDS.every(item=>(farm.seeds[item.cropId]??0)+item.quantity<=R.maxSeedInventory);
+    for(const item of seeds){const n=Object.hasOwn(farm.seeds,item.cropId)?farm.seeds[item.cropId]:0;if(!Number.isSafeInteger(n)||n<0||n>R.maxSeedInventory)fail(409,'FARM_DATA_INVALID','农场种子库存资料无效');}
+    return seeds.every(item=>(farm.seeds[item.cropId]??0)+item.quantity<=R.maxSeedInventory);
+  }
+  function requireCapacity(board){
+    if(!paperFits(board.paperStock))fail(409,'MATERIAL_CAPACITY','格子屋放不下 3 张纸板，请先整理材料仓库');
+    if(!board.capacityAvailable)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子再翻牌');
   }
   const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   const byNonce=(actor,id)=>one('SELECT * FROM farm_flip_reveals WHERE account=? AND request_id=?',actor,id)
@@ -93,14 +116,17 @@ export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction
       const latest=second&&one('SELECT id FROM farm_receipts WHERE id IN (?,?) ORDER BY rowid DESC LIMIT 1',second.id,spent.id);
       if(!latest||latest.id===spent.id)last=spent;
     }
+    const materials=readHome(actor).workshop?.quantities;
+    const paperStock=materials&&Object.hasOwn(materials,paper.materialId)?materials[paper.materialId]:0;
+    if(!Number.isSafeInteger(paperStock)||paperStock<0)fail(409,'FARM_DATA_INVALID','格子屋纸板库存资料无效');
     const shown=remaining?null:last,lastGrant=last?result(last):null;
-    const lastResult=shown?lastGrant:null,accessible=ownScene(profile),capacityAvailable=capacity(farm);
+    const lastResult=shown?lastGrant:null,accessible=ownScene(profile),capacityAvailable=capacity(farm)&&paperFits(paperStock);
     const canUse=accessible&&capacityAvailable;
     const board=active||trialAfterId&&'trial:'+trialAfterId||actor+':'+day+(shown?.chance_id?':'+shown.chance_id:'');
     return {owner:{account:actor,name:profile.name},day,limit,remaining,boardId:'farm-flip:'+board,
       trialAfterId,trialUntil:trial?.expiresAt??null,
       cards:Array.from({length:R.cardCount},(_,cardIndex)=>shown?.card_index===cardIndex?{cardIndex,reward:{...lastResult.reward}}:null),
-      lastResult,lastGrant,accessible,capacityAvailable,canReveal:canUse&&remaining>0,rules:R,
+      lastResult,lastGrant,accessible,paperStock,capacityAvailable,canReveal:canUse&&remaining>0,rules:R,
       lastPurchase:purchased?purchase(purchased):null,chanceId:active,paidReady,
       canBuy:canUse&&!!shown&&!paidReady&&typeof purchaseBoxCrystalItem==='function'&&typeof getBoxCrystals==='function'};
   }
@@ -133,7 +159,7 @@ export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction
       if(byNonce(actor,requestId))fail(409,'FLIP_REQUEST_CONFLICT','此编号已用于翻牌');
       if(!ownScene(profile))fail(403,'FARM_FLIP_SCENE_REQUIRED','请回到自己的农场翻牌');
       const board=view(profile,farm,time);
-      if(!board.capacityAvailable)fail(409,'SEED_CAPACITY','种子仓库已满，请先整理仓库');
+      requireCapacity(board);
       if(!board.canBuy||board.lastResult?.receiptId!==afterId)fail(409,'FLIP_BOARD_CHANGED','请先使用当前翻牌机会，或重新读取格子');
       const itemId='farm-flip:'+afterId,price=R.paid.advertisedPrice,currency='crystals';
       const paid=purchaseBoxCrystalItem(actor,{itemId,requestId,currency,price},{
@@ -170,17 +196,18 @@ export function createFarmFlipStore({activeTrial=()=>null,db,one,run,transaction
       if((trialAfterId??null)!==board.trialAfterId)fail(409,'FLIP_BOARD_CHANGED','密使机会已变更，请重新读取格子');
       if(!chanceId&&(!board.remaining||board.chanceId))fail(409,'FARM_FLIP_DAILY_LIMIT','今天的免费翻牌机会已用完，请重新读取');
       if(chanceId&&board.chanceId!==chanceId)fail(409,'FLIP_BOARD_CHANGED','这次机会已变更，请重新读取');
-      if(!board.capacityAvailable)fail(409,'SEED_CAPACITY','种子仓库已满，请先使用一些种子再翻牌');
+      requireCapacity(board);
       const prizeIndex=randomIndex(REWARDS.length);if(!Number.isSafeInteger(prizeIndex)||prizeIndex<0||prizeIndex>=REWARDS.length)fail(409,'FARM_FLIP_RANDOM_INVALID','翻牌暂时无法完成，请重试');
       const reward={...REWARDS[prizeIndex]},id=randomUUID(),revealed={cardIndex,reward,receiptId:id,requestId,day,createdAt:time,...(trialAfterId?{trialAfterId}:{}),...(chanceId?{chanceId}:{})};
-      farm.seeds[reward.cropId]=(farm.seeds[reward.cropId]??0)+reward.quantity;
+      if(reward.materialId)grantMaterials(actor,[{id:reward.materialId,quantity:reward.quantity}],time);
+      else farm.seeds[reward.cropId]=(farm.seeds[reward.cropId]??0)+reward.quantity;
       run('INSERT INTO farm_receipts VALUES(?,?,?,?,?,?,?)',id,actor,actor,'flip',0,JSON.stringify({result:revealed,requestId}),time);
-      const params=[id,actor,requestId,hash,day,cardIndex,prizeIndex,reward.cropId,reward.quantity,time];
+      const params=[id,actor,requestId,hash,day,cardIndex,prizeIndex,reward.cropId??reward.materialId,reward.quantity,time];
       if(chanceId)run('INSERT INTO farm_flip_bonus_reveals VALUES(?,?,?,?,?,?,?,?,?,?,?)',...params,chanceId);
       else if(trialAfterId)run('INSERT INTO farm_flip_trial_reveals VALUES(?,?,?,?,?,?,?,?,?,?,?)',...params,trialAfterId);
       else run('INSERT INTO farm_flip_reveals VALUES(?,?,?,?,?,?,?,?,?,?)',...params);
       persist(profile);saveFarm(actor,farm,time);
-      return response(profile,farm,time,{result:revealed,receiptId:id,requestId,replayed:false,message:reward.name+'种子 +'+reward.quantity+'，已放入种子仓库'});
+      return response(profile,farm,time,{result:revealed,receiptId:id,requestId,replayed:false,message:reward.materialId?'纸板 +3，已放入格子屋材料仓库':reward.name+'种子 +'+reward.quantity+'，已放入种子仓库'});
     });
   }
   return {farmFlipCatalog,getFarmFlip,revealFarmFlip,buyFarmFlipChance};

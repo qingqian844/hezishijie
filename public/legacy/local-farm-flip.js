@@ -3,10 +3,12 @@
 (function(root){
  'use strict';
  const ART='/legacy/UI/farm-flip/',REQUEST_ID=/^[A-Za-z0-9_-]{8,80}$/;
- const assets=Object.freeze({board:ART+'board-v1.png',card:ART+'card-v1.png',seeds:'/legacy/life/seed-jars.png',backpack:'/legacy/life/timed-backpack-icon.png'});
+ const assets=Object.freeze({board:ART+'board-v1.png',card:ART+'card-v1.png',seeds:'/legacy/life/seed-jars.png',backpack:'/legacy/life/timed-backpack-icon.png',
+   paper:'/legacy/life/materials/sheet.svg',house:'/legacy/UI/bb_button/home.png'});
  let settings={},profile={},state=null,layer=null,panel=null,initialized=false,epoch=0,reading=null,writing=null,errorText='',info='',result=null,animating=-1,animationTimer=null,pollTimer=null,focusBefore=null;
  const orders=new Map(),walletOwner={};let offer=null,exchanging=false;
- let content=null;
+ let content=null,route=null,reviewing=false;
+ const station=()=>root.BoxAPI?.getProfile?.()?.server;
  const tickets=new Map(),$=s=>document.querySelector(s),make=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text!==undefined)el.textContent=String(text);return el;};
  const identity=()=>String(root.BoxAPI?.getProfile?.()?.account||profile.account||'');
  const busy=()=>!!writing&&writing.account===identity();
@@ -20,7 +22,13 @@
    '22000027':['火龙果','market/extra-22000027.svg']
  };
  const rows=Object.keys(jars);
- const reward=value=>value&&Object.hasOwn(jars,value.cropId)&&value.name===jars[value.cropId][0]&&value.quantity===2;
+ const paper=r=>r?.materialId==='31000001';
+ const reward=r=>r&&Object.keys(r).length===3&&(
+   paper(r)&&!Object.hasOwn(r,'cropId')&&r.name==='纸板'&&r.quantity===3||
+   !Object.hasOwn(r,'materialId')&&typeof r.cropId==='string'&&Object.hasOwn(jars,r.cropId)&&r.name===jars[r.cropId][0]&&r.quantity===2);
+ const matches=(a,b)=>reward(a)&&reward(b)&&a.cropId===b.cropId&&a.materialId===b.materialId;
+ const expanded=s=>s?.rules?.version===4;
+ const tooFull=s=>expanded(s)&&s.paperStock>Number.MAX_SAFE_INTEGER-3;
  const isDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
  const validResult=v=>v&&Number.isInteger(v.cardIndex)&&v.cardIndex>=0&&v.cardIndex<9&&reward(v.reward)&&typeof v.receiptId==='string'&&v.receiptId.length>=8&&v.receiptId.length<=100&&REQUEST_ID.test(v.requestId)&&isDate(v.day)&&(v.chanceId===undefined||uuid(v.chanceId))&&
    (v.trialAfterId===undefined||uuid(v.trialAfterId)&&!v.chanceId);
@@ -30,10 +38,15 @@
  const offered=()=>state?.rules?.paid?.available===true&&state.rules.paid.advertisedPrice===price&&state.rules.paid.currency===currency;
  function validState(data,account){
    const s=data?.farmFlip;
-   if(data?.profile?.account!==account||!Number.isSafeInteger(data.profile.revision)||s?.owner?.account!==account||
+   if(data?.profile?.account!==account||data.profile.server!==station()||!Number.isSafeInteger(data.profile.revision)||s?.owner?.account!==account||
+     s.accessible&&(data.profile.scene!=='farm'||(data.profile.visitOwner||account)!==account||data.profile.visitTeamId!=null)||
      !isDate(s.day)||typeof s.boardId!=='string'||s.boardId.length>=160||![1,2].includes(s.limit)||![0,1,2].includes(s.remaining)||s.remaining>s.limit||
      typeof s.accessible!=='boolean'||typeof s.canReveal!=='boolean'||(s.canReveal&&(!s.accessible||!s.remaining||s.capacityAvailable===false))||
      !Array.isArray(s.cards)||s.cards.length!==9||s.cards.some((row,i)=>row!==null&&(row.cardIndex!==i||!reward(row.reward))))return false;
+   if(expanded(s)){
+     if(!Number.isSafeInteger(s.paperStock)||s.paperStock<0||s.rules.rewardProbability!==1/6||
+       typeof s.capacityAvailable!=='boolean'||tooFull(s)&&s.capacityAvailable)return false;
+   }else if(s.paperStock!==undefined||paper(s.lastGrant?.reward)||paper(s.lastResult?.reward)||paper(data.result?.reward))return false;
    if(s.limit===2){
      if(s.rules?.envoy?.source!=='dreamTrial'||s.rules.envoy.available!==true||!Number.isSafeInteger(data.serverTime)||
         !Number.isSafeInteger(s.trialUntil)||s.trialUntil<=data.serverTime||
@@ -44,10 +57,10 @@
      s.lastGrant.trialAfterId||!s.lastGrant.chanceId&&s.lastGrant.receiptId!==s.trialAfterId))return false;
    if(s.lastResult){
      const r=s.lastResult,card=s.cards[r.cardIndex];
-     if(!validResult(r)||r.day!==s.day||s.remaining||card?.reward?.cropId!==r.reward.cropId||s.cards.filter(Boolean).length!==1)return false;
+     if(!validResult(r)||r.day!==s.day||s.remaining||!matches(card?.reward,r.reward)||s.cards.filter(Boolean).length!==1)return false;
    }else if(s.cards.some(Boolean))return false;
    if(s.lastGrant&&(!validResult(s.lastGrant)||s.lastGrant.day!==s.day||
-     s.lastResult&&s.lastGrant.receiptId!==s.lastResult.receiptId))return false;
+     s.lastResult&&(s.lastGrant.receiptId!==s.lastResult.receiptId||!sameWin(s.lastResult,s.lastGrant)||!matches(s.lastGrant.reward,s.lastResult.reward))))return false;
    if(s.lastPurchase&&!validPurchase(s.lastPurchase))return false;
    if(s.paidReady&&(!s.lastPurchase||!s.remaining||s.lastGrant&&!s.chanceId&&!s.trialAfterId))return false;
    if(s.chanceId&&(!uuid(s.chanceId)||s.chanceId!==s.lastPurchase?.chanceId||!s.paidReady||!s.remaining))return false;
@@ -63,13 +76,15 @@
    const r=data?.result;
    if(!validState(data,ticket.account)||!sameWin(r,ticket)||data.requestId!==ticket.requestId||data.receiptId!==r.receiptId)return false;
    const board=data.farmFlip,grant=board.lastGrant||board.lastResult;
-   if(grant?.receiptId!==r.receiptId)return data.replayed===true&&r.day<=board.day;
-   return sameWin(grant,ticket)&&grant.reward.cropId===r.reward.cropId&&grant.day===r.day;
+   if(typeof data.replayed!=='boolean'||paper(r.reward)&&!data.replayed&&board.paperStock<3)return false;
+   if(grant?.receiptId!==r.receiptId)return data.replayed===true&&r.day<=board.day&&grant?.requestId!==r.requestId;
+   return sameWin(grant,ticket)&&matches(grant.reward,r.reward)&&grant.day===r.day;
  }
  function notifyReward(data){try{Promise.resolve(settings.onReward?.(data)).catch(()=>{});}catch(_){}}
- function showResult(value){
+ function showResult(value,review=false){
+   reviewing=review;
    clearTimeout(animationTimer);result=null;
-   const historical=value.receiptId!==(state?.lastGrant||state?.lastResult)?.receiptId;
+   const historical=review||value.receiptId!==(state?.lastGrant||state?.lastResult)?.receiptId;
    animating=historical?-1:value.cardIndex;render();const token=epoch;
    animationTimer=setTimeout(()=>{
      animationTimer=null;if(token!==epoch||!layer)return;
@@ -120,7 +135,7 @@
    if(!ticket&&(!state.canReveal||state.remaining<1||state.cards[index]))return false;
    try{
      if(!ticket){
-       ticket={account,cardIndex:index,requestId:nonce(),boardId:state.boardId,chanceId:state.chanceId||undefined,trialAfterId:state.trialAfterId||undefined};
+       ticket={account,cardIndex:index,requestId:nonce(),boardId:state.boardId,day:state.day,chanceId:state.chanceId||undefined,trialAfterId:state.trialAfterId||undefined};
        tickets.set(account,ticket);
      }
    }catch(error){errorText=error.message;render();return false;}
@@ -141,7 +156,7 @@
      if(token===epoch&&account===identity()&&layer){
        errorText=error.status===401?'登录已失效，请重新登录':error.message||'结果未确认，请重试确认同一张牌';
        if(error.status>=400&&error.status<500&&error.status!==429){
-         tickets.delete(account);reload=['FLIP_BOARD_CHANGED','FARM_FLIP_DAILY_LIMIT','SEED_CAPACITY','FLIP_REQUEST_CONFLICT'].includes(error.code);
+         tickets.delete(account);reload=['FLIP_BOARD_CHANGED','FARM_FLIP_DAILY_LIMIT','SEED_CAPACITY','MATERIAL_CAPACITY','FLIP_REQUEST_CONFLICT'].includes(error.code);
        }
      }
      return false;
@@ -150,7 +165,8 @@
      if(account===identity()&&layer){render();if(token!==epoch||reload)refresh();}
    }
  }
- function seedIcon(value,cls='farm-flip-seed'){
+ function prizeIcon(value,cls='farm-flip-seed'){
+   if(paper(value))return picture(assets.paper,cls+' farm-flip-paper','纸板');
    const el=make('span',cls);el.setAttribute('aria-hidden','true');
    const art=jars[value.cropId][1];
    if(typeof art==='number'){
@@ -171,7 +187,7 @@
  // from coins, a cached farm profile, the magic crystals, or the reward icons.
  function funds(){
    const w=root.BoxCrystals?.state;
-   return w?.scope?.account===identity()&&w.scope.scene==='farm'&&w.canTrade&&validWallet(w.boxCrystals)?w.boxCrystals:null;
+   return w?.scope?.account===identity()&&w.scope.scene==='farm'&&(w.scope.server===undefined||w.scope.server===station())&&w.canTrade&&validWallet(w.boxCrystals)?w.boxCrystals:null;
  }
  function purchasable(){
    return layer&&!busy()&&!reading&&!exchanging&&!tickets.has(identity())&&!info&&!result&&animating<0&&offered()&&
@@ -187,6 +203,7 @@
    if(!root.BoxCrystals.open({owner:walletOwner,onClose:done}))done();
  }
  function cancelDialog(){
+   if(result)route=null;
    result=null;info='';offer=null;render();
    (panel.querySelector('.farm-flip-extra')||panel).focus();
  }
@@ -194,7 +211,7 @@
    if(!purchasable()||offer)return;
    const before=funds();
    if(!before){refresh();return;}
-   offer={account:identity(),afterId:state.lastResult.receiptId,before,token:epoch};
+   offer={account:identity(),server:station(),afterId:state.lastResult.receiptId,before,token:epoch};
    errorText='';render();panel.querySelector('.farm-flip-cancel')?.focus();
  }
  function paymentMatches(data,body,account,before){
@@ -210,7 +227,7 @@
  async function pay(quote){
    if(!quote||quote!==offer||quote.token!==epoch||!purchasable())return;
    const {before,account,afterId,token}=quote,wallet=root.BoxCrystals,current=funds();
-   if(account!==identity()||afterId!==state.lastResult.receiptId||before.balance<price||
+   if(account!==identity()||quote.server!==station()||afterId!==state.lastResult.receiptId||before.balance<price||
      before.balance!==current?.balance||before.revision!==current.revision){
      offer=null;refresh();return;
    }
@@ -228,7 +245,7 @@
    let reload=false;
    try{
      const data=await root.BoxAPI.request('/api/farm/flip/chance',{method:'POST',body,adoptProfile:false});
-     if(account!==identity()||orders.get(account)!==body)return;
+     if(account!==identity()||quote.server!==station()||orders.get(account)!==body)return;
      if(!paymentMatches(data,body,account,before))throw Error('购买回执有误');
      orders.delete(account);
      const accepted=wallet.accept(data,scope);
@@ -261,6 +278,73 @@
    dialog.querySelector('.farm-flip-dismiss').setAttribute('aria-label','关闭提示');
    content.append(dialog);
  }
+ // Result links are only shortcuts. Re-open the actual inventories and let
+ // the existing furniture book quote and confirm a recipe on its own.
+ function ownPlace(scene,actor){
+   const p=root.BoxAPI.getProfile(),net=root.BoxOnline;
+   return p?.account===actor.account&&p.server===actor.server&&p.scene===scene&&
+     (!p.visitOwner||p.visitOwner===actor.account)&&p.visitTeamId==null&&
+     (!root.BoxScenes||root.BoxScenes.current===scene)&&
+     (!root.BoxSocial?.ownerForScene||root.BoxSocial.ownerForScene(scene)===actor.account)&&
+     (!net||net.ready&&net.room?.scene===scene&&net.room.server===actor.server&&net.room.owner===actor.account);
+ }
+ async function seePrize(mode,value,alert){
+   if(result!==value||busy()||route||!state?.accessible)return;
+   const actor={account:identity(),server:station()},token=epoch;
+   if(!ownPlace('farm',actor)){alert.textContent='请等自家农场同步后再试。';return;}
+   if(mode==='seeds'){
+     if(!root.BoxFarm?.active||!root.BoxFarm.showDrawer||paper(value.reward))return;
+     route=actor;alert.textContent='正在核对种子仓库…';
+     try{
+       const data=await root.BoxFarm.refresh();
+       if(route!==actor||token!==epoch||result!==value)return;
+       if(!ownPlace('farm',actor))throw Error();
+       if(data?.readOnly||data?.profile?.account!==actor.account||data.profile.server!==actor.server||
+          (data.farm?.owner?.account||data.farm?.ownerAccount)!==actor.account||!root.BoxFarm.active)
+         throw Error();
+       close();root.BoxFarm.showDrawer('seeds',null,value.reward.cropId);
+     }catch{if(route===actor&&token===epoch)alert.textContent='种子仓库尚未同步，请再试。';}
+     finally{if(route===actor)route=null;}
+     return;
+   }
+   if(!paper(value.reward)||!root.BoxSocial?.goHome)return;
+   const scene='mushroom1';
+   close();route=actor;
+   const current=()=>route===actor&&!layer&&root.BoxScenes?.current===scene&&identity()===actor.account&&station()===actor.server&&
+     !root.BoxHome?.visible&&!root.BoxCraft?.visible&&!$('#game2 iframe');
+   const onReady=async()=>{
+     try{
+       if(!current())return;
+       await root.BoxOnline?.ensureSceneProfile?.({isCurrent:current});
+       if(!current()||!ownPlace(scene,actor))return;
+       if(mode==='materials')return await root.BoxHome.showWarehouse('materials',true);
+       // 蘑菇洗手池 · 原卫生类单件配方，整套材料另算。
+       return await root.BoxCraft.open({pieceId:'30010126'});
+     }catch{
+       if(current())root.swal?.({title:'格子屋',text:'位置尚未同步，请稍后打开材料仓库。',buttons:'确定'});
+     }finally{if(route===actor)route=null;}
+   };
+   if(root.BoxSocial.goHome({scene,onReady})===false&&route===actor)route=null;
+ }
+ function resultSheet(value){
+   const sheet=make('section','farm-flip-result'),icons=make('div','farm-flip-result-icons');
+   const r=value.reward,material=paper(r),last=state.lastGrant||state.lastResult;
+   const prefix=value.day!==state.day||value.receiptId!==last?.receiptId?'已确认上次翻牌：':reviewing?'翻牌记录：':'';
+   sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','翻牌结果');
+   icons.append(prizeIcon(r,'farm-flip-result-seed'),make('span','farm-flip-result-arrow','→'),
+     picture(material?assets.house:assets.backpack,'farm-flip-result-backpack',material?'格子屋材料仓库':'种子仓库'));
+   const copy=material?'纸板 +3 张，已放入格子屋材料仓库。\n仓库现有 '+state.paperStock+' 张纸板。':
+     r.name+'种子+'+r.quantity+'已放入你的仓库，请查收！';
+   const hint=make('p','farm-flip-path',material?'蘑菇洗手池 · 本机配方用纸板、棉布各 1 份。':'');
+   hint.setAttribute('role','status');
+   const actions=make('div','farm-flip-destinations');
+   actions.append(button('farm-flip-result-ok','确定',cancelDialog));
+   const go=(mode,label)=>button('farm-flip-target',label,()=>seePrize(mode,value,hint));
+   if(material&&root.BoxSocial?.goHome)actions.append(go('materials','去材料仓库'),go('recipe','去看配方'));
+   if(!material&&root.BoxFarm?.showDrawer)actions.append(go('seeds','去种子仓库'));
+   sheet.append(make('h3','','翻牌结果'),icons,make('p','farm-flip-result-copy',prefix+copy),hint,actions);
+   content.append(sheet);
+ }
  function render(){
    if(!panel)return;
    content.replaceChildren();
@@ -277,17 +361,25 @@
      const style=opened?' is-revealed is-flipping':flipping?' is-ghost':exhausted?' is-locked':'';
      const card=button('farm-flip-card'+style,'',()=>reveal(i),blocked||!!pending||!state?.canReveal||!!row);
      card.dataset.index=String(i);
-     card.setAttribute('aria-label',opened?row.reward.name+'种子 × '+row.reward.quantity:exhausted?'格子已锁定':'翻开第 '+(i+1)+' 张牌');
+     card.setAttribute('aria-label',opened?row.reward.name+(paper(row.reward)?' × ':'种子 × ')+row.reward.quantity:exhausted?'格子已锁定':'翻开第 '+(i+1)+' 张牌');
      // The dim jars are scenery, not eight hidden draws or rewards.
-     if(opened)card.append(seedIcon(row.reward));
-     else if(flipping)card.append(seedIcon({cropId:rows[i%rows.length]}));
+     if(opened)card.append(prizeIcon(row.reward));
+     else if(flipping)card.append(prizeIcon({cropId:rows[i%rows.length]}));
      else if(exhausted)card.append(make('span','farm-flip-lock'));
      else card.append(make('span','farm-flip-question','?'));
      grid.append(card);
    }
    content.append(grid);
-   const rules=make('section','farm-flip-rules');
-   rules.append(make('p','','普通会员每天有1次翻格子的机会。'),make('p','','成为密使每天可拥有2次翻格子的机会哦！'),
+   const rules=make('section','farm-flip-rules'+(expanded(state)?' farm-flip-pool':''));
+   if(expanded(state)){
+     rules.append(make('p','','每天免费 1 次，密使体验期间免费 2 次。'),
+       button('farm-flip-member',state.limit===2?'密使体验中':'成为密使',()=>showInfo('member'),blocked),
+       make('p','','8 盒晶可加 1 次，未用的付费机会会保留。'),
+       make('p','farm-flip-odds','本机 · 六项各 1/6\n五种种子各 2 颗，或纸板 3 张。'));
+     const last=state.lastGrant||state.lastResult;
+     if(pending&&state.accessible)rules.append(button('farm-flip-member farm-flip-last','只查翻牌结果',refresh,blocked));
+     else if(last&&state.accessible)rules.append(button('farm-flip-member farm-flip-last','查看最近奖品',()=>showResult(last,true),blocked));
+   }else rules.append(make('p','','普通会员每天有1次翻格子的机会。'),make('p','','成为密使每天可拥有2次翻格子的机会哦！'),
      button('farm-flip-member',state?.limit===2?'密使体验中':'成为密使',()=>showInfo('member'),blocked),
      make('p','','只要花8盒晶即可获得1次翻格子的机会哦。'),make('p','','幸运格子中的礼品会不断更新，千万别错过！'));
    content.append(rules);
@@ -305,9 +397,10 @@
      content.append(bar);
    }else if(!state?.rules?.paid)content.append(button('farm-flip-extra','再翻翻格子',()=>showInfo('extra'),blocked));
    if(state&&!state.accessible)content.append(make('p','farm-flip-access','请回自己的农场参加翻格子。'));
-   else if(state?.capacityAvailable===false)content.append(make('p','farm-flip-access','种子仓库已满，请先播种或整理仓库。'));
+   else if(state?.capacityAvailable===false)content.append(make('p','farm-flip-access',tooFull(state)?'格子屋放不下 3 张纸板，请先整理材料仓库。':'种子仓库已满，请先播种或整理仓库。'));
    const status=make('p','farm-flip-status',busy()?(writing.body?'正在核对盒晶…':'正在确认翻牌结果…'):
-     errorText||(pending?'结果尚未确认，请重试同一张牌。':order?'可重新确认同一笔购买，或重新读取':''));
+     errorText||(pending?(pending.day!==state?.day&&!pending.chanceId&&!pending.trialAfterId?
+       '上次免费翻牌已跨日，若原单未记下，重试将用今天的免费机会。':'结果尚未确认，请重试同一张牌。'):order?'可重新确认同一笔购买，或重新读取':''));
    status.setAttribute('role',errorText?'alert':'status');content.append(status);
    if(!blocked&&(errorText||!state||pending||order||exhausted&&state.canBuy&&!funds()))content.append(button('farm-flip-retry',pending?'重试确认这张牌':
      order?'核对上次购买':'重新读取',()=>pending?reveal(pending.cardIndex):refresh()));
@@ -323,15 +416,7 @@
      }
      content.append(sheet);
    }
-   if(result){
-     const sheet=make('section','farm-flip-result');
-     sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','翻牌结果');sheet.append(make('h3','','系统提示'));
-     const icons=make('div','farm-flip-result-icons');
-     icons.append(seedIcon(result.reward,'farm-flip-result-seed'),make('span','farm-flip-result-arrow','→'),picture(assets.backpack,'farm-flip-result-backpack'));
-     const prefix=result.day!==state?.day||result.receiptId!==(state?.lastGrant||state?.lastResult)?.receiptId?'已确认上次翻牌：':'';
-     sheet.append(icons,make('p','farm-flip-result-copy',prefix+result.reward.name+'种子+'+result.reward.quantity+'已放入你的仓库，请查收！'),
-       button('farm-flip-result-ok','确定',cancelDialog));content.append(sheet);
-   }
+   if(result)resultSheet(result);
    if(offer)renderQuote(offer);
  }
  function close(){
@@ -341,7 +426,7 @@
    layer?.remove();layer=null;panel=null;content=null;if(focusBefore?.isConnected)focusBefore.focus();focusBefore=null;
  }
  function open(){
-   if(!initialized)init();if(layer)close();epoch++;
+   route=null;if(!initialized)init();if(layer)close();epoch++;
    focusBefore=document.activeElement;settings.stopMovement?.();
    layer=make('div','farm-flip-layer');layer.id='farmFlipLayer';
    panel=make('section','farm-flip-panel');panel.tabIndex=-1;panel.setAttribute('role','dialog');
@@ -367,8 +452,18 @@
    pollTimer=setInterval(()=>{if(!busy()&&!reading&&!result&&!info&&!offer&&!exchanging&&animating<0&&!tickets.has(identity()))refresh();},30000);
    return refresh();
  }
- function onProfile(next){if(!next?.account)return;const before=String(profile.account||'');if(before&&before!==String(next.account)){close();tickets.clear();orders.clear();}profile=next;}
- function profileEvent(e){onProfile(e.detail);}function init(options={}){settings={...settings,...options};onProfile(options.profile||root.BoxAPI?.getProfile?.());if(!initialized){initialized=true;root.addEventListener('box:profile',profileEvent);root.addEventListener('box:scenechanged',close);root.addEventListener('pagehide',close);}return api;}
- function destroy(){close();tickets.clear();orders.clear();if(initialized){root.removeEventListener('box:profile',profileEvent);root.removeEventListener('box:scenechanged',close);root.removeEventListener('pagehide',close);}initialized=false;settings={};profile={};}
+ function onProfile(next){
+   if(!next?.account)return;
+   if(profile.account&&profile.account!==next.account){
+     route=null;close();tickets.clear();orders.clear();
+   }else if(profile.server!==next.server||layer&&profile.scene==='farm'&&
+       (next.scene!=='farm'||(next.visitOwner||next.account)!==(profile.visitOwner||profile.account))){
+     route=null;close();
+   }
+   profile=next;
+ }
+ function leave(e){if(e?.detail?.id!=='mushroom1')route=null;close();}
+ function profileEvent(e){onProfile(e.detail);}function init(options={}){settings={...settings,...options};onProfile(options.profile||root.BoxAPI?.getProfile?.());if(!initialized){initialized=true;root.addEventListener('box:profile',profileEvent);root.addEventListener('box:scenechanged',leave);root.addEventListener('pagehide',leave);root.addEventListener('box:logout',leave);}return api;}
+ function destroy(){route=null;close();tickets.clear();orders.clear();if(initialized){root.removeEventListener('box:profile',profileEvent);root.removeEventListener('box:scenechanged',leave);root.removeEventListener('pagehide',leave);root.removeEventListener('box:logout',leave);}initialized=false;settings={};profile={};}
  const api={init,open,close,refresh,reveal,destroy,onProfile,assets,handleHotspot(id){if(!['farmFlip','luckyFlip','showCard'].includes(id))return false;open();return true;},get visible(){return !!layer;},get busy(){return busy();},get state(){return state?JSON.parse(JSON.stringify(state)):null;}};root.BoxFarmFlip=api;
 })(window);

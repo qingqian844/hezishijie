@@ -199,7 +199,7 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   const bulkSales=createFarmSaleStore({db,one,run,crops:CROPS,rules:RULES});
   const boosts=createFarmBoostStore({db,one,run,isUnlocked:(data,plot)=>plot.id<data.plotBeds.length,...(boostRandomIndex?{randomIndex:boostRandomIndex}:{})});
   const deliveries=createFarmDeliveryStore({unity:season?.unity,requireFarmRoom,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,missionHooks});
-  const flips=createFarmFlipStore({activeTrial,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
+  const flips=createFarmFlipStore({readHome,grantMaterials:grantDreamMaterials,activeTrial,db,one,run,transaction,now,requireProfile,persist,readFarm,saveFarm,farmView,purchaseBoxCrystalItem,getBoxCrystals,...(flipRandomIndex?{randomIndex:flipRandomIndex}:{})});
 
   // Plot IDs key existing planting/boost histories. Ground positions are a
   // separate, append-only selection so moving the fifth bed never resets a timer.
@@ -789,8 +789,8 @@ export function createLifeStore({advanceSprintFive,talent,isDeploymentDraining,r
   }
 
   function readHome(account) {const row=one('SELECT data FROM homes WHERE account=?',account);return row?JSON.parse(row.data):{placements:[]};}
-  // Shared storage with sample rooms and actual pattern crafting. Only the
-  // internal dream flight settles this grant, within the caller's transaction.
+  // Internal dream and farm rewards share the owner's actual pattern stock.
+  // Callers validate capacity and settle this grant within their transaction.
   function grantDreamMaterials(account,materials,time){
     const data=readHome(account),state=workshopView(data,time);
     const added=materials.map(({id,quantity})=>{
