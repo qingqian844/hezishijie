@@ -13,6 +13,39 @@
 #stationInteractionsLayer .station-activity{display:block;width:100%;height:42px;margin:0 0 8px;border:1px solid #437971;border-radius:12px;background:#e2f5d9;color:#185c4f;font-weight:bold;font-variant-numeric:tabular-nums}
 #stationInteractionsLayer .station-activity[data-live=true]{color:#fff9cd;background:#196453}
 #stationInteractionsLayer .station-activity:hover:not(:disabled){box-shadow:0 0 0 2px #40876b70}
+/* This pocket belongs to the selected prop, not the active verb. It sits
+   alongside the card; old controls and the basketball board keep their size. */
+.station-interaction-panel[data-coins="true"]:not(.station-hoop-panel){left:146px}
+.station-bottle-panel[data-coins="true"]:not(.station-hoop-panel){left:161px}
+.station-coin-card{
+  position:absolute;left:calc(100% + 17px);top:-3px;width:240px;padding:13px 15px 15px;
+  max-height:454px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  text-align:center;color:#61390c;background:linear-gradient(#ffdb7b,#fff7d5 26%,#ffe5a0);
+  border:3px solid #995625;border-radius:22px;box-shadow:inset 0 0 0 3px #ffedab,0 4px #63311a80,0 8px 22px #46270455
+}
+.station-coin-card h3{font:bold 20px/28px "Microsoft YaHei",sans-serif;text-shadow:0 2px #fff5c1;margin:0 0 5px;color:#843e0e}
+.station-coin-card p{margin:0}
+.station-coin-count{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:5px 6px;border-radius:18px;border:2px solid #bc7127;
+  background:radial-gradient(ellipse at 33% 45%,#b76522,#784022);color:#fff6a4;
+  font-size:18px;line-height:22px;overflow-wrap:anywhere;box-shadow:inset 0 3px 7px #5f2f17a0
+}
+.station-coin-count:before{content:"";flex:0 0 44px;height:44px;background:url("UI/spirit-learning/coins-v1.png") center/contain no-repeat;filter:drop-shadow(0 2px 1px #5f2e05)}
+.station-coin-source{line-height:25px}
+.station-coin-wallet{display:block;font-size:15px;line-height:23px;color:#134f4f;font-variant-numeric:tabular-nums}
+.station-coin-buttons{margin:8px 0 5px;display:grid;gap:7px}
+#stationInteractionsLayer .station-coin-buttons button{
+  min-height:43px;border:2px solid #a06726;border-radius:13px;box-shadow:inset 0 2px #fff9d6,0 2px #976127;
+  background:linear-gradient(#fff5c7,#f4c45e);font-weight:bold;font-size:16px;color:#60320b
+}
+#stationInteractionsLayer .station-coin-buttons .station-coin-confirm{color:white;background:linear-gradient(#2c897d,#1d6659);border-color:#164d44;box-shadow:inset 0 2px #7cd0c7,0 2px #144a3f}
+#stationInteractionsLayer .station-coin-buttons button:not(:disabled):hover{filter:brightness(1.07);border-color:#6f391b}
+#stationInteractionsLayer .station-coin-buttons button:disabled{opacity:.62;cursor:default}
+.station-coin-tip{min-height:42px;line-height:20px;padding-top:2px;overflow-wrap:anywhere;color:#74310b}
+.station-coin-history{border-radius:9px;background:#fff9dc;padding:4px;font-size:13px;line-height:19px;font-variant-numeric:tabular-nums}
+.station-coin-history b{display:block;color:#186458}
+.station-coin-card .station-coin-rule{font:13px/19px "Microsoft YaHei",sans-serif;text-align:left;padding-top:6px;margin-top:6px;border-top:1px dashed #b58146}
 .station-interaction-title{margin:0 18px 14px 0;font-size:21px;line-height:27px;font-weight:bold}
 #mapContainer img.station-interaction-panel-art{position:absolute;left:24px;top:67px;width:74px;height:100px;margin:0;object-fit:contain;pointer-events:none}
 .station-interaction-status{margin:0 0 9px;font-size:12px;line-height:20px;color:#745331}

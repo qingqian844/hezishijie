@@ -2380,3 +2380,8 @@ catalog 商品来自原商城 `public/legacy/canvas/mall/item.js` 的 20 条价�
 
 - `/api/professions` 的 `professions.citizen.activity` 和 `/api/station/interactions` 的 `station.activity` 给出三球点数、剩余次数、可否开启、起止时刻与背包空位状态。`POST /api/professions/action` 的 `boost` 核对本人、当天、确认和原请求号。
 - 取材回单的 `material.quantity` 仍为基础一份。`activity` 说明本次球种、增加点数与 `doubled` 是否另有一份同款材料。按结算时间判定，重查旧单不再授予点数或材料。
+
+### 在场景物件旁拾取盒币（第 723 批）
+
+- `/api/station/interactions` 在 `station.pickups` 里按物件返回未领数、最早一笔 `next` 与最近一次拾取 `latest`。`next.id` 沿用原取材回单号。
+- `POST /api/station/interactions/coin` 的 `pickup` 核对本人、站台、场景、原取材号与确认。`check` 只查原单。重查返回原交易的 `before`、`after` 与当前钱包，已领的币不再入账。

@@ -478,7 +478,8 @@ export function createStore({filename, now = Date.now, accountNumber = () => Str
   const music=createMusicStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,isDeploymentDraining});
   const quay=createQuayStore({db,one,run,transaction,now,requireProfile,persist,getLiveActor,reserved:(account,id)=>flea.isFleaReserved(account,'caps',id)});
   const citizenActivity=createCitizenActivity({db,isDeploymentDraining,usage:(a,t)=>stationUsage(a,t)});
-  const {usage:stationUsage,...stationInteractions}=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,citizenActivity});
+  const {usage:stationUsage,...stationInteractions}=createStationInteractionStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks,citizenActivity,
+    coinOptions:{getLiveActor,isDeploymentDraining,maxBalance:MAX_BALANCE}});
   const library=createLibraryStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   const {homeMarket,...fleaStore}=createFleaStore({db,one,run,transaction,now,requireProfile,persist,missionHooks:missions.missionHooks});
   flea=fleaStore;

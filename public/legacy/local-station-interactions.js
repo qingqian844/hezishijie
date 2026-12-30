@@ -95,7 +95,7 @@
     const displayEligible=/^[1-9]\d{6}$/.test(account)&&Number.isSafeInteger(p.server)&&p.server>=1&&p.server<=120&&supports(scene)&&integer(p.revision);
     return {key,signature,account,server:p.server,scene,owner,displayEligible,eligible:displayEligible&&confirmedScope===key&&confirmedSignature===signature};
   }
-  function clearState(){state=null;confirmedScope='';confirmedSignature='';}
+  function clearState(){purse=undefined;state=null;confirmedScope='';confirmedSignature='';}
   function listen(name,fn){root.addEventListener(name,fn);listeners.push([name,fn]);}
   function hideTooltip(){document.getElementById('stationInteractionTooltip')?.remove();}
   function removeWorld(){worldVersion++;hideTooltip();for(const node of hotspots.values())node.remove();hotspots.clear();}
@@ -142,7 +142,7 @@
     task.finishHoop?.();task.controller?.abort();if(task.walking)task.walkHandle?.cancel?.();task.cancelWalk?.();root.clearTimeout(task.walkTimer);
   }
   function close({restoreFocus=true}={}){
-    returnRecipe=null;shown=false;uiVersion++;readVersion++;loading=false;readController?.abort();readController=null;cancelOperation();root.clearInterval(timer);timer=null;hideTooltip();layer?.remove();layer=null;panel=null;selected=null;notice='';
+    clearCoinCard();returnRecipe=null;shown=false;uiVersion++;readVersion++;loading=false;readController?.abort();readController=null;cancelOperation();root.clearInterval(timer);timer=null;hideTooltip();layer?.remove();layer=null;panel=null;selected=null;notice='';
     const focus=returnFocus;returnFocus=null;if(restoreFocus&&context().displayEligible&&focus?.isConnected)focus.focus?.({preventScroll:true});
   }
   function reconcile(){
@@ -230,9 +230,201 @@
     check(fieldSites.filter(item=>item.scene===scope.scene).flatMap(item=>item.options),s.finds??[]);
     if(state&&s.revision<state.revision)throw Error('物件资料版本已更新，请重新读取');return s;
   }
-  function adoptState(data){state=data.station;stateTime=data.serverTime;stateReceived=Date.now();confirmedScope=context().key;confirmedSignature=context().signature;}
+  // Only authoritatively issued material receipts can be collected. The
+  // selected menu action need not be the origin of the prop's oldest coin.
+  const coinSite=o=>o.site||o.parentId||(BOTTLE.includes(o)?'wetland-bottle':o.id);
+  const coinId=id=>typeof id==='string'&&/^station-interaction:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);
+  const walletLimit=1000000000;
+  const money=value=>integer(value)&&value<=walletLimit;
+  const coinCases=new Map();
+  let purse,coinQuote=null,coinMsg='',coinResult=null;
+  function clearCoinCard(){coinQuote=coinResult=null;coinMsg='';}
+  function sourceAt(scene,site,id){
+    const sources=scene==='1'?[...TARGETS,...extraActions]:[
+      ...(scene==='7'?BOTTLE:[]),...fieldSites.filter(f=>f.scene===scene).flatMap(f=>f.options)];
+    return sources.find(o=>o.id===id&&coinSite(o)===site);
+  }
+  function identifies(c,room,site){
+    return coinId(c?.id)&&integer(c.createdAt)&&!!sourceAt(room.scene,site,c.targetId);
+  }
+  function coinReceipt(r,room,site){
+    return identifies(r,room,site)&&r.owner===room.account&&r.site===site&&r.scene===room.scene&&
+      integer(r.server)&&r.server>=1&&r.server<=120&&integer(r.claimedAt)&&r.claimedAt>=r.createdAt&&
+      r.amount===1&&money(r.before)&&money(r.after)&&r.after===r.before+1;
+  }
+  function sameCoin(a,b){return a?.id===b?.id&&a?.targetId===b?.targetId&&a?.createdAt===b?.createdAt;}
+  function sameClaim(a,b){
+    return sameCoin(a,b)&&a.server===b.server&&a.claimedAt===b.claimedAt&&a.after===b.after;
+  }
+  function walletView(data,room){
+    const rows=data.station.pickups;
+    if(rows===undefined)return; // No support on older servers.
+    if(!Array.isArray(rows)||!money(data.profile.coins))return null;
+    const sites=new Map(),ids=new Set();
+    for(const row of rows){
+      if(!row||typeof row.site!=='string'||sites.has(row.site)||!integer(row.count)||
+         (row.count?!identifies(row.next,room,row.site):row.next!==null)||
+         (row.latest===null?!row.count:!coinReceipt(row.latest,room,row.site)))return null;
+      for(const entry of [row.next,row.latest]){
+        if(!entry)continue;
+        if(ids.has(entry.id))return null;
+        ids.add(entry.id);
+      }
+      sites.set(row.site,row);
+    }
+    return {sites,balance:data.profile.coins,revision:data.profile.revision};
+  }
+  function balance(){
+    const current=profile();
+    return current?.revision>purse.revision&&money(current.coins)?current.coins:purse.balance;
+  }
+  // Save only the source receipt while a pickup is unconfirmed. Station
+  // changes never turn a retry into a new pickup of the following coin.
+  function pendingCoin(room,site,value){
+    const key='box.pickup:'+room.account+':'+room.scene+':'+site;
+    if(value===undefined){
+      if(coinCases.has(key))return coinCases.get(key);
+      try{
+        const old=JSON.parse(root.sessionStorage?.getItem(key)||'null');
+        if(identifies(old,room,site))return old;
+      }catch{}
+      return null;
+    }
+    if(value)coinCases.set(key,value);else coinCases.delete(key);
+    try{if(value)root.sessionStorage?.setItem(key,JSON.stringify(value));else root.sessionStorage?.removeItem(key);}catch{}
+  }
+  function coinCard(){
+    const room=context(),site=coinSite(selected),pending=pendingCoin(room,site);
+    if(!room.eligible||purse===undefined&&!pending){panel.dataset.coins='false';return;}
+    const card=make('section','station-coin-card');panel.dataset.coins='true';
+    card.setAttribute('aria-label',selected.label+' · 盒币');panel.append(card);
+    card.append(make('h3','','我的盒币'));
+    if(!purse){card.append(make('p','','拾币信息暂时不可用，请重新读取。'));return;}
+    const row=purse.sites.get(site),next=row?.next,last=coinResult||row?.latest;
+    const source=next&&sourceAt(room.scene,site,next.targetId);
+    const total=balance(),full=total>=walletLimit,locked=!!operation||loading;
+    const count=make('strong','station-coin-count','待捡 '+(row?.count||0)+' 枚');
+    const sourceLine=make('p','station-coin-source',source?'最早一枚 · '+(source.verb||source.actionLabel):'此处没有待捡的币');
+    card.append(count,sourceLine,make('b','station-coin-wallet','随身 '+total+' 盒币'));
+    function pickButton(cls,text,fn){
+      const b=control('station-coin-'+cls,text,fn);b.disabled=locked;return b;
+    }
+    const buttons=make('div','station-coin-buttons');
+    let msg=coinMsg;
+    if(operation?.coin)msg=operation.phase==='walking'?'正在走近物件…':operation.phase==='confirming'?'正在确认站位…':'正在核对这枚盒币…';
+    if(pending){
+      if(!msg)msg='上一笔还没核对，请先查原单。';
+      buttons.append(pickButton('check','核对上次拾取',()=>collectCoin(pending,true)));
+    }else if(next&&coinQuote&&sameCoin(next,coinQuote)&&!full){
+      msg='走到这里，捡起最早的 1 枚？';
+      buttons.append(pickButton('later','先不捡',()=>{clearCoinCard();render();}),
+        pickButton('confirm','确认拾取',()=>collectCoin(next,false)));
+    }else{
+      coinQuote=null;
+      const start=pickButton('open','捡 1 盒币',()=>{
+        if(!next||full||loading||operation)return;
+        clearCoinCard();coinQuote=next;render();panel.querySelector('.station-coin-later')?.focus({preventScroll:true});
+      });
+      start.disabled=locked||!next||full;
+      buttons.append(start);
+      if(last)buttons.append(pickButton('check','查这笔原单',()=>collectCoin(last,true)));
+      if(next&&full&&!msg)msg='随身盒币已满，待捡的币会留在这里。';
+    }
+    card.append(buttons);
+    const tip=make('div','station-coin-tip',msg||(next?'点按钮走近物件，逐枚拾取。':'取材和捡币分开操作。'));
+    tip.setAttribute('role','status');card.append(tip);
+    if(last){
+      const note=make('div','station-coin-history');
+      note.append(make('b','',(coinResult?'本笔':'上次')+' · '+last.server+' 站捡到 1 枚'),
+        make('span','','当时 '+last.before+' → '+last.after));
+      card.append(note);
+    }
+    card.append(make('p','station-coin-rule','本机规则 · 每次新取材留 1 枚，双倍材料仍留 1 枚。跨日保留，换站可回原处捡。'));
+  }
+  function adoptOwn(task,room,data){
+    ownedAdoption={task,profile:data.profile,fromSignature:context().signature,
+      expectedSignature:JSON.stringify([room.account,room.server,room.scene,room.account])};
+    try{root.BoxAPI.adopt(data.profile);}finally{ownedAdoption=null;}
+    if(!validTask(task))return false;
+    adoptState(data);return true;
+  }
+  // Arrival leaves the original spring running to the end of its 680 ms step.
+  // Online movement samples that class. Flush only once it reads stationary.
+  function finishCoinStep(task){
+    const moving=()=>document.getElementById('move')?.classList.contains('moving');
+    if(!moving())return true;
+    const {signal}=task.controller,until=performance.now()+2000;
+    return new Promise(resolve=>{
+      const finish=ok=>{root.clearInterval(timer);signal.removeEventListener('abort',cancel);resolve(ok);};
+      const cancel=()=>finish(false);
+      const timer=root.setInterval(()=>{
+        if(!validTask(task)||performance.now()>=until)cancel();
+        else if(!moving())finish(true);
+      },32);
+      signal.addEventListener('abort',cancel,{once:true});
+      if(signal.aborted)cancel();
+    });
+  }
+  async function collectCoin(entry,check){
+    const room=context();
+    if(!room.eligible||!purse||loading||operation||!selected||!shown||terminal)return;
+    const site=coinSite(selected),pending=pendingCoin(room,site),row=purse.sites.get(site);
+    if(!identifies(entry,room,site))return;
+    if(check){
+      if(!sameCoin(entry,pending||coinResult||row?.latest))return;
+    }else if(pending||balance()>=walletLimit||!sameCoin(entry,coinQuote)||!sameCoin(entry,row?.next))return;
+    clearCoinCard();
+    const task={coin:true,target:selected,scope:room.key,scopeVersion,uiVersion,phase:check?'checking':'walking',controller:new AbortController()};
+    operation=task;render();
+    let sent=false;
+    try{
+      if(!check){
+        if(!root.BoxGame?.moveTo||!await walk(task)){if(validTask(task))throw Error('请先走到物件旁边。');return;}
+        if(!validTask(task))return;
+        task.phase='confirming';render();
+        if(!await finishCoinStep(task)){if(validTask(task))throw Error('请等脚步停稳后再捡。');return;}
+        if(!validTask(task))return;
+        if(await root.BoxOnline?.flushMovement?.({wait:true})!==true){if(validTask(task))throw Error('站位没有同步，请重试。');return;}
+        if(!validTask(task))return;
+        if(balance()>=walletLimit)throw Error('随身盒币已满，已保留。');
+        pendingCoin(room,site,{id:entry.id,targetId:entry.targetId,createdAt:entry.createdAt});
+        sent=true;task.phase='sending';render();
+      }
+      const body=check?{action:'check',owner:room.account,id:entry.id}:
+        {action:'pickup',owner:room.account,scene:room.scene,server:room.server,id:entry.id,confirmed:true};
+      const data=await root.BoxAPI.request(PATH+'/coin',{method:'POST',body,adoptProfile:false,signal:task.controller.signal});
+      if(!validTask(task))return;
+      validated(data,room);
+      const r=data.receipt,updated=walletView(data,room)?.sites.get(site);
+      if(!updated||!coinReceipt(r,room,site)||!sameCoin(entry,r)||updated.next?.id===entry.id||
+        typeof data.replayed!=='boolean'||check&&!data.replayed||typeof root.BoxAPI.adopt!=='function'||
+        (entry.claimedAt!==undefined&&!sameClaim(entry,r))||
+        (updated.latest?.id===r.id&&!sameClaim(updated.latest,r))||
+        !data.replayed&&(updated.latest?.id!==r.id||r.server!==room.server||r.after!==data.profile.coins||r.claimedAt!==data.serverTime))
+        throw Error('拾取回执没有核对上。');
+      if(!adoptOwn(task,room,data))return;
+      if(sameCoin(pendingCoin(room,site),r))pendingCoin(room,site,null);
+      coinResult=r;coinMsg=data.replayed?'已核对原单，没有重复入账。':'捡到 1 盒币！已放进随身钱包。';
+    }catch(error){
+      if(!validTask(task))return;
+      const denial=error?.status>=400&&error.status<500&&/^STATION_COIN_/.test(error.code);
+      if(denial&&(!check||error.code==='STATION_COIN_PENDING'||error.code==='STATION_COIN_MISSING')){
+        if(sameCoin(pendingCoin(room,site),entry))pendingCoin(room,site,null);
+        task.refreshAfter=true;
+      }
+      coinMsg=(sent||pending)&&pendingCoin(room,site)?'结果待核对。只查原单，不会再捡。':
+        error?.code==='STATION_COIN_PENDING'&&check?'还没捡这枚币，未自动领取。':String(error?.message||'请重新读取拾取记录。');
+    }finally{
+      if(validTask(task)){
+        operation=null;
+        if(task.refreshAfter)refresh({keepNotice:true});else render();
+      }
+    }
+  }
+  function adoptState(data){purse=walletView(data,context());state=data.station;stateTime=data.serverTime;stateReceived=Date.now();confirmedScope=context().key;confirmedSignature=context().signature;}
   async function refresh({keepNotice=false,background=false}={}){
     if(!shown&&!background||operation||terminal||!context().displayEligible)return false;
+    coinQuote=null;if(!keepNotice)clearCoinCard();
     readController?.abort();const controller=new AbortController(),room=context(),task={readVersion:++readVersion,uiVersion,scopeVersion,scope:room.key,signature:room.signature,background};readController=controller;loading=true;if(!keepNotice)notice='';render();
     try{const data=await root.BoxAPI.request(PATH,{adoptProfile:false,signal:controller.signal});if(!validRead(task))return false;validated(data,room);adoptState(data);return true;}
     catch(error){
@@ -370,6 +562,7 @@
   }
   async function practice(){
     if(operation||loading||!shown||selected?.site!=='arcade-hoop')return;
+    clearCoinCard();
     const task={practice:true,scope:context().key,scopeVersion,uiVersion};
     operation=task;
     const result=await shootHoops(task);
@@ -380,6 +573,7 @@
   async function act(){
     if(terminal||!shown||operation||loading||!selected||blocked(selected)||!context().eligible)return;
     if((now()>=state.dayResetsAt||overEdge(state.activity))&&!tickets.has(ticketKey(selected))){refresh();return;}
+    clearCoinCard();
     const room=context(),target=selected,task={target,scope:room.key,scopeVersion,uiVersion,phase:'walking',controller:new AbortController()};operation=task;notice='正在走到'+target.label+'旁边…';render();
     try{
       if(typeof root.BoxGame?.moveTo!=='function'||!await walk(task)){if(validTask(task))throw Error('还没有走到物件旁边，请重试');return;}
@@ -404,8 +598,8 @@
       }
       // The server commits the material and typed task together. Never infer a
       // task point or change an inventory row on the client, including retries.
-      ownedAdoption={task,profile:data.profile,fromSignature:context().signature,expectedSignature:JSON.stringify([room.account,room.server,room.scene,room.account])};try{root.BoxAPI.adopt(data.profile);}finally{ownedAdoption=null;}if(!validTask(task))return;
-      adoptState(data);tickets.delete(key);notice=(task.score?'命中 '+task.score+' 球！':'')+(data.replayed?'已确认：':'获得 ')+target.materialName+(receipt.activity?.doubled?' ×2':' ×1')+
+      if(!adoptOwn(task,room,data))return;
+      tickets.delete(key);notice=(task.score?'命中 '+task.score+' 球！':'')+(data.replayed?'已确认：':'获得 ')+target.materialName+(receipt.activity?.doubled?' ×2':' ×1')+
         (data.replayed?'，核对原单，不再发放。':'，已收入公民材料。'+(receipt.activity?.gained?' '+ballNames[receipt.activity.kind]+' +1':''));
     }catch(error){
       if(validTask(task)){if(task.ticketKey&&Number.isInteger(error?.status)&&error.status>=400&&error.status<500){tickets.delete(task.ticketKey);task.refreshAfter=true;}notice=String(error?.message||'互动结果尚未确认，请重试核对');if(task.requestId&&!error?.status)notice+='；可用同一编号重试确认。';}
@@ -441,7 +635,7 @@
     for(const option of menu){
       const verb=option.verb||option.actionLabel;
       const choose=control('station-bottle-choice station-action-choice','选择'+verb,()=>{
-        selected=option;notice='';render();
+        clearCoinCard();selected=option;notice='';render();
       },verb);
       choose.append(make('span','station-bottle-material',option.materialName));
       choose.setAttribute('aria-pressed',String(selected===option));choose.disabled=Boolean(operation||loading);
@@ -464,7 +658,7 @@
     lastSeconds=remainingSeconds();
     const status=make('p','station-interaction-status',statusLine(lastSeconds));panel.append(status);
     const message=make('p','station-interaction-notice',helpText());message.setAttribute('role','status');panel.append(message);
-    const retry=tickets.has(ticketKey(selected)),action=control('station-interaction-action',selected.actionLabel,act,operation?(operation.phase==='walking'?'正在走过去…':operation.phase==='confirming'?'正在确认位置…':'正在互动…'):retry?'重试确认结果':selected.actionLabel);action.disabled=Boolean(operation||loading||blocked(selected));panel.append(action);
+    const retry=tickets.has(ticketKey(selected)),action=control('station-interaction-action',selected.actionLabel,act,operation&&!operation.coin?(operation.phase==='walking'?'正在走过去…':operation.phase==='confirming'?'正在确认位置…':'正在互动…'):retry?'重试确认结果':selected.actionLabel);action.disabled=Boolean(operation||loading||blocked(selected));panel.append(action);
     if(selected.site==='arcade-hoop'){
       action.classList.add('hoop-start');
       const practiceButton=control('hoop-practice','练习投篮',practice,'练习投篮');
@@ -477,6 +671,7 @@
       go.disabled=!!operation;panel.append(go);
     }
     const reload=control('station-interaction-refresh','重新读取'+name,refresh,'重新读取');reload.disabled=Boolean(operation||loading);panel.append(reload);
+    coinCard();
     [...panel.querySelectorAll('button')].find(node=>!node.disabled&&node.getAttribute('aria-label')===focused)?.focus({preventScroll:true});
   }
   function onKey(event){
